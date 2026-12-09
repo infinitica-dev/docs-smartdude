@@ -1,0 +1,38 @@
+---
+title: "ADR 0001: Frameworks and versions"
+description: "Decision to build on Next.js 16, NestJS 12 (on Fastify) and TypeScript 5.9."
+---
+
+<RoleBadge roles={["sde", "mgmt"]} />
+
+## Status
+
+Accepted. Records the framework choices of the architecture baseline v1.0. The NestJS HTTP platform was later changed to Fastify; see [ADR 0003](/docs/adr/0003-fastify-http-layer).
+
+## Context
+
+SmartDude has four web portals for five roles (Candidate, Client, Interviewer, Ops, Admin), a single API holding every business domain, and background workers and AI services around it. The team needs one language across web, API, workers and shared contracts, strict typing so that contract changes surface as compile errors (principle P9), and frameworks with a clear module structure for a modular monolith. See [system architecture](/docs/architecture/system-architecture).
+
+## Decision
+
+- **Web:** Next.js 16 (App Router) with React 19, Tailwind v4 and shadcn/ui, organised as four route groups: `(candidate)`, `(client)`, `(interviewer)`, `(ops)`.
+- **API:** NestJS 12, with one module per domain under `apps/api/src/modules`, and OpenAPI at `/api/docs`. The HTTP platform is Fastify (ADR 0003).
+- **Language:** TypeScript 5.9 in strict mode on Node 22, across all TypeScript workspaces.
+
+The full version table is in [frameworks and versions](/docs/architecture/frameworks-and-versions).
+
+## Consequences
+
+- One language and one type system across web, API, workers and `packages/contracts`.
+- NestJS modules map one-to-one to the domain areas in [API domain modules](/docs/architecture/api-domain-modules), which keeps the monolith modular.
+- The App Router route groups let the four portals share one app and one design system (`packages/ui`) while keeping access boundaries clear.
+- Major upgrades of these frameworks are architecture changes and need a new ADR.
+- Strict TypeScript means contract changes may break consumers at compile time; this is intended.
+
+## Alternatives
+
+- **Separate frontend apps per portal.** Rejected in favour of route groups in one Next.js app to share components, auth and tooling.
+- **A different Node framework for the API.** NestJS was chosen for its module structure and OpenAPI support.
+- **A non-TypeScript backend.** Not chosen: it would split the contracts across languages. Python is used only where the AI ecosystem requires it (see [ADR 0004](/docs/adr/0004-modular-monolith-and-ai-services)).
+
+The architecture knowledge base records the decision but not a detailed comparison; the alternatives above are the reasonable options implied by the stated stack and are not a record of a formal evaluation.

@@ -1,0 +1,50 @@
+---
+title: "Release plan and decisions"
+description: "Spec: the three-sprint MMP release plan (Dec 9 to Dec 26, 2026, demo Dec 21), what stays manual, post-launch steps and decisions D1 to D11 with owners."
+---
+
+<RoleBadge roles={["mgmt", "sde", "qa", "ai"]} />
+
+# Release plan and decisions
+
+The MMP is built in three sprints from Dec 9, 2026 to Dec 26, 2026, with a stakeholder demo on Dec 21, 2026. To fit 18 days, the AI grader runs alongside human grading until it is calibrated, each track starts with one scenario, and several Ops steps stay manual.
+
+## Release plan
+
+| Dates | Sprint | Scope | Done when |
+|---|---|---|---|
+| Dec 9, 2026 to Dec 14, 2026 | 1: Candidates in | FR-1 sign-in, sign-up, CV reading, light ID; Persona ID check (PRD section 7.0); FR-2 AI interview; trial workspace, AI gateway and capture with one scenario for each JavaScript track (FR-3); consent and audit (FR-11); candidate notifications | 10 internal test candidates complete sign-up through trial submission |
+| Dec 15, 2026 to Dec 20, 2026 | 2: Vetted pool | FR-3 scoring and feedback reports; FR-3A session Q&A and consistency score; FR-4 automatic defense scheduling, interviewer console and defense log; FR-5 Vetted Profile; FR-9 core ops queues; the Back-End (Java) trial scenario (first addition after Dec 26 if the sprint slips) | 5 test candidates reach a Vetted Profile through screening and a real defense |
+| Dec 21, 2026 | Stakeholder demo | Live candidate journey from sign-up to Vetted Profile, plus the client flow on test data | Stakeholders sign off scope for sprint 3 |
+| Dec 22, 2026 to Dec 26, 2026 | 3: Clients and money | FR-6 hire by skill or role, matching, shortlist and offers; FR-7 placement fee through Razorpay (test mode) and guarantee; FR-8 joining check and day-30/60/90 ratings | One test job runs from approval to a Razorpay test payment |
+
+### What stays manual in the MMP
+
+Client business verification, Job Profile approval, the final pick of 3, guarantee claims, and interviewer payment. Each manual step is an Ops queue item or log, with the product doing any calculation that affects clients.
+
+### After Dec 26, 2026
+
+1. Grade the first 100 real trials by hand and switch the AI grader on once it agrees (kappa 0.6 or more).
+2. Add 3 variants per track and level.
+3. Then contract engagements (see [Contract drafts](/docs/prd/contract-drafts), outline D), the client portal and the alumni programme.
+
+## Decisions
+
+| # | Topic | Decision | Owner |
+|---|---|---|---|
+| D1 | Placement fee | 10% of first-year CTC, minimum ₹50,000, plus GST | Founders |
+| D2 | Guarantee | 90 days; replacement, else refund of 75% / 50% / 25% by month of exit | Founders |
+| D3 | Pass thresholds and matching weights | Set after the first 50 candidates are graded by hand; until then Ops reviews every result | Founders with first interviewers |
+| D4 | Interviewer pay | The product records every defense: interviewer, candidate, date, duration and rubric submitted. It calculates no amounts; founders pay interviewers manually from a monthly export of this log | Founders |
+| D5 | Persona | Startup programme: 500 free checks a month, then about $1 each; Indian ID coverage confirmed during sprint 1 | Founders |
+| D6 | GST and tax deducted at source on placement fees | Chartered accountant confirms before the first live invoice | Chartered accountant |
+| D7 | Contract drafts (client, candidate, interviewer) | Lawyer review before the first client signs | Legal counsel |
+| D8 | Retention periods | Proposed defaults in PRD section 13.3 (see [FR-9 to FR-11](/docs/prd/fr9-11-ops-notifications-consent)), confirmed by legal counsel | Legal counsel |
+| D9 | Accessible live defense | Extended time and text chat support on request | Founders |
+| D10 | Next skills and roles | TypeScript, then Python | Founders |
+| D11 | Contract engagement pricing | Monthly prepaid hourly rate in the style of Lemon.io, set before that release | Founders |
+
+## Related
+
+- Knowledge base: [Roadmap and what follows](/docs/knowledge-base/19-roadmap-and-what-follows)
+- Planning and history: [Delivery plan](/docs/planning/delivery-plan), [Release history](/docs/operations/release-history)

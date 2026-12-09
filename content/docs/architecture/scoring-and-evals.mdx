@@ -1,0 +1,142 @@
+---
+title: "Scoring and evals"
+description: "How trial and interview scores are produced, calibrated and checked: fixed measurements, AI grader with evidence, kappa gate, shadow mode and Promptfoo."
+---
+
+<RoleBadge roles={["ai", "qa", "mgmt"]} />
+
+# Scoring and evals
+
+Scoring turns recorded sessions into rubric scores, evidence and a recommendation. AI only recommends (P1); thresholds live in versioned settings (P4). This page covers the entry-interview rubric, the trial scoring method, the session Q&A and consistency score, and the evaluation setup that keeps graders honest.
+
+> [!NOTE]
+> Sketches on this page are **illustrative**.
+
+## Communication rubric (entry interview)
+
+Six dimensions, each scored 1-5, and every score cites the candidate's own words from the transcript.
+
+| Dimension | What a 5 looks like | What a 1 looks like |
+|---|---|---|
+| Clarity | Structured, on-point answers | Answers wander and miss the question |
+| Comprehension | Understands questions; asks clarifying questions when unsure | Repeatedly answers a different question |
+| Technical explanation | Explains a concept simply and correctly | Cannot explain, or uses terms without meaning |
+| Intelligibility | Easy to follow throughout | Hard to follow most of the time |
+| Conciseness | No padding or repetition | Long, repetitive answers |
+| Listening | Builds on follow-ups | Ignores follow-ups and repeats earlier answers |
+
+Accent, grammar slips that do not affect meaning, and pace are never scored. The text-based alternative uses the same rubric minus Intelligibility.
+
+### Pass rule and outcomes
+
+| Condition | Recommendation |
+|---|---|
+| Communication average at or above the Admin threshold and no dimension is 1 | Proceed |
+| Within 0.5 of the threshold, or any flag raised | Human review |
+| Below threshold | Not now (retake after 90 days) |
+
+The threshold is a setting, not code. Until thresholds are set after the first 50 candidates are graded by hand, Ops reviews every result (PRD decision D3). Each decision stores the settings version it used (P4), so changing a threshold affects only new decisions (AC-9.3: past decisions are unchanged and the change is in the audit record).
+
+Resume consistency adds a result per probed claim (Consistent, Unclear, Inconsistent, with quotes). An Inconsistent claim is shown to the trial reviewer and defense interviewer as a topic to probe; it does not on its own stop the candidate (AC-2.15).
+
+## Trial scoring method
+
+| Step | What happens |
+|---|---|
+| 1. Fixed measurements | Taken straight from the session record: tests, timings, traps caught, diff review time, tokens |
+| 2. AI grader | Scores the rubric with evidence linked to moments in the session, tuned against example submissions graded by experts |
+| 3. Human calibration | Before launch, two senior engineers grade the first 100 trials by hand. The AI grader goes live only when its agreement with them reaches a **Cohen's kappa of 0.6 or more** |
+| 4. Quarterly reweighting | Every quarter, trial scores are compared with day 30/60/90 client ratings and parameter weights move toward what predicts success |
+
+### What is measured
+
+| Group | Parameters |
+|---|---|
+| A. Outcome | Correctness (hidden tests and acceptance criteria), fit with the codebase (style reference), testing (including whether tests catch deliberately broken versions), safety and robustness (seeded traps caught), pull request quality |
+| B. Directing the AI | Understanding first, good context, breaking it down, checking the output, correcting course, judgment on when not to use AI, efficiency, safe habits |
+| C. Clarifying and communication | Asked the PM bot or recorded an assumption; pull request description and decisions file quality |
+| D. Integrity | Identity checks during the session; code with no matching session history |
+
+Signals for group B, from the session record:
+
+| Parameter | What a strong engineer does | Signal from the session |
+|---|---|---|
+| Understanding first | Reads the code and ticket before prompting | Time and files explored before the first prompt |
+| Good context | Gives the agent the right files, constraints and acceptance criteria | Prompt specificity; references to real files and rules |
+| Breaking it down | Works in steps, not one giant prompt | Number and structure of tasks given to the agent |
+| Checking the output | Reads diffs, runs tests, rejects or edits bad code | Review time relative to diff size; tests run after changes; share of AI output changed |
+| Correcting course | Notices when the agent goes wrong and redirects quickly | Time from first failing test to fix; repeated identical prompts |
+| Judgment on when not to use AI | Writes small or critical code by hand | Hand edits in sensitive areas |
+| Efficiency | Reaches the result without waste | Tokens, cost and rounds compared with peers on the same variant |
+| Safe habits | Never disables tests or linters, never lets the agent run risky commands unchecked | Config changes, deleted tests, auto-approved risky commands |
+
+The amount of AI use is never scored, only judgment: delegating most coding to the agent while verifying everything scores well; accepting a 400-line diff in 8 seconds does not.
+
+### Outputs (FR-3.7 and FR-3.8)
+
+- Total and per-parameter scores with evidence, per-skill evidence, a session timeline with key moments
+- 5 defense questions (at least 2 about specific session moments), 1 live change request, trap results
+- Feedback report within 72 hours: 2 strengths and 2 improvements, at least one about how the candidate directed the AI, with session examples
+
+### Disagreement and Human review
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| AC-3.15 | AI grader and fixed measurements disagree sharply | Trial goes to Human review before any decision |
+| AC-3.9 | Candidate skips the AI pull request review | That part scores 0; the rest is scored |
+| AC-3.8 | Candidate neither asks the PM bot nor records an assumption | Clarifying score reflects it; no automatic fail |
+| AC-3.10 | A seeded trap is merged uncaught | Safety score reflects it; the trap becomes a defense question |
+| AC-3.16 | Score is below threshold | Feedback report sent; new trial after 90 days with a different variant |
+
+Trials at or above the Admin threshold move to automatic screening.
+
+## Session Q&A and consistency score
+
+- **Session Q&A:** 3 questions about specific session moments, 1 about a seeded trap, 1 about what they would change; each answer scored 1-5 for accuracy against the session record, depth of reasoning and clarity, with quotes.
+- **Consistency score:** calculated automatically from CV claims, AI interview answers, trial behaviour and the session Q&A. It flags mismatches (for example years claimed in a skill against skill shown in the trial, or written English far stronger than spoken). Each flag shows evidence from both sides and goes to the defense interviewer as a topic to probe, or to Human review if severe.
+- **Defense invite rule (FR-3A.9, FR-3A.10):** invite only when the trial meets threshold, the Q&A meets threshold and no integrity or consistency flag is unresolved; invites go out in order of combined score, limited to interviewer capacity in the next 14 days.
+
+## Human review bands
+
+| Band | Where it applies |
+|---|---|
+| Proceed | At or above threshold, no flags, no dimension at 1 |
+| Human review | Within 0.5 of the interview threshold, any flag raised, grader versus measurement disagreement, similar submissions, severe consistency flag, face mismatch in Q&A |
+| Not now | Below threshold, with a retake date |
+
+No candidate is rejected or removed by an automated decision alone; every rejection names a reason category and offers an appeal (FR-11).
+
+## Shadow mode
+
+New or changed graders run **in shadow mode** beside human grading before they affect outcomes. The comparison metric is Cohen's kappa. Before launch the AI grader runs alongside human grading; it goes live only at kappa 0.6 or more against the first 100 hand-graded trials. Until then every result is reviewed by a person.
+
+```text
+// Illustrative only
+for each trial in shadow period:
+    human = expertScore(trial)
+    ai    = graderScore(trial)         // stored, never shown to decide outcome
+kappa = cohenKappa(human, ai)
+if kappa >= 0.6 and humanTrials >= 100:  enable grader for decisions
+```
+
+## Evals: Promptfoo and golden datasets
+
+| Element | Purpose |
+|---|---|
+| Promptfoo suites | Run per prompt and model change in CI; fail the build on regression |
+| Golden datasets | Hand-graded examples: CVs with known fields, interview transcripts with expert rubric scores, trial sessions with expert grades |
+| Injection and fairness cases | Prompt-injection attempts, attempts to reveal scoring, and inputs that differ only on excluded attributes (institution, gender, age, religion, caste, origin, photo), which must not change scores |
+| Pytest | Python service unit tests beside the evals |
+
+Eval outputs and the golden dataset version are recorded with each model or prompt change so a score can be traced to the evaluated configuration.
+
+## Settings versioning per decision (P4)
+
+Thresholds, parameter weights and taxonomy are versioned settings. Every score, recommendation and override stores the settings version it used. Admin changes take effect only for new decisions and are written to the audit record. Reweighting each quarter creates a new settings version; it never rewrites past scores.
+
+## Related pages
+
+- [AI architecture](/docs/architecture/ai-architecture)
+- [Work trial and gateway](/docs/architecture/work-trial-and-gateway)
+- [Voice interviewers](/docs/architecture/voice-interviewers)
+- [FR-3A automatic screening](/docs/prd/fr3a-automatic-screening)

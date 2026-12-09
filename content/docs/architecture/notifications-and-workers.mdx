@@ -1,0 +1,103 @@
+---
+title: "Notifications and workers"
+description: "apps/workers on BullMQ: clocks, reminders, quiet hours, WhatsApp fallback, webhooks, retention jobs and idempotency rules."
+---
+
+<RoleBadge roles={["sde", "mgmt"]} />
+
+# Notifications and workers
+
+`apps/workers` runs **BullMQ on Redis** and owns everything time-based: clocks, windows, reminders, quiet hours, webhook processing and data retention. The `notifications` module in `apps/api` decides what to send; workers decide when and retry. Requirements: FR-10 (PRD section 13.2), FR-11 retention and the windows across FR-2 to FR-8.
+
+> [!NOTE]
+> Queue names and job shapes below are **logical model**, not existing identifiers.
+
+## Clocks and windows
+
+| Clock | Duration | Source |
+|---|---|---|
+| Shortlist clock | 72 hours from Ops approval of the Job Profile | Job state `ops_approved` |
+| AI interview invite | 7 days to start; link renewable once; after a second expiry the application closes and can reopen after 30 days | FR-2.1, AC-2.14 |
+| Trial start | Start time chosen within 7 days; 48-hour window to submit | FR-3.1, AC-3.11 |
+| Session Q&A | 72 hours to take it; after 7 days of a dropped connection the result lapses | FR-3A.1, AC-3A.5 |
+| Trial feedback report | Within 72 hours | FR-3.8 |
+| Defense prep pack release | 24 hours before the defense | Defense state `prep_released` |
+| Opt-in window | 24 hours; job-fit interview within 24 hours of opting in | FR-6 |
+| Shortlist link | Expires after 14 days | FR-6 |
+| Invoice due | 7 days; reminders at 3 and 7 days overdue; Ops alert at 10 days | FR-7 |
+| Joining confirmation | Reminders to both sides if neither confirms within 3 days of the date; Ops alert at 7 days | AC-7.7 |
+| Sign-up abandonment | Reminders at 24 and 72 hours, then none | AC-1.21 |
+| Job abandonment | A Draft job is abandoned after 30 days | PRD 4.2 |
+
+Clocks are stored as due timestamps in UTC. The worker enqueues a delayed job at creation and re-checks the state on firing: a job that fires after the state moved on (for example the candidate already took the interview) does nothing.
+
+## Quiet hours
+
+Non-urgent messages are **not sent between 9 pm and 8 am IST**; they wait until 8 am (AC-10.2: a message triggered at 11 pm IST is sent at 8 am IST). Which message types count as urgent is Not specified in the PRD. Candidates can turn off promotional messages but not messages about an active step. Times are stored in UTC and shown in IST, plus the user's local time zone when it differs.
+
+## Channels and fallback
+
+| Recipient | Channels | Content |
+|---|---|---|
+| Candidate | WhatsApp and email, plus in-product | Every message links to the step it concerns |
+| Client user | Email and in-product | Shortlists, interview bookings, offers, invoices, feedback requests |
+| Interviewer | Email and in-product | Bookings, prep packs, reminders |
+| Ops | In-product, with email for overdue items | Queue items, alerts and breaches of target times |
+
+**WhatsApp fallback:** a failed WhatsApp delivery falls back to email within 15 minutes (AC-10.1: the same message is sent by email within 15 minutes). The worker watches delivery status from the WhatsApp BSP; if there is no delivered status or a failure arrives within the window, it enqueues the email send.
+
+Email goes through SES. SMS one-time codes use an SMS provider behind an adapter; see [Providers and adapters](/docs/architecture/providers-and-adapters).
+
+## Queue list (logical model)
+
+| Queue | Jobs |
+|---|---|
+| `clocks` | 72-hour shortlist clock, invite expiries, window expiries, lapses |
+| `reminders` | Sign-up abandonment, interview and trial reminders, overdue invoice reminders, joining reminders |
+| `notifications` | Render and send per channel, quiet-hours deferral, WhatsApp-to-email fallback |
+| `webhooks` | Razorpay, Persona, GitHub, WhatsApp BSP delivery receipts, calendar |
+| `billing` | Invoice and payment-link creation, refund issue and retry |
+| `ai-jobs` | Hand-offs to `services/ai`: scoring, grading, question generation, summaries |
+| `retention` | Deletion and anonymisation of expired data, data-request fulfilment |
+| `ops-alerts` | Overdue queue items turning red, provider outage alerts |
+
+## Webhook handling
+
+1. The HTTP handler in `apps/api` verifies the signature, writes the raw event with its provider event id, and returns success quickly.
+2. A worker processes the event from the `webhooks` queue.
+3. The provider event id is the idempotency key: a duplicate delivery is recorded and ignored.
+4. Processing results are written through the state engine so every transition writes an audit entry and a `track()` event.
+
+Payment status must reflect payment within 15 minutes (non-functional requirement and AC-7.2).
+
+## Data retention jobs
+
+Proposed defaults, to be confirmed by legal counsel (PRD 13.3):
+
+| Data | Kept for |
+|---|---|
+| ID images | Deleted 30 days after the full ID check; the verification result is kept |
+| Interview, defense and check-in recordings | 12 months after the decision, or the guarantee period plus 12 months if placed |
+| Rejected candidates' records | 6 months, to apply the re-application wait, then deleted |
+| Billing and payout records | As required by Indian tax and accounting law |
+| Audit records | As long as the related account exists plus the legal limitation period |
+
+Related jobs: withdrawal of consent stops processing and deletes data except records the law requires (AC-1.22); a candidate under 18 or outside India has collected data deleted within 30 days (AC-1.19); data copy and deletion requests complete within 30 days, with the candidate told what was kept and why (AC-11.1, AC-11.2). Retention values come from versioned settings (P4).
+
+## Idempotency expectations
+
+| Rule | Detail |
+|---|---|
+| Every job is safe to run twice | Jobs check current state and a processed marker before acting |
+| Deterministic job ids | Derived from the entity and the clock (for example one 72-hour clock per job approval), so enqueueing twice does not duplicate |
+| External calls carry idempotency keys | Razorpay and message sends use keys derived from the entity |
+| Retries with backoff | Failed jobs retry; after a bounded number of attempts they move to a failed set and alert Ops |
+| Settings snapshot | A job uses the settings version recorded on the decision, not the latest |
+| Provider outage | Affected jobs pause, the user is told and Ops alerted; nothing is silently skipped (P5) |
+
+## Related pages
+
+- [System architecture](/docs/architecture/system-architecture)
+- [State machines](/docs/architecture/state-machines)
+- [FR-9 to FR-11](/docs/prd/fr9-11-ops-notifications-consent)
+- [Observability](/docs/operations/observability)

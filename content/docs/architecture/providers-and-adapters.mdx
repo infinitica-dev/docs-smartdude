@@ -1,0 +1,98 @@
+---
+title: "Providers and adapters"
+description: "Every external provider sits behind an interface and a mock in packages/adapters, with Effect at the edges and safe outage behaviour."
+---
+
+<RoleBadge roles={["sde", "ai", "qa"]} />
+
+# Providers and adapters
+
+Principle P5: every provider sits behind an **adapter with a mock**. On an outage the system pauses safely, tells the user and alerts Ops. Adapters live in `packages/adapters`: one interface and one mock per provider, with **Effect** used only at these edges (ADR on libraries and tooling).
+
+> [!NOTE]
+> Interface sketches on this page are **illustrative**.
+
+## Provider table
+
+| Purpose | Provider | Used by |
+|---|---|---|
+| AI | Anthropic Claude | `services/ai`, `services/voice`, `apps/gateway` |
+| Voice | LiveKit | `services/voice` |
+| Government ID check | Persona | `idv` module |
+| Selfie and face match | AWS Rekognition | `proctoring`, `light-id`, voice interviewers |
+| Work trial repositories and Codespaces | GitHub App | `trials` module |
+| Payments | Razorpay | `billing` module |
+| Email | SES | `notifications` module, `auth` |
+| WhatsApp | WhatsApp BSP (falls back to email after 15 minutes) | `notifications` module |
+| Calendar | Calendar provider | `interviewers`, `jobs` (interview booking) |
+| Sign-in | Google | `auth` module |
+
+The PRD names Persona, Razorpay, Google and GitHub; engineering chooses the remaining providers (messaging, video, calendars, AI voice), so requirements describe behaviour, not vendors. SMS for one-time codes uses an SMS provider that is Not specified in the source.
+
+## Per-provider rules (PRD 2.5)
+
+| Provider | Used for | Rule |
+|---|---|---|
+| Persona | Government ID check and ID-to-selfie match after the AI interview, before the work trial opens | Only at that step; no other identity step uses it |
+| Razorpay | Client invoices, payments and refunds; engineer payouts in the next release | Every amount is calculated by the product, never typed by hand |
+| Google | Sign-in option | Email and password always available as well |
+| GitHub | Trial repositories, the hosted trial workspace (for example Codespaces) and public profile data | Public data only, with the candidate's consent |
+
+Persona's startup programme gives 500 free verifications a month, then about $1 each. Persona is used once per candidate; later steps match the face against the verified ID photo using Rekognition, and no second ID check runs at the defense. ID images are visible only to Ops and Admin. GitHub profile data never raises or lowers eligibility.
+
+## Adapter pattern
+
+```mermaid
+flowchart LR
+    M["API module or worker"] --> I["Adapter interface in packages/adapters"]
+    I --> R["Real adapter"]
+    I --> K["Mock adapter"]
+    R --> P["Provider API"]
+    K --> F["Fixtures from packages/testing"]
+```
+
+- **One interface per provider**, typed with Zod schemas from `packages/contracts` for inputs and outputs. Domain modules depend on the interface, never on a vendor SDK.
+- **One mock per provider**, used by `pnpm dev`, unit tests and CI, with fixtures and MSW handlers in `packages/testing`. A mock can simulate success, delays, failures and outages.
+- **Effect at the edges.** Retries, timeouts, backoff, rate limiting and typed errors are expressed in Effect inside adapters. The rest of the codebase receives plain results or domain errors; Effect does not spread through business modules.
+- **Contracts first (P9).** To add or change a provider capability: change the Zod contract, then the mock, then the consumers.
+
+```text
+// Illustrative sketch, not existing code
+interface PaymentsAdapter {
+  createInvoice(input: InvoiceInput): Effect<InvoiceRef, ProviderError>
+  refund(input: RefundInput): Effect<RefundRef, ProviderError>
+  verifyWebhook(headers, rawBody): Effect<WebhookEvent, ProviderError>
+}
+// real adapter calls Razorpay; mock adapter returns fixtures
+```
+
+## Outage behaviour
+
+Required by the non-functional table: when an outside provider fails, the affected step **pauses safely**, the **user is told**, and **Ops sees the outage**; no step is silently skipped.
+
+| Provider | Behaviour while down |
+|---|---|
+| Persona | Candidate told to retry later; the AI interview result stays valid for 30 days (AC-3.0.8) |
+| Anthropic Claude | Interviews that finish still save recording and transcript; scores are produced when service returns; the candidate is told results may take up to 48 hours (AC-2.13) |
+| GitHub or gateway | New trials pause; sessions in progress save work; affected candidates get extra time equal to the outage (AC-3.17) |
+| Razorpay | Invoice and payment-link creation pause, nothing is marked Paid without a verified event; failed refunds retry and Ops is alerted after the second failure (AC-7.15) |
+| WhatsApp BSP | Failed delivery falls back to email within 15 minutes (AC-10.1) |
+| LiveKit | Live sessions use the reconnection rules in [Voice interviewers](/docs/architecture/voice-interviewers) |
+| Rekognition | A face match that cannot run does not auto-reject; the result goes to Human review (P1) |
+
+The generic sequence is: adapter returns a typed outage error after bounded retries, the state engine holds the entity in its current step with a visible reason, the notification worker tells the user, and an Ops alert is raised with the provider name. Recovery resumes from the held step. See [Notifications and workers](/docs/architecture/notifications-and-workers) and [Incident response](/docs/operations/incident-response).
+
+## Adding or replacing a provider
+
+1. Write or amend the Zod contract in `packages/contracts`.
+2. Update the adapter interface and the mock in `packages/adapters`.
+3. Implement the real adapter with Effect error handling.
+4. Update consumers and tests.
+5. Record vendor decisions that change the architecture as an ADR; see [Changing the architecture](/docs/architecture/changing-the-architecture).
+
+## Related pages
+
+- [Monorepo and packages](/docs/architecture/monorepo-and-packages)
+- [Design principles](/docs/architecture/design-principles)
+- [Money and billing engine](/docs/architecture/money-and-billing-engine)
+- [ADR 0002: libraries and tooling](/docs/adr/0002-libraries-and-tooling)

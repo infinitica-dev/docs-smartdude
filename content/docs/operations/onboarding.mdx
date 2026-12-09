@@ -1,58 +1,55 @@
 ---
-title: "Engineer Onboarding Guide"
-description: "Local setup, required dependencies, and first commit workflow"
+title: "Onboarding"
+description: "Reading path and first-week checklist for new SmartDude team members."
 ---
 
-<RoleBadge roles={["sde","qa"]} />
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
 
-# Onboarding: day one
+# Onboarding
 
-## 1. Access (Product Delivery / Architecture sets these up)
-- [ ] GitHub `infinitica-org` with 2FA, added to your department team
-- [ ] Zoho Sprints project **HelloSmart MMP**
-- [ ] AI coding agent seat (company plan)
-- [ ] Figma (view), team chat
-- [ ] QA env allowlist (send your office/VPN IP) + QA basic-auth credentials
-- [ ] No AWS console access by default. Production access is Architecture & Platform only, via IAM Identity Center.
+Welcome to SmartDude, a Talent-as-a-Service platform for Indian companies. A candidate is vetted once, gets a Vetted Profile, and clients hire from that pool: they ask by skill or role, receive 3 vetted candidates within 72 hours, interview them, and pay a placement fee through Razorpay when the hire joins.
 
-## 2. Read (about 2 hours, in this order)
-1. [Documentation Home](/docs) & root `README.md`: what the product is
-2. [Knowledge Base](/docs/knowledge-base/00-start-here) & root `AGENTS.md` §1–8: requirements and business rules
-3. [Architecture & Delivery Plan](/docs/planning/delivery-plan): architecture, AI-SDLC, schedule
-4. [Team Seats & Ownership](/docs/operations/team): your department and paths
-5. Root `CONTRIBUTING.md` + `CLAUDE.md` + your module's `CLAUDE.md`
-6. [Threat Model](/docs/security/threat-model) & [Security Checklist](/docs/security/launch-security-checklist)
+## 1. Reading path
 
-## 3. Set up your machine
-| Tool | Version |
+Read in this order. Each step builds on the last.
+
+| Step | Read | Why |
+|---|---|---|
+| 1 | [Start here](/docs/knowledge-base/00-start-here), [The product](/docs/knowledge-base/01-the-product), [Core concepts](/docs/knowledge-base/02-core-concepts) | The product in plain words |
+| 2 | [The candidate journey](/docs/knowledge-base/04-the-candidate-journey) and [How a client hires](/docs/knowledge-base/10-how-a-client-hires) | The two flows the platform serves |
+| 3 | [Glossary](/docs/knowledge-base/21-glossary) and [Roles and glossary (PRD)](/docs/prd/roles-and-glossary) | Shared vocabulary |
+| 4 | [PRD overview](/docs/prd/overview) and [Scope and launch configuration](/docs/prd/scope-and-launch-config) | What the MMP includes and excludes |
+| 5 | [System architecture](/docs/architecture/system-architecture) and [Monorepo and packages](/docs/architecture/monorepo-and-packages) | How the code is organized |
+| 6 | [Design principles](/docs/architecture/design-principles) (P1-P10) and [State machines](/docs/architecture/state-machines) | The rules every change must respect |
+| 7 | Your role page: [SDE](/docs/roles/sde), [AI](/docs/roles/ai), [QA](/docs/roles/qa) or [Managing](/docs/roles/managing) | Your playbook |
+| 8 | [Dev setup](/docs/operations/dev-setup), [Branching and environments](/docs/operations/branching-and-environments), [Team](/docs/operations/team) | How to work here |
+| 9 | [Delivery plan](/docs/planning/delivery-plan) | Where the project is in time |
+
+Then go deeper into your area:
+
+- Backend: [API domain modules](/docs/architecture/api-domain-modules), [Data model](/docs/database/data-model), [RLS and access](/docs/database/rls-and-access), [Money and billing engine](/docs/architecture/money-and-billing-engine).
+- AI: [AI architecture](/docs/architecture/ai-architecture), [Voice interviewers](/docs/architecture/voice-interviewers), [Work trial and gateway](/docs/architecture/work-trial-and-gateway), [Scoring and evals](/docs/architecture/scoring-and-evals).
+- QA: [QA SOP](/docs/operations/qa-sop), [Acceptance criteria in the PRD](/docs/prd/fr1-sign-in-and-sign-up), [Incident response](/docs/operations/incident-response).
+
+## 2. Ideas to hold on to
+
+- No automated rejection: AI only recommends, and every harmful outcome goes to a human queue with a reason and an appeal path (P1).
+- Code computes every amount in integer paise and basis points (P2).
+- Every write path writes an audit entry, calls `track()` and checks consent.
+- Every provider sits behind an adapter with a mock (P5), so you can build without any vendor account.
+- Change the Zod contract first, then mocks, then consumers (P9).
+
+## 3. First-week checklist
+
+| Done | Task |
 |---|---|
-| Node | `>= 22.11.0` (`.nvmrc`: `22.11.0` via `nvm use`) + `corepack enable` (`pnpm 9.12.3`) |
-| Python | 3.12 + [uv](https://docs.astral.sh/uv/) |
-| Docker Desktop / Engine | latest |
-| Terraform | 1.9.x (Architecture & Data Ops only) |
-| pre-commit, gitleaks | latest |
-
-```bash
-git clone https://github.com/infinitica-org/hellosmart.git && cd hellosmart
-git checkout dev
-pre-commit install
-pnpm install
-cp .env.example .env
-pnpm infra:up && pnpm db:migrate && pnpm db:seed
-pnpm dev
-```
-Check that http://localhost:3000 (web), http://localhost:4010 (mock API) and http://localhost:8025 (mail) load.
-
-API (`pnpm --filter @hs/api dev` with `.env` from `.env.example`): `GET http://localhost:4000/api/v1/health` (liveness) and `GET /api/v1/health/ready` (Postgres + Redis). Auth: `POST /api/v1/auth/login`, `POST /api/v1/auth/mfa/verify`, `GET /api/v1/me`, `POST /api/v1/auth/logout` (HttpOnly `hs_session` cookie, 12h rolling TTL in Redis). Platform admin provisioning: `POST /api/v1/admin/organizations`, `PATCH /api/v1/admin/organizations/:id/status` (`platform_admin` + MFA session). Local Redis uses password `hs_redis_local` (see `REDIS_URL` in `.env.example`). Platform admin MFA uses `PLATFORM_ADMIN_MFA_SECRET` (see seed).
-
-## 4. Your first ticket
-1. Take a Zoho item tagged `good-first` in your epic.
-2. `/new-task <ID>`, get the brief approved.
-3. `git worktree add ../.worktrees/<ID> -b feat/<ID>-slug origin/dev`
-4. Run your agent in the worktree; follow `CLAUDE.md`.
-5. `/security-check`, open the PR to `dev`, get it reviewed, merge, then verify on QA.
-
-## 5. Week one goals
-- One merged PR with tests
-- Know your department's contracts and fakes
-- Have run the full local stack and the QA environment
+| - | Get access to the GitHub organization and the repository |
+| - | Install Node 22, pnpm, and (for services) Python 3.12 |
+| - | Clone the repo, run `pnpm install`, then `pnpm dev` and open the local stack |
+| - | Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` once on a clean checkout |
+| - | Read the reading path above through step 8 |
+| - | Walk the candidate flow locally with the mocks, from sign-up to Vetted Profile |
+| - | Find your code owner paths and your reviewer in the [team](/docs/operations/team) page |
+| - | Pick a starter ticket and open a small PR using the [branching rules](/docs/operations/branching-and-environments) |
+| - | Fix one documentation gap you noticed, through the [governance workflow](/docs/operations/knowledge-base-governance) |
+| - | Review the [security checklist](/docs/security/launch-security-checklist) and confirm no secrets are on your machine in the repo |

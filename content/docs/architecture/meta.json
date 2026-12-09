@@ -1,15 +1,22 @@
 {
-  "title": "Architecture & Frameworks",
+  "title": "Architecture",
+  "description": "SmartDude architecture v1.0: modular monolith plus separate AI services",
   "pages": [
     "system-architecture",
-    "template-taxonomy",
-    "candidate-autosave",
-    "ai-proxy-gateway",
-    "reviewer-pipeline",
-    "aws-staging-infrastructure",
-    "aws-migration",
-    "task-spec-v1",
-    "frontend-data-layer",
-    "frameworks-and-versions"
+    "monorepo-and-packages",
+    "api-domain-modules",
+    "design-principles",
+    "state-machines",
+    "auth-and-sessions",
+    "ai-architecture",
+    "voice-interviewers",
+    "work-trial-and-gateway",
+    "scoring-and-evals",
+    "money-and-billing-engine",
+    "notifications-and-workers",
+    "infrastructure-aws",
+    "providers-and-adapters",
+    "frameworks-and-versions",
+    "changing-the-architecture"
   ]
 }

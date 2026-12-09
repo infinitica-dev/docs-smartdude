@@ -1,14 +1,14 @@
 import { createGetUrl } from 'fumadocs-core/source';
 
-export const appName = 'HelloSmart.ai';
+export const appName = 'SmartDude';
 export const docsRoute = '/docs';
 export const docsImageRoute = '/og/docs';
 export const docsContentRoute = '/llms.mdx/docs';
 
 export const gitConfig = {
   user: 'infinitica-org',
-  repo: 'hellosmart',
-  branch: 'dev',
+  repo: 'smartdude',
+  branch: 'main',
 };
 
 const getContentUrl = createGetUrl(docsContentRoute);

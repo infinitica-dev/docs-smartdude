@@ -1,0 +1,24 @@
+{
+  "title": "Product Requirements (PRD)",
+  "description": "SmartDude Talent-as-a-Service Platform MMP: requirements, acceptance criteria, metrics and decisions",
+  "pages": [
+    "overview",
+    "scope-and-launch-config",
+    "roles-and-glossary",
+    "journey-and-states",
+    "fr1-sign-in-and-sign-up",
+    "fr2-ai-entry-interview",
+    "fr3-id-check-and-work-trial",
+    "fr3a-automatic-screening",
+    "fr4-live-defense",
+    "fr5-vetted-profile",
+    "fr6-matching-and-shortlist",
+    "fr7-placement-fee-and-guarantee",
+    "fr8-after-the-hire",
+    "fr9-11-ops-notifications-consent",
+    "non-functional-requirements",
+    "metrics-and-events",
+    "release-plan-and-decisions",
+    "contract-drafts"
+  ]
+}

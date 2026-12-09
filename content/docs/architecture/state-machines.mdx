@@ -1,0 +1,157 @@
+---
+title: "State machines"
+description: "The candidate, defense, job and placement state machines, how engineering state ids map to PRD stage names, and the state engine rule."
+---
+
+<RoleBadge roles={["sde", "ai", "qa"]} />
+
+Four state machines drive the product. They are defined in `packages/contracts` and executed by the state engine. Engineering state ids (lowercase, underscores) are mapped here to the business stage names used in the [PRD journey and states](/docs/prd/journey-and-states).
+
+## The state engine rule
+
+Every transition goes through the state engine, and each one writes an **audit entry** and a **`track()` event**. No module changes a state column directly. This keeps the audit log complete (principle P3) and the events table consistent (principle P10). See [design principles](/docs/architecture/design-principles).
+
+## Candidate
+
+```mermaid
+stateDiagram-v2
+  [*] --> signed_up
+  signed_up --> cv_confirmed
+  cv_confirmed --> light_id_passed
+  light_id_passed --> ready_for_ai_interview
+  ready_for_ai_interview --> interviewed
+  interviewed --> idv_passed
+  idv_passed --> in_trial
+  in_trial --> trial_scored
+  trial_scored --> screened
+  screened --> defense_booked
+  defense_booked --> vetted
+  vetted --> [*]
+```
+
+A Human review state can sit beside every AI step. Not now carries a retake date.
+
+| Engineering id | PRD stage name | Moves forward when |
+|---|---|---|
+| `signed_up` | Signed up | Account created |
+| `cv_confirmed` | Signed up | CV details confirmed |
+| `light_id_passed` | Signed up | Light ID checks pass and CV details confirmed; the candidate is then Ready for AI interview |
+| `ready_for_ai_interview` | Ready for AI interview | Entry interview taken; moves forward when the recommendation is Proceed |
+| `interviewed` | Ready for AI interview | Recommendation is Proceed; next PRD stage is ID check |
+| `idv_passed` | ID check, then Ready for work trial | Persona government ID check passes |
+| `in_trial` | Ready for work trial | Trial started; moves forward when the trial score meets the threshold |
+| `trial_scored` | Ready for work trial | Trial score meets threshold; next PRD stage is Automatic screening |
+| `screened` | Automatic screening | Session Q&A meets threshold, consistency score has no unresolved flags, and capacity exists |
+| `defense_booked` | Defense booked | Candidate books a slot |
+| `vetted` | Vetted | Integrity Pass and rubric meets threshold |
+
+The engineering ids come from the architecture baseline; the PRD does not name every intermediate state, so several ids map to the PRD stage they sit inside rather than to a separately named PRD stage. After `vetted` the PRD continues with In process, Offer accepted and Placed (see the job and placement machines below).
+
+### Side states and retake windows (candidate)
+
+| Situation | Outcome | Window (PRD) |
+|---|---|---|
+| Duplicate or mismatch flags at sign-up | Ops review | Not specified in the PRD |
+| Entry interview recommendation not Proceed | Human review, or Not now | Retry after 90 days |
+| Government ID check fails | Second ID or Ops video check; Ops review on mismatch | Not specified in the PRD |
+| Trial or screening below threshold | Below threshold | Retry after 90 days |
+| Session Q&A not taken within 72 hours | Q&A stops; integrity flag; account goes to Ops review (AC-3A.4) | Not specified in the PRD |
+| Connection drops during the Q&A and the candidate does not return | One reminder; after 7 days the trial result lapses (AC-3A.5) | A new trial is possible after 30 days |
+| Not submitted | Listed in PRD section 4.1 as an outcome of screening | Retry after 30 days |
+| Severe consistency flag | Defense held for Human review | Cleared within 3 working days |
+| Defense integrity Suspected proxy | Second review | Second interviewer reviews the recording within 3 working days |
+| Defense integrity Fail | Feedback summary | Reapply after 6 months |
+| Vetted but no match yet | Eligible, waiting | Up to 60 days |
+| Other terminal or parked states | Paused, Re-vetting due, Closed | Not specified in the PRD |
+
+## Defense
+
+```mermaid
+stateDiagram-v2
+  [*] --> invited
+  invited --> booked
+  booked --> prep_released
+  prep_released --> live
+  live --> verdict
+  verdict --> second_review
+  verdict --> appeal
+  second_review --> verdict
+  verdict --> [*]
+```
+
+| Engineering id | Meaning | Rule (PRD) |
+|---|---|---|
+| `invited` | Defense invite sent automatically with slots from the next 14 days | FR-4.4, FR-3A.9 |
+| `booked` | Candidate booked a slot; calendar entries and video link created | FR-4.7 |
+| `prep_released` | Prep pack visible to the interviewer, 24 hours before the slot | FR-4.9 |
+| `live` | The 35-minute scripted session | FR-4 section 8.4 |
+| `verdict` | Rubric and integrity verdict (Pass, Suspected proxy, Fail) submitted within 2 hours | FR-4.11 to FR-4.13 |
+| `second_review` | A Suspected proxy is re-reviewed by a second interviewer within 3 working days | FR-4.13 |
+| `appeal` | Appeal path for a harmful outcome | Principle P1; mechanics not specified in the PRD |
+
+Other rules: the candidate can reschedule once free of charge up to 12 hours before the slot; a conflicted interviewer is never assigned and one who discovers a conflict recuses and the session is rebooked; 10% of defenses are scored again by a second interviewer for calibration. No-show rules are in [FR-4](/docs/prd/fr4-live-defense).
+
+## Job
+
+```mermaid
+stateDiagram-v2
+  [*] --> submitted
+  submitted --> ops_approved
+  ops_approved --> matching
+  matching --> opt_in
+  opt_in --> job_fit
+  job_fit --> shortlisted
+  shortlisted --> interviewing
+  interviewing --> offer
+  offer --> placed
+  placed --> [*]
+```
+
+| Engineering id | PRD job stage | Moves forward when |
+|---|---|---|
+| `submitted` | Draft, then Awaiting approval | Client confirms the Job Profile |
+| `ops_approved` | Matching begins | Ops approves; **starts the 72-hour clock** |
+| `matching` | Matching | The matching engine ranks candidates |
+| `opt_in` | Matching | Top candidates opt in |
+| `job_fit` | Matching | Candidates take the short AI job-fit interview; 3 candidates per opening pass |
+| `shortlisted` | Shortlist sent | Ops picks 3 per opening |
+| `interviewing` | Interviewing | Client books at least one interview |
+| `offer` | Interviewing, then Awaiting joining | Client makes an offer and the candidate accepts |
+| `placed` | Filled | Candidate joins on the agreed date; fee paid and guarantee ends close the job |
+
+Side outcomes from the PRD: Draft abandoned after 30 days; Returned to client with questions; Partial shortlist with a new expected date; a free replacement shortlist if all candidates are Not a fit; Next candidate or a new shortlist if the client does not proceed; Did not join leads to a replacement shortlist; Paused or Cancelled releases candidates in process.
+
+## Placement
+
+```mermaid
+stateDiagram-v2
+  [*] --> offer_accepted
+  offer_accepted --> invoiced
+  invoiced --> paid
+  paid --> in_guarantee
+  in_guarantee --> closed
+  in_guarantee --> refund_or_credit
+  refund_or_credit --> closed
+  closed --> [*]
+```
+
+| Engineering id | Meaning | Rule (PRD) |
+|---|---|---|
+| `offer_accepted` | Candidate accepted the client's offer | Candidate stage Offer accepted |
+| `invoiced` | Invoice generated automatically on the client's joining confirmation and sent with a Razorpay payment link | FR-7.3 to FR-7.5 |
+| `paid` | Paid through Razorpay; receipt issued | Payment due in 7 days; reminders at 3 and 7 days overdue; Ops alerted at 10 days |
+| `in_guarantee` | 90-day guarantee period | Left in the guarantee period: candidate returns to Vetted and the client gets a replacement |
+| `closed` | Guarantee period ends | Candidate stage Placed; job Filled |
+| `refund_or_credit` | Refund or credit issued | Refund steps 75, 50 and 25 percent; see [FR-7](/docs/prd/fr7-placement-fee-and-guarantee) |
+
+All amounts in this machine are computed by code, never typed (principle P2). See [money and billing engine](/docs/architecture/money-and-billing-engine).
+
+## Human-review side states
+
+A Human review state can sit beside every AI step, so no model output alone ends a candidate's journey (principle P1). A result goes to Human review when it is near the threshold, carries any flag, or is a severe consistency flag. The reviewing human records a reason, and the transition is audited and tracked like any other.
+
+## Related
+
+- [System architecture](/docs/architecture/system-architecture)
+- [API domain modules](/docs/architecture/api-domain-modules)
+- [Lifecycles at a glance](/docs/knowledge-base/15-lifecycles-at-a-glance)

@@ -1,70 +1,86 @@
 ---
-title: "Branching & Environments"
-description: "Git branch flow, environment progression, and release triggers"
+title: "Branching and Environments"
+description: "Trunk-based pull request workflow for the pnpm and Turborepo monorepo, the dev and prod environments in AWS ap-south-1, and the promotion flow through GitHub OIDC CI."
 ---
 
-<RoleBadge roles={["sde","qa"]} />
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
 
 # Branching and environments
 
-```
-feat/CO-012-…  ─┐
-fix/CA-009-…   ─┼─▶  dev  ──(auto)──▶  DEV  (dev.hellosmart.ai)
-sec/…          ─┘     │
-                      │  promotion PR  dev → qa
-                      ▼
-                     qa   ──(auto)──▶  QA / STAGING  (AWS EC2 · qa.hellosmart.ai)
-                      │
-                      │  release PR  qa → main  (or dev → main; QA sign-off required)
-                      ▼
-                    main ──(approval)──▶  PRODUCTION  (AWS ap-south-1 · app.hellosmart.ai)
-                      ▲
-hotfix/… ─────────────┘  (then back-merge main → dev & qa)
-```
+> [!NOTE]
+> The architecture fixes the environments (`dev` and `prod`), the region (AWS ap-south-1) and CI/CD through GitHub OIDC. The branch naming, merge rules and promotion gates below are the proposed working agreement and are to be confirmed by the Primary KB Owner.
 
-## Environments
-| Env | Branch | Infra | Data | Who deploys | Access |
-|---|---|---|---|---|---|
-| Local | any | Docker Compose (`pnpm infra:up`) | fixtures | you | you |
-| Dev | `dev` | AWS (`dev.hellosmart.ai`), ECS / Docker Compose | fixtures (resettable) | CI on every merge to `dev` | team only |
-| QA / Staging | `qa` | AWS EC2 / ECS (`qa.hellosmart.ai`), Sysbox, LocalStack, Mailpit | fixtures (resettable) / masked clones | CI on promotion PR `dev → qa` | team IP allowlist + basic auth |
-| Production | `main` | AWS Multi-AZ (ECS, RDS PostgreSQL 16, EC2 Sysbox hosts, EKS gVisor) | real | CI after approval on `production` environment | public |
+## 1. Repository shape
 
-See the full target cloud topology and CIDR allocation across Dev (`10.1.0.0/16`), QA (`10.2.0.0/16`), and Production (`10.0.0.0/16`) in [AWS Production Migration & Architecture](/docs/architecture/aws-migration).
+SmartDude is one pnpm workspaces + Turborepo monorepo (Node 22, TypeScript 5 strict). Apps: `apps/web`, `apps/api`, `apps/workers`, `apps/gateway`. Services: `services/ai`, `services/voice`. Packages: `contracts`, `db`, `adapters`, `ui`, `config`, `testing`. See [Monorepo and packages](/docs/architecture/monorepo-and-packages).
 
-## Weekly rhythm
-| Day | What |
+## 2. Trunk-based branching (proposed)
+
+| Rule | Detail |
 |---|---|
-| Mon 10:00 | Release PR `qa → main` merged (after QA sign-off) → prod deploy → smoke |
-| Mon | Sprint planning |
-| Tue–Wed | Build; merges to `dev` deploy to Dev continuously; promote `dev → qa` for integration |
-| Wed 18:00 | Integration check on QA (all departments' work together) |
-| Thu | QA regression on QA env (`qa.hellosmart.ai`) |
-| Fri | QA sign-off, demo, retro; release PR opened |
+| Trunk | `main` is always releasable. No direct commits. |
+| Branches | Short-lived, branched from `main`. Name: `type/area-topic`, for example `feat/api-shortlists`, `fix/workers-quiet-hours`, `docs/vishal-rls-sync`. |
+| Size | Small PRs that merge within a day or two. Unfinished work stays behind a setting or flag, not a long-lived branch. |
+| Merge | Squash and merge after review and green CI. |
+| Commit and PR title | `type(scope): description`, for example `feat(api): add shortlist module`. |
+| Releases | Tagged from `main`. |
 
-## Branch protection (set in GitHub → Settings → Rules)
-**`main`**
-- PRs only; no direct pushes, no force pushes, no deletion
-- Required checks: `ci/*`, `security/*`
-- 2 approvals: Architecture & Platform + QA
-- Only from `qa`, `dev` (approved release PR), `release/*`, or `hotfix/*`
-- Linear history, signed commits required
-- Deployments gated by the `production` environment (required reviewer: Architecture & Platform)
+### Contracts-first ordering (principle P9)
 
-**`qa`**
-- PRs only from `dev` or `hotfix/*`; no direct pushes, no force pushes
-- Required checks: `ci/*`, `security/*`
+For any change that crosses a boundary, merge in this order:
 
-**`dev`**
-- PRs only; no direct pushes, no force pushes
-- Required checks: `ci/*`, `security/*`
-- 1 approval from CODEOWNERS (2 for sensitive paths)
-- Branch must be up to date before merge; squash merge only
+1. The Zod contract in `packages/contracts`.
+2. The adapter mock or fixture in `packages/adapters` or `packages/testing`.
+3. The consumers (API, workers, web, services).
 
-## Hotfix
-1. `git checkout -b hotfix/<ID>-slug origin/main`
-2. Fix + test; PR to `main` (Architecture + QA approval).
-3. After deploy: PR `main → qa` and `main → dev` the same day.
+Contracts are frozen per iteration, so a contract change mid-iteration is a request to the contracts owner (Tino).
 
-## Feature flags
-Work that isn't complete merges to `dev` behind a flag (default off in prod). Flags live in `app.feature_flags` per org; removing a flag is a ticket.
+## 3. Pull request checks
+
+Every PR runs, through Turborepo, the same commands a developer runs locally:
+
+| Check | Command |
+|---|---|
+| Lint and format (Biome) | `pnpm lint` |
+| Types | `pnpm typecheck` |
+| Tests | `pnpm test` |
+| Build | `pnpm build` |
+
+Python services add Pytest. Promptfoo evals run for changes to prompts, rubrics or graders. See the [QA SOP](/docs/operations/qa-sop).
+
+## 4. Environments
+
+| Environment | Purpose | Notes |
+|---|---|---|
+| Local | Daily development | `pnpm dev` starts the local stack with every provider mocked. No cloud account needed. |
+| `dev` | Shared cloud environment in AWS ap-south-1 | Terraform managed. Real cloud wiring, test-mode providers. |
+| `prod` | Live platform in AWS ap-south-1 | Terraform managed. Live providers. |
+
+There are only two cloud environments: `dev` and `prod`. Both run ECS Fargate services for web, api, workers, gateway and ai, with RDS Postgres, ElastiCache Redis, S3 with KMS, CloudFront + WAF, SES and Secrets Manager. No secrets live in the repo. See [Infrastructure on AWS](/docs/architecture/infrastructure-aws).
+
+## 5. Promotion flow
+
+```mermaid
+flowchart LR
+    Dev["Developer branch"] --> PR["Pull request"]
+    PR --> CI["CI: lint, typecheck, test, build"]
+    CI --> Review["Review and approval"]
+    Review --> Main["Squash merge to main"]
+    Main --> DevEnv["Deploy to dev"]
+    DevEnv --> Verify["Verify on dev: smoke and acceptance checks"]
+    Verify --> Gate["Release sign-off"]
+    Gate --> ProdEnv["Deploy to prod"]
+```
+
+1. Merging to `main` deploys to `dev` (proposed default).
+2. The release owner verifies on `dev` using the acceptance-criteria matrix in the [QA SOP](/docs/operations/qa-sop).
+3. Promotion to `prod` needs the release sign-off checklist and follows the [release runbook](/docs/production/release-runbook).
+4. Database migrations in `packages/db` ship with the change that needs them and are applied before the code that depends on them.
+
+## 6. CI/CD authentication
+
+CI/CD uses GitHub OIDC: the workflow assumes an AWS role for the target environment with short-lived credentials. No long-lived AWS keys are stored in GitHub or in the repo. Application secrets come from AWS Secrets Manager.
+
+## 7. Hotfixes (proposed)
+
+A hotfix is a normal short PR to `main` with the smallest possible change, reviewed by the code owner and Tino, then promoted through the same flow. Record the cause in an [incident](/docs/operations/incident-response) note.

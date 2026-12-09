@@ -1,181 +1,139 @@
 ---
-title: "Managing Team Playbook"
-description: "Product roadmap, commercial operations, delivery milestones, business rules, and team governance for leadership."
+title: "Management, Product and Ops playbook"
+description: "What is manual in the MMP, how the Ops console queues and SLAs work, what Admin can configure, success metrics, decisions D1-D11, risks and knowledge base governance."
 ---
 
-<RoleBadge role="mgmt" />
+<RoleBadge roles={["mgmt"]} />
 
-This playbook is the operational and governance manual for Product Managers, Engineering Leads, Delivery Managers, and Platform Administrators steering HelloSmart.ai.
+# Management, Product and Ops playbook
 
-HelloSmart.ai is an AI-native hiring platform which runs end-to-end hiring operations, starting from assessing with real work with AI. We evaluate candidates by having them solve real problems in sandboxed cloud environments alongside AI tools. Independent reviewer agents evaluate their work with exact evidence citations, while human hiring managers make the final decision.
+This playbook is for founders, product, operations and delivery management. It explains where people stay in the loop in the MMP, which clocks matter, what can be changed without engineering, and how to read progress.
 
----
+## Read these first
 
-## 1. Product Vision and Commercial Model
+1. [The product](/docs/knowledge-base/01-the-product) and [Core concepts](/docs/knowledge-base/02-core-concepts)
+2. [PRD overview](/docs/prd/overview), [Scope and launch config](/docs/prd/scope-and-launch-config), [Roles and glossary](/docs/prd/roles-and-glossary)
+3. [The Ops console](/docs/knowledge-base/14-the-ops-console) and [FR-9 to FR-11](/docs/prd/fr9-11-ops-notifications-consent)
+4. [Release plan and decisions](/docs/prd/release-plan-and-decisions) and the [Delivery plan](/docs/planning/delivery-plan)
+5. [Metrics and events](/docs/prd/metrics-and-events)
+6. [Knowledge base governance](/docs/operations/knowledge-base-governance)
 
-### Core Thesis
-Traditional technical interviews rely on algorithmic puzzles or unmonitored take-home assignments. HelloSmart shifts the paradigm to **end-to-end AI-native hiring starting from real work**:
-- Candidates work in real Linux VM environments (Sysbox containers) with full terminal and editor access.
-- AI co-pilots are integrated directly into the workspace, governed by client-configured policies and token budgets.
-- Work is continuously snapshotted (file changes, terminal history, git commits, AI prompts).
-- Submissions are evaluated by independent reviewer agents that cite line numbers, terminal runs, and chat messages as evidence.
-- Human hiring managers retain 100% authority over final hiring decisions.
+## What is manual in the MMP
 
-### The Sales-Assisted MMP Loop
-In the Minimum Marketable Product (MMP), customer acquisition is sales-assisted and "behind the curtain":
+To fit the 18-day build, some steps stay with people. Each is an Ops queue item or a log, and the product still does any calculation that affects clients.
 
-```mermaid
-flowchart LR
-    Lead["1. Inbound Prospect\n(Books demo via Cal.com)"]
-    Quote["2. Custom Quote\n(Plan, candidate cap, add-ons)"]
-    Provision["3. Org Provisioning\n(Platform Admin creates tenant)"]
-    Assess["4. Assessment Run\n(Candidates complete tasks)"]
-    Review["5. Review Dossier\n(Agents score; humans decide)"]
-
-    Lead --> Quote
-    Quote --> Provision
-    Provision --> Assess
-    Assess --> Review
-```
-
-1. **Prospect Discovery**: Prospective enterprise clients book an introductory scoping call through our embedded `cal.com` calendar.
-2. **Quoting and Scoping**: Sales generates a custom quote specifying the template blueprint, candidate volume, active duration, and paid add-ons.
-3. **Tenant Provisioning**: Platform Admins provision the organization, assign private templates, and configure entitlement caps.
-4. **Assessment Execution**: Company Admins invite candidates. Candidates launch sandboxed workspaces and complete assignments.
-5. **Review and Finalization**: Reviewer agents analyze submissions and produce evidence dossiers. Company reviewers review, override if needed, and finalize hiring outcomes.
-
----
-
-## 2. Commercial Pricing and Add-On Structure
-
-| Package / Add-On | Structure | Included Capabilities |
+| Manual step | Who | How the product supports it |
 |---|---|---|
-| **Starter Pilot** | Fixed quote / 30-day window | 1 custom template, up to 15 candidates, standard cloud VM workspaces, basic email support. |
-| **Growth Tier** | Annual contract + candidate packs | Up to 5 private templates, 100 candidates included, full multi-agent evaluation pipeline, priority support. |
-| **Enterprise Dedicated** | Custom multi-year agreement | Custom VM hardware sizing, dedicated egress IPs, SSO enforcement, bespoke SLA. |
-| **Own-Domain Routing** (Add-on) | Fixed monthly or annual add-on | Custom login and portal URL (`assess.customer.com`) with automated TLS certificate management. |
-| **White-Label Branding** (Add-on) | Fixed monthly or annual add-on | Complete removal of "Powered by HelloSmart.ai" watermark across candidate emails and workspace UI. |
-| **Custom Template Build** (Add-on) | Per-template professional fee | Engineering service where HelloSmart architects design and seed private scenarios for the customer. |
-| **Managed AI Credits** (Add-on) | Pass-through cost + 20% margin | Platform-managed OpenAI or Anthropic quotas allocated directly to customer workspaces without customer API keys. |
+| Client business verification | Ops | Part of client onboarding (company details, company email domain, GST details, agreement acceptance) |
+| Job Profile approval | Ops | Approval queue; approval starts the 72-hour shortlist clock |
+| Final pick of 3 per opening | Ops | Ranked list with every score and its evidence |
+| Guarantee claims | Ops | Ops confirms the exit; replacement or refund amounts are calculated by the product |
+| Interviewer payment | Founders | Defense log (interviewer, candidate, date, duration, rubric submitted) with a monthly export; the product calculates no pay |
 
----
+## Ops console: queues and due times
 
-## 3. Sprint Delivery Roadmap (MMP S0 to S6)
+The console has a pipeline board (every candidate by stage with counts and time in stage; anyone over target time is highlighted) and timed review queues. A queue item past its due time turns red and Ops receives an email alert (AC-9.1). Due times set by the PRD:
 
-```mermaid
-gantt
-    title HelloSmart MMP Delivery Roadmap
-    dateFormat  YYYY-MM-DD
-    section Sprint 0
-    Contracts, Schemas & Tooling Foundation :done, s0, 2026-10-21, 2026-11-03
-    section Sprint 1
-    Auth, RBAC & Multi-Tenant RLS        :active, s1, 2026-11-04, 2026-11-17
-    section Sprint 2
-    Sysbox Workspace Container Host      :s2, 2026-11-18, 2026-12-01
-    section Sprint 3
-    AI Proxy, Token Metering & Streaming :s3, 2026-12-02, 2026-12-15
-    section Sprint 4
-    Reviewer Agent Evaluation Pipeline   :s4, 2026-12-16, 2026-12-29
-    section Sprint 5
-    Commercial Quotes, Invoicing & Razorpay :s5, 2026-12-30, 2027-01-12
-    section Sprint 6
-    Security Hardening, Pentesting & Launch :s6, 2027-01-13, 2027-01-26
-```
+| Queue or event | Due time |
+|---|---|
+| Job Profile approval | 1 working day; the 72-hour clock starts at approval |
+| Shortlist for an approved job | 72 hours; alert to Ops at 48 hours if fewer than 3 candidates are ready |
+| Duplicate-account hold (same LinkedIn or GitHub URL) | Candidate is told 2 working days |
+| Human review of an AI interview result | Ops decides within 2 working days |
+| ID check: Ops 2-minute live video check | Within 2 working days |
+| Session Q&A or consistency Human review | Defense held until cleared within 3 working days |
+| Suspected proxy: second interviewer review | Within 3 working days; both must agree before a Fail for integrity |
+| Appeal of a Fail | Different interviewer reviews within 5 working days; decision final |
+| Candidate dispute of an interview result | Reply within 5 working days |
+| Client reports a profile error | Reviewed within 3 working days |
+| Interviewer rubric not submitted | Reminder at 24 hours; Ops alerted at 48 hours; defense marked incomplete |
+| Joining-day face match fails or is not done | Ops contacts candidate and client within 1 working day; invoice held |
+| Neither side confirms joining within 3 days of the date | Reminders to both; Ops alerted at 7 days |
+| Unpaid invoice | Due in 7 days; reminders at 3 and 7 days overdue; Ops alerted at 10 days |
+| Client rates a hire 2 or below | Ops speaks with the client within 2 working days |
+| Candidate rates respect 2 or below | Ops contacts the candidate privately within 1 working day |
+| Refund to a client fails | Retried automatically; Ops alerted after the second failure |
 
-### Milestone Acceptance Criteria
-- **Sprint 0**: Shared Zod schemas, OpenAPI 3.1 contracts, PostgreSQL migrations with RLS, and docs portal with zero drift.
-- **Sprint 1**: Master login flow, role-based redirection, candidate forced password reset, and cross-tenant isolation test suite (`BR-01`).
-- **Sprint 2**: Sysbox container manager, warm pool orchestrator, candidate terminal streaming, and RPO &le; 30s snapshot engine.
-- **Sprint 3**: AI Proxy gateway, token budgeting, candidate spend caps, model allowlists, and provider key vault integration.
-- **Sprint 4**: Independent reviewer agents, prompt sanitization, evidence extraction engine, and meta-reviewer discrepancy scoring.
-- **Sprint 5**: Quote builder, Razorpay checkout and recurring billing webhooks, GST invoice generation, and audit logging.
-- **Sprint 6**: External security pentest remediation, disaster recovery verification, canary deployment drill, and production go-live.
+Overrides of any score, level, status or fee need a written reason and record who and when; an override without a reason cannot be saved (AC-9.2). Ops cannot delete audit records.
 
----
+The interviewer pool view covers qualification by track and level, availability, load, calibration results, no-shows and the completed-defense log. The console also has search across candidates, clients, jobs, placements and invoices.
 
-## 4. The 33 Inviolable Business Rules (BR-01 to BR-33)
+## Admin-configurable settings
 
-Every feature, pull request, and operational decision must strictly conform to these invariants. Violations block release approval.
+Admin changes these without engineering help. Every change is recorded and applies only to new decisions; past decisions are unchanged (AC-10.1).
 
-### Tenancy, Access, and Provisioning
-- **BR-01 Tenant Isolation**: Every database query, cache key, file path, background job, and audit log must be explicitly scoped by `org_id`. Cross-tenant requests must return HTTP 404, never 403, preventing resource ID existence discovery.
-- **BR-02 Template Privacy**: Templates created for an organization are strictly private to that organization. HelloSmart maintains no public catalog or cross-tenant marketplace in MMP.
-- **BR-03 Version Pinning**: When an assessment is published, it pins an immutable `TemplateVersion`. Editing the master template blueprint never impacts in-flight or published assessments.
-- **BR-04 Organization Creation**: Only Platform Admins can provision organizations and Company Admin accounts. Public self-signup is disabled. SSO matches existing verified emails and never creates new tenants.
-- **BR-05 Entitlements**: Template counts, candidate quotas, active duration windows, and feature flags are configured per tenant and validated server-side on every mutation.
-- **BR-06 Candidate Quota Counting**: A candidate consumes quota exactly once, upon **first workspace launch** (`counted_against_cap_at`). Pending invitations are capped at 2x the candidate limit.
-- **BR-07 Trial Expiration**: When an account reaches its expiration date or candidate cap, new workspace launches and candidate invites are blocked. In-flight active candidate sessions are permitted to finish.
-- **BR-24 Candidate Onboarding**: Candidates receive an automated onboarding invitation with a single-use expiring token. First login strictly requires a password reset.
-- **BR-25 Route Isolation**: Candidate sessions cannot access company admin or platform admin endpoints. Company admins cannot access platform admin capabilities.
+- Thresholds (pass thresholds for interview, trial, session Q&A and defense)
+- Fee percentage and minimum fee
+- Guarantee days and the refund scale
+- Matching weights (defaults: skill fit 40, work quality 35, relevant experience 15, communication 10)
+- Skills, roles, tracks and levels
+- Trial template rotation
+- Interviewer pool membership
 
-### Timing, Windows, and Candidate Experience
-- **BR-08 Server-Side Timing Enforcement**: Assessment timers and availability windows are calculated and enforced exclusively on the backend in UTC. Client countdown timers are cosmetic. Expired sessions are automatically submitted.
-- **BR-09 Disconnect Timer Policy**: If a candidate disconnects, the exam countdown timer continues running by default (`pause_timer_on_disconnect = false`). Candidates are informed on the pre-flight screen.
-- **BR-10 Fullscreen Requirement**: Cloud VM workspaces require browser fullscreen. Exiting fullscreen disconnects the terminal session, logs a `fullscreen_exit` event, and shows a resume prompt.
-- **BR-11 Continuous State Persistence**: Candidate work (terminal input, git commits, uncommitted file diffs, chat history) is continuously persisted with an RPO &le; 30 seconds, enabling seamless resumption.
-- **BR-12 Explicit Recording Consent**: Connecting to a workspace is disabled until the candidate explicitly accepts the exam recording consent agreement, recording IP, timestamp, and user agent.
-- **BR-22 Workspace Destruction**: Destroying a workspace creates a final snapshot, notifies the candidate, and writes an audit event. Company admins can destroy their own workspaces; platform admins can destroy any.
-- **BR-23 Spend and Idle Cost Control**: Inactive, orphaned, or expired containers are reaped automatically. Hard memory and execution caps prevent infrastructure runaway.
-- **BR-33 No Real Cloud Credentials**: Candidate workspaces are never injected with production cloud credentials. Infrastructure tasks use LocalStack or isolated container mocks.
+Proposed defaults, not final: fee 10% with a Rs 50,000 minimum, 90-day guarantee, refund 75% / 50% / 25% by month of exit. See [Money and billing engine](/docs/architecture/money-and-billing-engine).
 
-### AI Controls, Proxies, and Spending
-- **BR-13 AI Proxy is the Only Path**: Candidate workspaces contain only short-lived session tokens. Provider API keys are never placed in candidate containers. All AI requests pass through `services/ai-proxy`.
-- **BR-14 AI Disabled Mode**: When an assessment disables AI tools, the assistant panel is hidden and outbound network egress to known AI provider endpoints is blocked at the firewall.
-- **BR-15 Spend Caps and Token Quotas**: Assessments enforce per-candidate and per-assessment token and financial spend caps. Exceeding limits triggers a warning followed by hard request rejection.
-- **BR-16 Provider Key Protection**: Customer-supplied API keys are encrypted at rest in AWS Secrets Manager. UI displays show only the last 4 characters and provider name.
-- **BR-17 Platform Key Allocation**: When customers use platform-provided AI credits, Platform Admins assign a capped allocation pool monitored by automatic alarms.
+## Success metrics (first 6 months after launch)
 
-### Reviewer Agents, Evidence, and Scoring
-- **BR-18 Independent Agent Evaluation**: Each rubric dimension is evaluated by a standalone agent execution. Agents share no context with other rubric agents, preventing cross-bias. Submissions are treated as untrusted data.
-- **BR-19 Mandatory Evidence Citations**: Every score emitted by a reviewer agent must cite specific evidence: commit SHAs, file paths and line ranges, terminal logs, or chat message IDs.
-- **BR-20 Human in the Loop**: AI agent outputs are advisory evidence dossiers for hiring managers. The platform strictly prohibits automated rejection based on AI scores.
-- **BR-21 Discrepancy Flagging**: When evaluation agents disagree sharply (for example, high code quality paired with critical security vulnerabilities), the aggregator flags the review for manual escalation.
+| Metric | Target |
+|---|---|
+| Time from job approval to shortlist delivered | 72 hours or less for 80% of jobs |
+| Shortlisted candidates the client chooses to interview | 2 of 3 or more on average |
+| Shortlists that lead to a hire | 40% or more |
+| Hires still employed at the end of the guarantee period | 90% or more |
+| Proxy or fraud cases found after placement | 0 confirmed |
+| Placement fees collected within 15 days of joining | 90% or more |
+| Paying clients | 15 or more |
 
-### Commercial Operations, Payments, and Billing
-- **BR-26 Sales-Assisted Quoting**: Platform Admins issue custom digital quotes with expiration dates, payment schedules, and entitlement limits.
-- **BR-27 Razorpay Integration**: Invoices and subscriptions are billed through Razorpay. All webhook handlers are strictly idempotent, deduplicating events by gateway transaction ID.
-- **BR-28 Custom Payment Codes**: Sales may issue one-time or multi-use discount codes pinned to specific quotes or organizations.
-- **BR-29 Feature Flag Gating**: Paid add-ons (own-domain routing, white-label UI, custom templates) are gated by tenant-level feature flags.
-- **BR-30 Zero Card Data Storage**: HelloSmart never stores credit card numbers, CVVs, or bank credentials. All payment processing occurs on PCI-DSS certified gateway hosts.
+### Reading the dashboards
 
-### Audit Trails, Security, and Compliance
-- **BR-31 Immutable Audit Log**: High-privilege actions (org provisioning, entitlement modifications, score overrides, key updates, workspace destructions) generate append-only audit rows protected by cryptographic hashing.
-- **BR-32 Regulatory Data Retention**: Assessment submissions, recordings, and review dossiers are retained according to the organization's retention policy (default 90 days), after which automated jobs purge artifacts.
+| Dashboard metric | What it tells you | Act when |
+|---|---|---|
+| Stage conversion | Share moving from each stage to the next (sign-up, light ID, AI interview, ID check, trial submitted, session Q&A, defense invited, vetted). Vetted divided by sign-ups is the acceptance rate published to clients once measured. | A stage drops sharply; check thresholds and the fairness report |
+| Time in stage | Median and 90th percentile hours per stage | A stage is slow; check the matching queue or interviewer capacity |
+| Supply by skill and role | Vetted candidates per skill, role and level | Supply is thin for a requested skill; the fewer-than-10 eligible rule at approval applies |
+| Shortlist speed | Hours from job approval to shortlist sent, by hire type | Median approaches 72 hours |
+| Shortlist acceptance | Profiles booked for interview divided by profiles sent | Falls below 2 of 3 |
+| Hire rate | Accepted offers divided by shortlists sent | Falls below 40% |
+| Guarantee outcome | Still employed at 30, 60, 90 days; replacements and refunds | Retention below 90% |
+| Integrity | Flags raised and confirmed per stage; proxies found after hire | Any confirmed post-placement proxy |
+| Score validity | Correlation of trial and defense scores with later client ratings | Weights need reviewing (quarterly) |
+| Candidate experience | Feedback report usefulness; drop-off per stage | Drop-off concentrates at one stage |
+| Revenue | Fees invoiced, collected and refunded; days to collect | Collection within 15 days under 90% |
 
----
+## Decisions and owners
 
-## 5. Team Governance and Cross-Functional Roles
+| # | Topic | Decision | Owner |
+|---|---|---|---|
+| D1 | Placement fee | 10% of first-year CTC, minimum Rs 50,000, plus GST | Founders |
+| D2 | Guarantee | 90 days; replacement, else refund of 75% / 50% / 25% by month of exit | Founders |
+| D3 | Pass thresholds and matching weights | Set after the first 50 candidates are graded by hand; until then Ops reviews every result | Founders with first interviewers |
+| D4 | Interviewer pay | The product records every defense and calculates no amounts; founders pay manually from a monthly export | Founders |
+| D5 | Persona | Startup programme: 500 free checks a month, then about 1 USD each; Indian ID coverage confirmed during sprint 1 | Founders |
+| D6 | GST and tax deducted at source on placement fees | Chartered accountant confirms before the first live invoice | Chartered accountant |
+| D7 | Contract drafts (client, candidate, interviewer) | Lawyer review before the first client signs | Legal counsel |
+| D8 | Retention periods | Proposed defaults in the PRD, confirmed by legal counsel | Legal counsel |
+| D9 | Accessible live defense | Extended time and text chat support on request | Founders |
+| D10 | Next skills and roles | TypeScript, then Python | Founders |
+| D11 | Contract engagement pricing | Lemon.io-style monthly prepaid hourly rate, set before that release | Founders |
 
-```mermaid
-flowchart TD
-    Mgmt["Managing Team\n(Roadmap, Commercial, Rules, Governance)"]
-    SDE["SDE Team\n(API, Web, DB, Sysbox, Realtime Gateway)"]
-    AI["AI Team\n(Reviewer Agents, Rubrics, AI Proxy, Token Quotas)"]
-    QA["QA Team\n(RLS Tenancy Tests, E2E Suites, Audit Verification)"]
+The PRD table is column-interleaved in the source; owner alignment for D5 to D8 and D10 to D11 should be confirmed against the original PRD. Contract drafts are summarised in [Contract drafts](/docs/prd/contract-drafts).
 
-    Mgmt -->|Feature Specs & Milestones| SDE
-    Mgmt -->|Rubric Requirements & Budgets| AI
-    Mgmt -->|Acceptance Criteria & Gates| QA
-    
-    SDE -->|API Contracts & Container Host| AI
-    SDE -->|Testable Deployments & Schemas| QA
-    AI -->|Agent Services & Proxy Gateway| SDE
-    QA -->|Quality Reports & Sign-Off| Mgmt
-```
+## Risks to watch
 
-### Team Responsibilities
-- **Managing Team**: Owns product direction, client quotes, commercial contracts, customer provisioning, business rule enforcement, and release go/no-go decisions.
-- **SDE Team**: Delivers core API services, web applications, container workspace orchestration, database migrations, and telemetry streaming.
-- **AI Team**: Implements independent evaluation agents, prompt pipelines, evidence extraction algorithms, and AI Proxy rate-limiting.
-- **QA Team**: Protects multi-tenancy invariants, maintains end-to-end regression suites, audits cryptographic integrity, and certifies production readiness.
+| Risk | Why it matters | Mitigation in the plan |
+|---|---|---|
+| Interviewer capacity | At least 6 part-time senior engineers are assumed: at least 4 for JavaScript, 2 for Java, 2 able to assess Senior | Defense invites limited to capacity in the next 14 days, highest combined score first; others stay Eligible for 60 days; Ops alerted when no slots exist (AC-4.7) |
+| Thin supply for a requested skill | Fewer than 10 eligible candidates for a by-skill job | Ops warned at approval; Ops may include Claimed-skill candidates, labelled "skill claimed, not vetted"; client told before the clock starts |
+| AI grader not yet calibrated | Wrong scores harm candidates | Grader runs alongside human grading; goes live at kappa 0.6 or more after 100 hand-graded trials; Ops reviews every result until D3 thresholds exist |
+| Tight 18-day build | Three sprints, 9 to 26 December 2026 | Each track starts with one scenario; several Ops steps stay manual; Java scenario is the first addition if the sprint slips |
+| Provider outage (Persona, workspace, gateway, Razorpay, WhatsApp) | Steps could stall or be skipped | Each step pauses safely, tells the user and alerts Ops; extra trial time equal to an outage |
+| Legal and tax items open | Retention, GST and TDS, contracts | D6, D7 and D8 must close before the first live invoice or client signature |
+| Fraud and proxy attempts | Core promise of the product | Face match at several steps against the verified ID photo, second review of Suspected proxy, full refund and removal if a proxy is found after placement (AC-7.13) |
+| Circumvention | Client hires an introduced candidate outside the platform | 12-month non-circumvention; fee invoiced once Ops confirms (AC-7.11) |
 
----
+## Governance of the knowledge base
 
-## 6. Definition of Done for Leadership Sign-Off
-
-Before any milestone is accepted or promoted to production:
-1. **Contract and Schema Integrity**: OpenAPI specifications and the generated database types (`pnpm --filter @hs/api db:types:check`) match the migrations with zero unmapped fields.
-2. **Tenancy Verification**: Automated test suites confirm that cross-tenant read attempts return HTTP 404 (`pnpm test:tenancy`).
-3. **Evidence Validation**: All reviewer agent scoring runs produce verified line and file citations.
-4. **Documentation Compliance**: The change passes `pnpm docs:sync-check` with zero documentation drift.
-5. **Security Clearance**: No plaintext API keys exist in code, logs, container images, or API responses.
+- Tino is the Primary Owner of this documentation, with Vishal V as Backend Lead, Prithivi as AI Systems Lead, and Thiganth and Raja as the QA Team under Tino's QA leadership. Any other ownership is proposed.
+- Architecture is frozen at v1.0; changes need an ADR (see [Changing the architecture](/docs/architecture/changing-the-architecture) and the [ADR index](/docs/adr/0001-frameworks-and-versions)).
+- Product facts come from the [PRD](/docs/prd/overview); engineering facts come from the [architecture](/docs/architecture/system-architecture). When they differ, record the decision rather than editing silently.
+- The rules for proposing, reviewing and versioning changes are in [Knowledge base governance](/docs/operations/knowledge-base-governance); what changed in each version is in [Release history](/docs/operations/release-history).

@@ -1,130 +1,130 @@
 ---
-title: "QA Team Playbook"
-description: "Test automation strategy, multi-tenant isolation validation, Playwright E2E suites, and acceptance criteria verification."
+title: "QA playbook"
+description: "How SmartDude is tested: test pyramid and tools, acceptance-criteria-driven testing, RLS and fairness tests, E2E with axe, load targets, eval gates and release sign-off."
 ---
 
-<RoleBadge role="qa" />
+<RoleBadge roles={["qa"]} />
 
-This playbook is the quality assurance and test engineering guide for QA Engineers and SDETs on HelloSmart.
+# QA playbook
 
-As a QA Engineer on HelloSmart, your primary mission is to protect **tenant isolation**, guarantee **workspace security**, and ensure **flawless candidate examination experiences**.
+QA is led by Tino (Platform and QA Automation Lead), with Thiganth and Raja as the QA Team. This page describes what to test, with which tool, and what must pass before a release. The operating procedure is in the [QA SOP](/docs/operations/qa-sop); the release steps are in the [Release runbook](/docs/production/release-runbook).
 
----
+## Read these first
 
-## 1. Test Architecture Matrix
+1. [Journey and states](/docs/prd/journey-and-states) and [State machines](/docs/architecture/state-machines)
+2. The FR pages in the [PRD](/docs/prd/overview): every scenario is an acceptance criterion (AC-x.y) and becomes a test case
+3. [Non-functional requirements](/docs/prd/non-functional-requirements)
+4. [RLS and access](/docs/database/rls-and-access), [Audit and events](/docs/database/audit-and-events)
+5. [Scoring and evals](/docs/architecture/scoring-and-evals)
+6. [Requirement map](/docs/knowledge-base/22-appendix-a-requirement-map) to trace FR and AC coverage
 
-HelloSmart organizes testing into four automated tiers to balance rapid feedback in CI with comprehensive end-to-end coverage:
+## Test pyramid and tools
 
-| Testing Tier | Verification Focus | Tooling | Execution Trigger |
+| Layer | Tool | Scope |
+|---|---|---|
+| Unit | Vitest | Pure logic: state machines, the money calculator, matching rules, contract schemas |
+| API | Supertest | NestJS endpoints, validation, authorisation per role, audit and `track()` side effects |
+| Python services | Pytest | `services/ai`, `services/voice` logic against mock providers |
+| End to end | Playwright with axe | Portal flows for the four route groups, with accessibility scans |
+| Load | k6 | Capacity and latency targets |
+| AI evals | Promptfoo | Prompts, rubrics and graders against golden datasets |
+| Fixtures | `packages/testing` | Factories, fixtures and MSW handlers shared by all layers |
+
+Commands: `pnpm test` (unit and API), `pnpm lint`, `pnpm typecheck`, `pnpm build`. `pnpm dev` starts the whole local stack with mocks.
+
+## Acceptance-criteria-driven testing
+
+Each PRD acceptance criterion maps to at least one automated test, named with its id (for example `AC-7.9`). Prioritise as follows.
+
+| Priority | Criteria | Examples |
+|---|---|---|
+| Money and trust | FR-7 and FR-8 | AC-7.1 invoice with correct fee and GST within 1 hour; AC-7.4 short or excess payment is recorded and the invoice is not marked Paid; AC-7.9 day-40 exit gives a 50% refund; AC-7.13 proxy found doing the job gives a full refund |
+| Identity and fairness | FR-1, FR-2, FR-3.0, FR-4 | AC-1.5 one active device; AC-3.0.7 genuine ID but face mismatch keeps the trial locked; AC-4.4 face mismatch at defense gives Suspected proxy and a second review |
+| Pipeline correctness | FR-5, FR-6 | AC-6.3 Full-Stack Next.js candidate is eligible for a by-skill Next.js job; AC-6.18 Java stack excludes Node.js and Full-Stack candidates |
+| Ops and compliance | FR-9, FR-10, FR-11 | AC-9.1 overdue queue item turns red; AC-9.2 override without a reason cannot be saved; AC-10.2 non-urgent message at 11 pm IST is sent at 8 am |
+
+### Fee calculator cases (must always pass)
+
+| CTC | Fee | GST 18% | Invoice |
 |---|---|---|---|
-| **Multi-Tenant Isolation** | Row-Level Security enforcement, cross-tenant 404 assertions (`BR-01`) | Vitest, PostgreSQL test containers | Every pull request and commit |
-| **Contract Validation** | OpenAPI 3.1 specifications and shared Zod schemas (`@hs/contracts`) | Prism, Zod | Every pull request |
-| **Service Integration** | Workspace container orchestration, AI proxy token quotas, BullMQ queues | Vitest, Docker local mock | Hourly CI and Nightly runs |
-| **End-to-End (E2E)** | Candidate portal, fullscreen tracking, review workflows, billing webhooks | Playwright, Chromium | Pre-merge verification and Nightly |
+| Rs 12,00,000 | Rs 1,20,000 | Rs 21,600 | Rs 1,41,600 |
+| Any CTC where 10% is under Rs 50,000 | Rs 50,000 (minimum) | 18% of the fee | Fee plus GST |
 
----
+Also test CGST plus SGST for a client in the same state, IGST otherwise, a revised offer recalculating the fee, and that no endpoint accepts a typed amount.
 
-## 2. Multi-Tenant Isolation Testing (BR-01)
+## Time-based behaviour
 
-The foundation of enterprise trust in HelloSmart is **strict tenant isolation**. Data belonging to Organization A must never be accessible, visible, or inferable by Organization B.
+Clocks and windows are tested with a controllable clock, not real waiting. Key values to cover:
 
-### The 404 Invariant Rule
-When a user belonging to Organization A requests a resource ID that belongs to Organization B, the API **must return HTTP 404 Not Found**, never HTTP 403 Forbidden.
+| Behaviour | Value |
+|---|---|
+| Sign-in code | Valid 5 minutes, 3 attempts, resend after 30 seconds, at most 5 an hour |
+| Job approval to shortlist | 72 hours; Ops alert at 48 hours if fewer than 3 candidates are ready |
+| Offer answer | 72 hours, then the offer lapses |
+| Shortlist link | Expires after 14 days |
+| Match opt-in and job-fit | 24 hours each |
+| Invoice | Due in 7 days; reminders at 3 and 7 days overdue; Ops alert at 10 days |
+| Guarantee | 90 days; refund 75%, 50%, 25% by exit window |
+| Non-circumvention | 12 months from last introduction |
+| Quiet hours | No non-urgent messages from 9 pm to 8 am IST |
+| WhatsApp fallback | Email within 15 minutes of a failed delivery |
 
-Returning a 403 leaks that the identifier exists inside another company's account. Returning 404 preserves complete opacity.
+## Row-level security and role tests
 
-### Running Tenancy Suites
-```bash
-# Execute the automated cross-tenant test suite
-pnpm test:tenancy
-```
+For every table with an RLS policy, run a role matrix: Candidate, Client, Interviewer, Ops, Admin, plus an unauthenticated caller.
 
-### Authoring a Multi-Tenant Test Case
-```typescript
-import { describe, it, expect } from 'vitest';
-import { createTenantContext, testClient } from '@hs/fixtures';
+- A candidate cannot see other candidates, client names before opting in, or their own raw integrity flags.
+- An interviewer cannot see college or institution names, unassigned candidates or client data.
+- A client cannot see candidates not shortlisted for them, and cannot open a shortlist link from outside the company email domain (AC-6.13).
+- Only Ops and Admin can open ID images and recordings; every other attempt is denied and recorded (AC-11.3).
+- Ops cannot delete audit records or change a score or amount without an override record.
+- Expected and current CTC never appear as numbers in any client response.
 
-describe('BR-01: Cross-Tenant Resource Isolation', () => {
-  it('returns 404 when Org B queries a candidate created by Org A', async () => {
-    // 1. Provision two distinct isolated tenant contexts
-    const orgA = await createTenantContext('acme-corp');
-    const orgB = await createTenantContext('beta-industries');
-    
-    // 2. Create candidate Jane Doe inside Org A
-    const candidateA = await orgA.createCandidate({ 
-      name: 'Jane Doe',
-      email: 'jane@example.com' 
-    });
+## Fairness tests
 
-    // 3. Attempt to fetch Jane Doe using Org B authenticated session
-    const response = await testClient(orgB.sessionToken)
-      .get(`/api/v1/candidates/${candidateA.id}`);
+- Feature sets and prompts must not include institution, gender, age, religion, caste, location of origin or photo appearance (P6).
+- Requirements in a job description based on a protected attribute are removed, recorded and explained to the client (AC-6.9).
+- The monthly fairness report raises an alert when a stage pass rate for one group is more than 20% below the overall rate (AC-11.4).
+- Accent, grammar slips that do not affect meaning, and pace are never scored in the communication rubric.
 
-    // 4. Assert HTTP 404 with RFC 7807 Problem Details payload
-    expect(response.status).toBe(404);
-    expect(response.body).toEqual({
-      type: 'https://hellosmart.ai/problems/not-found',
-      title: 'Not Found',
-      status: 404,
-      detail: 'Candidate not found',
-    });
-  });
-});
-```
+## End to end and accessibility
 
----
+Playwright covers the main journeys per portal: candidate (sign-up to Vetted Profile), client (job request to offer to joining), interviewer (prep pack to verdict), Ops and Admin (queues, overrides, settings). Run axe on every page; candidate and client pages must meet WCAG 2.1 AA. Check the text-based interview alternative, mobile behaviour for notifications, booking and opt-ins, and low bandwidth (1 Mbps warning before an AI interview or defense).
 
-## 3. Playwright End-to-End Testing
+## Load targets
 
-End-to-end tests live in `tests/e2e/` and simulate realistic candidate and administrator browser interactions:
+| Target | Value |
+|---|---|
+| Availability | 99.5% monthly, measured 8 am to 11 pm IST |
+| Monthly volume (first 12 months) | 5,000 sign-ups, 1,500 AI interviews, 600 trials, 100 defenses |
+| Concurrency | 50 AI interviews at once |
+| AI reply latency | 2 seconds or less after the candidate finishes a sentence, 95% of the time |
+| Page content | Within 2 seconds on a typical Indian 4G connection |
+| CV results | Within 15 seconds for 95% of CVs |
+| Payment status | Updated within 15 minutes of payment |
+| Recovery | Service returns within 4 hours after an outage; no trial, recording, score or signed agreement is lost |
 
-```bash
-# Run headless browser test suite
-pnpm test:e2e
+## Eval gates
 
-# Run with interactive Playwright UI runner
-pnpm --filter @hs/e2e test:ui
-```
+- Prompt, rubric or grader changes must pass the Promptfoo suite against golden datasets.
+- Graders run in shadow mode against human grading and go live only at Cohen's kappa of 0.6 or more.
+- Include adversarial cases: prompt-injection attempts (AC-2.6), a second voice (AC-2.5), non-English answers (AC-2.8) and noisy audio (AC-2.9).
 
-### Critical Examination Flows to Verify
-1. **First-Login Password Reset (BR-24)**: Asserts that an invited candidate with `must_reset_password = true` cannot navigate to the dashboard until they submit a new password.
-2. **Consent Screen Gate (BR-12)**: Asserts that the "Connect to Workspace" button is strictly disabled until the candidate reviews and accepts the recording consent checkbox.
-3. **Fullscreen Disconnect Detection (BR-10)**: Simulates exiting browser fullscreen (`document.exitFullscreen()`). Asserts that the terminal session is immediately disconnected, logs a `fullscreen_exit` telemetry event, and displays the modal resume overlay.
-4. **Auto-Submit on Timer Expiry (BR-08)**: Simulates backend deadline expiration. Asserts that the orchestrator creates a final snapshot, marks the assignment as `auto_submitted`, and closes the session.
-5. **Spend Cap Warning and Hard Rejection (BR-15)**: Sends simulated prompt traffic exceeding candidate budget caps, verifying that candidate chat displays a spend cap warning followed by a friendly rate limit block.
+## Testing with mock providers
 
----
+Every provider has an interface and a mock in `packages/adapters`: Anthropic Claude, LiveKit, Persona, AWS Rekognition, GitHub App, Razorpay, SES, WhatsApp BSP and a calendar provider. Test failure paths deliberately: Persona unavailable (AC-3.0.8), AI gateway or workspace provider down (AC-3.17), scoring unavailable (AC-2.13), refund to the client fails (AC-7.15). The expected behaviour is a safe pause, a message to the user and an Ops alert, never a silently skipped step. Razorpay is exercised in test mode during the MMP sprints.
 
-## 4. Tamper-Evident Audit Chain Verification (BR-31)
+## Release sign-off
 
-All high-privilege mutations generate an append-only audit log row in `audit.events`:
-- Organization provisioning, status modifications, and suspensions
-- Entitlement quota changes (template counts, candidate caps)
-- Candidate creation, deletion, or score releases
-- AI provider key creations or updates (recording only the last 4 digits)
+Before sign-off confirm all of these:
 
-The QA suite verifies the cryptographic SHA-256 hash chain:
-```
-hash_n = SHA256(hash_(n-1) || row_payload_n)
-```
-Any simulated row deletion, update, or out-of-order insertion must immediately fail hash chain verification and raise a security alarm.
-
----
-
-## 5. Performance and Resilience Benchmarks
-
-Every release candidate is tested against these operational benchmarks:
-- **Workspace Launch Latency**: Warm container connect time must be &le; 15 seconds from candidate click to interactive terminal.
-- **Continuous Snapshot Recovery (BR-11)**: Simulated container crashes must restore file diffs, git commits, and terminal history with recovery point objective (RPO) &le; 30 seconds.
-- **WebSocket Reconnection**: Temporary network drops must auto-reconnect within 5 seconds without resetting session timers.
-
----
-
-## 6. QA Definition of Done (DoD) and Release Sign-Off
-
-Before signing off on any release branch (`dev` to `qa`, or `qa` to `main`):
-1. Multi-tenant isolation test suite passes with zero failures (`pnpm test:tenancy`).
-2. All Playwright browser test suites pass across Chrome and Firefox (`pnpm test:e2e`).
-3. Cryptographic audit chain validation succeeds on sample seed mutations.
-4. Contract compliance is confirmed with Prism mock server (`pnpm contracts:check`).
-5. Zero documentation drift is verified (`pnpm docs:sync-check`).
+- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass.
+- [ ] Every PRD acceptance criterion in scope has a passing automated test or a recorded manual result.
+- [ ] RLS role matrix, fairness tests and money tests pass.
+- [ ] Playwright with axe passes with no new accessibility violations.
+- [ ] Load run meets the targets for the release scope.
+- [ ] Eval gates pass for any changed prompt, rubric or grader.
+- [ ] Audit records and `track()` events verified for new write paths.
+- [ ] Open defects have an agreed severity and owner.
+- [ ] The [Launch security checklist](/docs/security/launch-security-checklist) is complete for production releases.
+- [ ] Release notes are added to [Release history](/docs/operations/release-history).

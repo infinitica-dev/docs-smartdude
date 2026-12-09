@@ -1,59 +1,74 @@
 ---
-title: "Frameworks & Versions Matrix"
-description: "Comprehensive technical stack specification, runtime versions, package dependencies, and architectural rationale."
+title: "Frameworks and versions"
+description: "The frameworks, libraries and tools SmartDude uses, their major versions, and where each is used."
 ---
 
-<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+<RoleBadge roles={["sde", "ai", "qa"]} />
 
-# Frameworks & Versions Matrix
+Versions below are the major versions fixed by the architecture baseline and recorded in [ADR 0001](/docs/adr/0001-frameworks-and-versions) and [ADR 0002](/docs/adr/0002-libraries-and-tooling). Exact patch versions are pinned in the lockfiles, not in this page.
 
-This document defines the frozen technology stack, runtime versions, and architecture choices for the HelloSmart platform. Every dependency is selected based on strict criteria: **type safety, multi-tenant security, cold-start latency, and active LTS maintenance**.
+## Frontend
 
----
-
-## 1. Technology Stack Specification
-
-| Category | Technology | Version | Purpose / Package |
+| Technology | Version | Used in | Notes |
 |---|---|---|---|
-| **Runtime Engine** | Node.js | `>= 22.11.0` (`.nvmrc`: `22.11.0`) | Server runtime across API, workers, and frontend apps (CI-pinned via `.nvmrc`, compatible with 24.x LTS) |
-| **Package Manager** | pnpm | `9.12.3` (`pnpm@9.12.3`) | Monorepo workspace package resolution and store caching |
-| **Monorepo Engine** | Turborepo | `2.2.3` | Build caching, task orchestration, and pipeline graph |
-| **Core Language** | TypeScript | `5.6.3 / 7.0` | Strict end-to-end type safety |
-| **Backend Framework** | NestJS | `10.4.6` | Enterprise modular monolith API architecture |
-| **HTTP Engine** | Fastify | `10.4.6` | High-throughput HTTP & WebSocket transport (replaces Express) |
-| **Data Access** | Kysely on `pg` (+ `kysely-codegen`, dev only) | `0.29.7` / `0.20.0` | Typed query builder bound to the tenancy transaction client; schema types generated from the SQL migrations (ADR 0011) |
-| **Database Engine** | PostgreSQL | `16.x` | Primary relational database with RLS, `citext`, and `pgcrypto` |
-| **Cache & Queue** | Redis | `7.2` | BullMQ background jobs, rate limiting, and session state |
-| **Frontend Framework**| Next.js | `15.0.3 / 16.4` | App Router, server components, and streaming UI |
-| **UI Library** | React | `19.x` | Modern reactive client architecture |
-| **CSS & Design** | Tailwind CSS | `3.4 / 4.3` | Zero-runtime utility styling and tokenized dark themes |
-| **Documentation** | Fumadocs | `16.17.8` | Next.js-based documentation framework with full-text search |
-| **Diagram Engine** | Mermaid.js | `12.2.0` | Client-rendered interactive architecture and ER diagrams |
-| **Container Engine** | Sysbox (`sysbox-runc`)| `0.6.7` | Unprivileged Docker-in-Docker virtualized containers |
-| **Unit & Integration**| Vitest | `2.1.4` | Fast ESM unit testing and tenancy RLS suites |
-| **End-to-End Test** | Playwright | `1.48.x` | Headless browser automation for candidate workflows |
-| **Security Scanning** | Gitleaks / Semgrep | Latest | Pre-commit secret scanning and SAST vulnerability audits |
+| Next.js | 16 (App Router) | `apps/web` | Four route groups: `(candidate)`, `(client)`, `(interviewer)`, `(ops)`. |
+| React | 19 | `apps/web`, `packages/ui` | |
+| Tailwind CSS | v4 | `apps/web`, `packages/ui` | |
+| shadcn/ui | - | `packages/ui`, `apps/web` | The design system in `packages/ui` is shadcn-based. |
+| TanStack Query | - | `apps/web` | Server state and caching. |
+| React Hook Form + Zod | Zod 4 | `apps/web` | Forms validated by contract schemas. |
 
----
+## Backend (TypeScript)
 
-## 2. Deep Architectural Rationale
+| Technology | Version | Used in | Notes |
+|---|---|---|---|
+| NestJS | 12 on **Fastify** | `apps/api` | One module per domain. Fastify replaced Express; see [ADR 0003](/docs/adr/0003-fastify-http-layer). OpenAPI at `/api/docs`. |
+| Fastify | - | `apps/gateway`, `apps/api` (platform adapter) | |
+| Drizzle ORM | - | `apps/api`, `packages/db` | Schema, migrations and RLS policies in `packages/db`. |
+| BullMQ | - | `apps/workers` | Queues on Redis. |
+| Effect | 4 | `packages/adapters` only | Used only at the edges. See [ADR 0002](/docs/adr/0002-libraries-and-tooling). |
+| Zod | 4 | `packages/contracts`, `apps/web`, `apps/api` | Schemas and types for every entity, DTO and event. |
+| TypeScript | 5.9, strict | All TypeScript workspaces | |
+| Node.js | 22 | All TypeScript workspaces | |
 
-### Why NestJS + Fastify instead of Express?
-Standard Express lacks built-in dependency injection, relies on middleware chaining that easily leaks errors, and has significantly higher HTTP overhead. NestJS provides strict module boundaries (`AuthModule`, `TenancyModule`, `AssessmentsModule`), while Fastify delivers 2x higher request throughput and native WebSocket support for candidate terminal streaming.
+## AI and voice (Python)
 
-### Why Kysely instead of Prisma or Drizzle?
-Prisma requires an external binary query engine (`prisma-query-engine`) that adds 50MB+ to container images, manages its own connections and obscures SQL generation, which fights per-transaction `set_config('app.org_id', $1, true)` for RLS enforcement. Drizzle was the original choice but owns the schema definition, which conflicts with the SQL migrations owned by `packages/contracts`, and it was never adopted. Kysely is a typed query builder with no schema ownership: it runs on the `pg` client that `withOrg` already prepared, so RLS is unchanged, and its types are generated from the migrations. See [ADR 0011](/docs/adr/0011-kysely-data-access).
+| Technology | Version | Used in | Notes |
+|---|---|---|---|
+| Python | 3.12 | `services/ai`, `services/voice` | |
+| FastAPI | - | `services/ai` | CV parsing, grading, consistency engine, question generation, summaries, evals. |
+| LiveKit Agents | - | `services/voice` | Speech-to-text, Claude, text-to-speech loop. |
+| Anthropic Claude | API | `services/ai`, `services/voice`, `apps/gateway` | Extraction, interviewing, grading, summaries. |
 
-### Why Sysbox instead of Firecracker or gVisor?
-1. **Firecracker**: MicroVMs provide stellar isolation, but provisioning nested Docker environments inside a Firecracker microVM takes over 35 seconds and requires nested virtualization flags not available on all cloud instances.
-2. **gVisor (`runsc`)**: Traps host syscalls in user space, causing severe performance penalties (3x slowdown on disk and git operations) that degrade candidate IDE responsiveness.
-3. **Sysbox (`sysbox-runc`)**: Provides secure user namespaces and allows unprivileged Docker-in-Docker natively, spinning up complete Ubuntu developer environments in under 5 seconds with zero host kernel compromise risk.
+## Data and infrastructure
 
-### Why Fumadocs for HelloSmart Docs?
-Fumadocs is built natively on Next.js App Router and Turbopack. It provides:
-- First-class MDX compilation with automated Table of Contents and frontmatter validation.
-- Built-in full-text search without external Algolia dependencies.
-- Native integration with our role-based authentication proxy.
+| Technology | Version | Used in | Notes |
+|---|---|---|---|
+| PostgreSQL | 16 | RDS | Row-level security; system of record. |
+| Redis | - | ElastiCache | Queues, rate limits, session lock. |
+| S3 with KMS | - | Storage | CVs, selfies, ID images, recordings. |
+| Terraform | - | Infrastructure | See [infrastructure on AWS](/docs/architecture/infrastructure-aws). |
 
-### Web dependency added in Stream 6: `prism-react-renderer` 2.4.1 (S1B-T06-2)
-Syntax highlighting for the evidence/diff viewer. MIT licence, peer dependency `react >=16` (the app uses React 19), two transitive packages (`@types/prismjs`, types only, and `clsx`, which was already in the lockfile), no install scripts. It returns tokens that React renders as text, so it never injects HTML (candidate code is untrusted input). Chosen over a Monaco editor to avoid a heavyweight worker-based dependency for a read-only viewer. Pinned to an exact version.
+## Tooling
+
+| Tool | Used for |
+|---|---|
+| pnpm workspaces + Turborepo | Monorepo build and task orchestration |
+| Biome | Lint and format (TypeScript) |
+| Vitest | Unit tests |
+| Supertest | API tests |
+| Playwright with axe | End-to-end and accessibility tests |
+| Pytest | Python service tests |
+| k6 | Load tests |
+| Promptfoo | AI evals (with golden datasets) |
+| MSW | Mock service handlers in `packages/testing` |
+
+Where a table shows "-" the architecture baseline does not fix a major version; use the version pinned in the lockfile.
+
+## Commands
+
+`pnpm dev` (local stack with all mocks), `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`. See [monorepo and packages](/docs/architecture/monorepo-and-packages).
+
+## Changing a version or tool
+
+Framework and tooling choices are recorded decisions. To change one, write an ADR; see [changing the architecture](/docs/architecture/changing-the-architecture).

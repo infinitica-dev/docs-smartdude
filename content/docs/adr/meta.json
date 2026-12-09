@@ -1,16 +1,9 @@
 {
   "title": "Architecture Decisions (ADR)",
   "pages": [
-    "0001-modular-monolith-and-services",
-    "0002-tenancy-rls",
-    "0003-shared-host-sysbox-workspaces",
-    "0004-contract-first",
-    "0005-auth-in-house",
-    "0006-aws-multi-account",
-    "0007-supply-chain",
-    "0008-ai-sdlc",
-    "0009-hellosmart-fabric-rms",
-    "0010-multi-runtime-sandbox-gvisor-sysbox",
-    "0011-kysely-data-access"
+    "0001-frameworks-and-versions",
+    "0002-libraries-and-tooling",
+    "0003-fastify-http-layer",
+    "0004-modular-monolith-and-ai-services"
   ]
 }

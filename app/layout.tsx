@@ -16,10 +16,10 @@ const instrumentSerif = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://docs.hellosmart.ai'),
-  title: 'HelloSmart.ai Documentation',
+  metadataBase: new URL('https://docs.smartdude.ai'),
+  title: 'SmartDude Documentation',
   description:
-    'Official documentation for HelloSmart.ai — an AI-native hiring platform which runs end-to-end hiring operations, starting from assessing with real work with AI.',
+    'Official documentation for SmartDude (smartdude.ai) — a Talent-as-a-Service platform that supplies Indian companies with vetted, AI-native engineers on demand.',
 };
 
 import { Toaster } from '@/components/ui/sonner';

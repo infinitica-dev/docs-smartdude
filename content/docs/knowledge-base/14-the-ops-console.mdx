@@ -1,0 +1,92 @@
+---
+title: "The Ops console, notifications, consent and audit"
+description: "How Ops runs the pipeline from timed queues, how messages are sent, and how consent, privacy, audit, retention and fairness are handled."
+---
+
+<RoleBadge roles={["sde", "qa", "mgmt"]} />
+
+Ops runs the whole pipeline from one console with timed queues and never needs a manual step for scheduling or messaging. Every automated decision that harms a candidate has a human check, and every sensitive action leaves an audit record. Spec: [FR-9 to FR-11](/docs/prd/fr9-11-ops-notifications-consent).
+
+## FR-9: the Ops console
+
+| ID | Capability |
+|---|---|
+| FR-9.1 | Pipeline board: every candidate by stage with counts, time in stage, and anyone over the target time highlighted |
+| FR-9.2 | Timed review queues, each with a due time (list below) |
+| FR-9.3 | Each job shows its 72-hour shortlist clock and alerts Ops at 48 hours if fewer than 3 candidates are ready |
+| FR-9.4 | Overrides of any score, level, status or fee require a written reason and show who made them and when |
+| FR-9.5 | Interviewer pool: qualification by track and level, availability, load, calibration results, no-shows and the completed-defense log with a monthly export |
+| FR-9.6 | Admin settings without engineering help: thresholds, fee percentage, minimum fee, guarantee days and refund scale, matching weights, skills, roles, tracks and levels, trial template rotation. Every change is recorded and takes effect only for new decisions |
+| FR-9.7 | Search across candidates, clients, jobs, placements and invoices |
+
+Review queues: identity reviews, Human review interviews and session Q&As, integrity and consistency flags, Job Profile approvals, shortlist picks, appeals and disputes, unpaid or short-paid invoices, refunds, joining confirmations.
+
+Ops can approve Job Profiles, pick shortlists, resolve flags, issue credits and refunds, and override decisions with a reason. Ops cannot delete audit records, change a score or amount without an override record, or contact candidates outside the platform before the hire. Admin can do everything Ops can, and also manages skills, roles, tracks, levels, thresholds, fees, guarantee terms and the interviewer pool.
+
+```mermaid
+flowchart LR
+  E["Event or flag raised"] --> Q["Timed queue item<br/>with due time"]
+  Q --> D{"Due time passed?"}
+  D -->|"no"| W["Ops reviews"]
+  D -->|"yes"| R["Turns red on board<br/>email alert to Ops"]
+  R --> W
+  W --> A["Decision or override<br/>reason required, audited"]
+```
+
+## FR-10: notifications
+
+| Recipient | Channels | Rules |
+|---|---|---|
+| Candidate | WhatsApp and email, plus in-product | Every message links to the step it concerns |
+| Client user | Email and in-product | Shortlists, interview bookings, offers, invoices, feedback requests |
+| Interviewer | Email and in-product | Bookings, prep packs, reminders |
+| Ops | In-product, with email for overdue items | Queue items, alerts and breaches of target times |
+
+- Quiet hours: non-urgent messages are not sent between 9 pm and 8 am IST; they wait until 8 am (AC-10.2).
+- Candidates can turn off promotional messages but not messages about an active step.
+- WhatsApp fallback: a failed WhatsApp delivery falls back to email within 15 minutes (AC-10.1).
+- Time is shown in IST, with the user's local time zone as well when it differs.
+
+## FR-11: consent, privacy and audit
+
+| ID | Requirement |
+|---|---|
+| FR-11.1 | Consent is recorded per purpose (identity check, recording, AI evaluation, sharing with clients, outcome data use), with version and time. Withdrawal is as easy as giving consent |
+| FR-11.2 | Candidates can view, download, correct and request deletion of their data from their account. Requests complete within 30 days |
+| FR-11.3 | No candidate is rejected or removed by an automated decision alone. Every rejection names a reason category and offers an appeal |
+| FR-11.4 | Audit record, kept unchangeable, for every score, flag, verdict, override, fee change, view of ID images or recordings, shortlist view, data export, sign-in and device sign-out: who, what, when and why |
+| FR-11.5 | Access to ID images and recordings is limited to the roles in the PRD and every access is logged |
+| FR-11.6 | Profiles are shared with a client only after the candidate opts in to that client's job |
+| FR-11.7 | Monthly fairness report: pass rates at each stage by region and by institution group, to detect bias. Any self-reported demographic data is optional and used only for this report |
+
+### Retention defaults
+
+Proposed defaults, to be confirmed by legal counsel.
+
+| Data | Kept for |
+|---|---|
+| ID images | Deleted 30 days after the full ID check; the verification result is kept |
+| Interview, defense and check-in recordings | 12 months after the decision, or the guarantee period plus 12 months if placed |
+| Rejected candidates' records | 6 months, to apply the re-application wait, then deleted |
+| Billing and payout records | As required by Indian tax and accounting law |
+| Audit records | As long as the related account exists plus the legal limitation period |
+
+### The fairness report
+
+Monthly, by region and institution group, per stage. If one group's pass rate at a stage is more than 20% below the overall rate, Admin is alerted to review the stage (AC-11.4). No feature uses institution name, gender, age, religion, caste, location of origin or photo appearance to score or rank candidates.
+
+## Key acceptance criteria
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| AC-9.1 | A queue item passes its due time | It turns red on the board and Ops receives an email alert |
+| AC-9.2 | Ops overrides a defense verdict without a reason | The override cannot be saved |
+| AC-9.3 | Admin changes a threshold | New threshold applies to decisions made after the change; past decisions unchanged; change is in the audit record |
+| AC-10.1 | WhatsApp message cannot be delivered | Same message sent by email within 15 minutes |
+| AC-10.2 | A non-urgent message is triggered at 11 pm IST | It is sent at 8 am IST |
+| AC-11.1 | Candidate requests a copy of their data | Downloadable copy ready within 30 days, excluding other people's data and internal fraud notes where the law allows |
+| AC-11.2 | Candidate requests deletion while not engaged | Data deleted within 30 days except records the law requires; candidate told what was kept and why |
+| AC-11.3 | A user without permission tries to open a recording or ID image | Access denied and the attempt recorded |
+| AC-11.4 | Fairness report shows a stage pass rate for one group more than 20% below the overall rate | Admin alerted to review the stage |
+
+More on the security side: [security, privacy and compliance](/docs/knowledge-base/17-security-privacy-and-compliance).

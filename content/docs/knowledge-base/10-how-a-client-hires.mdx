@@ -1,0 +1,93 @@
+---
+title: "How a client hires"
+description: "The client's path from onboarding to a signed offer: asking by skill or role, approval, the 72-hour clock, the secure shortlist and offers."
+---
+
+<RoleBadge roles={["sde", "qa", "mgmt"]} />
+
+A company in India asks for talent the way it would order any service: by skill ("a React developer, Mid level") or by role ("a Back-End developer, Senior"). It receives 3 vetted candidates per opening within 72 hours of approval, interviews only them, and hires the one it wants onto its own payroll. Spec: [FR-6](/docs/prd/fr6-matching-and-shortlist).
+
+```mermaid
+flowchart TD
+  A["Onboarding<br/>company, verification, agreement"] --> B["Job intake<br/>by skill or by role"]
+  B --> C["Ops approves Job Profile<br/>within 1 working day"]
+  C --> D["72-hour clock starts"]
+  D --> E["Matching and opt-in<br/>job-fit interview"]
+  E --> F["Ops picks 3 per opening"]
+  F --> G["Secure shortlist link<br/>14 days"]
+  G --> H{"Per profile"}
+  H -->|"Book interview"| I["Interview, further rounds"]
+  H -->|"Not a fit + reason"| J["Reason recorded"]
+  I --> K["Client records offer"]
+  K --> L["Candidate accepts within 72 hours"]
+  L --> M["Contacts shared, joining confirmed"]
+```
+
+## Step 1: onboarding (FR-6.1)
+
+The client provides company details and business verification (Ops verifies manually in the MMP), adds users with a company email domain, accepts the Client Services Agreement (see [contract drafts](/docs/prd/contract-drafts)), and names a billing contact with GST details. Client users can submit jobs, open shortlist links, book interviews, make offers, confirm joining, pay invoices and request replacements.
+
+## Step 2: hire by skill or by role
+
+| Hire type | The client chooses | Optional |
+|---|---|---|
+| By skill | 1-3 skills from React, Node.js, JavaScript, Next.js, Java, each marked Must-have or Nice-to-have; level | Minimum hands-on years per skill |
+| By role | One role from Full-Stack, Front-End, Back-End; level; the client's stack (required) | Preferred skills as Nice-to-have |
+
+On every profile the client sees which of the candidate's skills are vetted and which are only claimed.
+
+Both types also set: CTC budget range, city or work mode, maximum notice period, number of openings, target joining date, and the weights on skill dimensions (preset by Ops, adjustable).
+
+**Stack rule.** A by-role request must name the client's stack, JavaScript (Node.js, React or Next.js) or Java. The stack is a hard filter, so a Java team never receives Node.js candidates for a Back-End role (AC-6.18, AC-6.19).
+
+## Step 3: job intake and approval
+
+| Rule | Detail |
+|---|---|
+| Intake | The client picks the hire type and fills the fields, or pastes a job description that the product turns into those fields for the client to confirm (FR-6.2) |
+| Vague descriptions | The client is asked up to 3 specific questions; the clock waits for the answers (AC-6.8) |
+| Approval | Ops approves the Job Profile within 1 working day; the 72-hour shortlist clock starts at approval (FR-6.3) |
+| Discriminatory requirements | Requirements based on gender, age, religion, caste, marital status, disability or any other protected attribute are removed and the client is told why (FR-6.4, AC-6.9) |
+| Warnings at approval | Ops sees if fewer than 10 candidates are eligible and the client is told before the clock starts (AC-6.5) |
+
+## Step 4: matching, opt-in and the pick
+
+Covered in detail in [matching and shortlists](/docs/knowledge-base/11-matching-and-shortlists). In short: the top 10 are invited, they have 24 hours to opt in, each who opts in takes a 10-15 minute job-fit interview, and Ops picks 3 per opening from the ranked list (FR-6.5 to FR-6.7).
+
+## Step 5: the secure shortlist link (FR-6.8)
+
+| Property | Value |
+|---|---|
+| Who can open it | Only signed-in users from the client's company email domain |
+| Expiry | 14 days |
+| Logging | Every view is logged |
+| Introductions | Each profile opened counts as an introduction, which starts the 12-month non-circumvention window (see [fee and guarantee](/docs/knowledge-base/12-placement-fee-payments-and-guarantee)) |
+| Size | 3 profiles per opening, up to 9 per link (AC-6.17) |
+
+Someone outside the company domain is denied, and a client admin can approve access (AC-6.13).
+
+## Step 6: Book interview or Not a fit (FR-6.9, FR-6.10)
+
+For each profile the client chooses **Book interview** or **Not a fit** with a reason from a short list. Book interview shows slots that suit the candidate and the client's calendar, creates the session and sends reminders to both. The client may run further rounds of its own.
+
+If all 3 profiles are marked Not a fit, the client gets one free replacement shortlist within 72 hours, using the reasons (AC-6.10).
+
+## Step 7: offers (FR-6.11)
+
+To hire, the client records the offer in the product: offered first-year CTC, joining date and job title. The candidate accepts or declines in the product within 72 hours. If the candidate does not answer in 72 hours, the offer lapses and the client is offered the next candidate (AC-6.15). If two clients make offers to the same candidate, the candidate chooses and the other client is offered a replacement within 48 hours (AC-6.12).
+
+## Messaging rule (FR-6.12)
+
+Clients and candidates message only through the product until the offer is accepted. Contact details are shared at acceptance. This protects both introductions and the platform's fee.
+
+## Other client-side acceptance criteria
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| AC-6.1 | Job approved with at least 3 suitable opt-ins | Shortlist link sent within 72 hours |
+| AC-6.7 | Budget is below the expected CTC of every eligible candidate | Ops is warned at approval; client told before the clock starts |
+| AC-6.11 | A shortlisted candidate withdraws | Replacement profile added within 48 hours |
+| AC-6.14 | Client does not attend a booked interview | Candidate notified; one rebooking allowed; a second no-show is flagged to Ops |
+| AC-6.16 | Job paused or cancelled | Candidates in process notified within 1 hour and returned to Available |
+
+Job stages (Draft, Awaiting approval, Matching, Shortlist sent, Interviewing, Awaiting joining, Filled, Paused or Cancelled) are in [lifecycles at a glance](/docs/knowledge-base/15-lifecycles-at-a-glance).

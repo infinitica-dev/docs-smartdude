@@ -1,84 +1,124 @@
 ---
 title: "Start here"
-description: "HelloSmart MMP Knowledge Base — Chapter Intro: Start here"
+description: "SmartDude in 60 seconds, reading paths for each role, a key-numbers cheat sheet and a map of every chapter."
 ---
 
 <RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
 
-# HelloSmart.ai Knowledge Base
+Welcome to the SmartDude Knowledge Base. It is the plain-language manual for the whole team: engineers, QA, operations, management and new joiners. It explains what the product does and why, in words anyone can follow, and points to the precise specification whenever you need the exact rule.
 
-**HelloSmart.ai is an AI-native hiring platform which runs end-to-end hiring operations, starting from assessing with real work with AI.** Candidates do real work with AI tools inside a controlled workspace, independent AI reviewer agents evaluate the work against the company's own rubric, and hiring teams stay in control across every hiring stage.
+## SmartDude in 60 seconds
 
-This knowledge base is the central manual to learn what the product is, who uses it, how every part works, and how it is sold and operated. Read it in order and you will understand the complete product lifecycle.
+SmartDude is a **Talent-as-a-Service** platform that supplies companies with vetted, AI-native engineers on demand. In the first release (the MMP, minimum marketable product) a company in India can hire a work-vetted JavaScript or Java engineer directly onto its own payroll.
 
-> **Version:** 0.2, MMP scope, 22 October 2026. Everything here comes from the product's business requirements workbook (`HelloSmart_Business_Requirements.xlsx`). Items that are not part of the first release are clearly marked **Phase 2** or **Phase 3**.
+1. A **candidate** signs up, takes a short AI voice interview, passes a government ID check, does a 3-4 hour unpaid **work trial** with AI tools, answers questions about their own trial session, and finally explains and changes their own code in a **live defense** with a human interviewer. This happens once.
+2. Passing creates a **Vetted Profile**, the only record the matching engine uses.
+3. A **client** (a company) asks for talent by skill ("a React developer, Mid level") or by role ("a Back-End developer, Senior").
+4. Ops approves the request. Within **72 hours** the client receives **3 vetted candidates** per opening, interviews only them, and makes an offer.
+5. When the hire joins, the product calculates the **placement fee** (10% of first-year CTC, minimum Rs 50,000, plus 18% GST) and collects it through Razorpay. A **90-day replacement guarantee** protects the client.
+6. Candidates are never charged anything, at any stage.
 
----
+```mermaid
+flowchart LR
+  A["Candidate vetted once"] --> B["Vetted Profile"]
+  C["Client asks by skill or role"] --> D["Ops approves the Job Profile"]
+  B --> E["Matching"]
+  D --> E
+  E --> F["3 candidates within 72 hours"]
+  F --> G["Interview, offer, joining"]
+  G --> H["Placement fee via Razorpay"]
+  G --> I["30/60/90-day ratings"]
+  I -.-> E
+```
 
-## The Product in 60 Seconds
+## Who reads what
 
-| Question | Answer |
-|---|---|
-| **What is it?** | An AI-native hiring platform which runs end-to-end hiring operations, starting from assessing with real work with AI. |
-| **Category** | AI-native hiring platform (end-to-end hiring operations). |
-| **Who buys it?** | Companies hiring for technical and non-technical niche roles: startups, staffing agencies, enterprises. |
-| **Who uses it?** | Company Admins, Candidates, and HelloSmart Platform Admins. |
-| **How is it sold?** | Sales-assisted: prospect books via cal.com, receives a quote, pays, and is provisioned on the multi-tenant route. No public self-signup in MMP. |
-| **What makes it different?** | Works for any role, templates are strictly private to each company, rubrics run as independent AI agents, and humans stay in control. |
-
----
-
-## Reading Paths by Role
-
-Whether you are a new engineer joining the team, an AI specialist, or a product lead, follow the tailored path below:
-
-| Role | Recommended Documentation Path |
-|---|---|
-| **New to HelloSmart (All Roles)** | 1. [The product](/docs/knowledge-base/01-the-product)<br/>2. [Core concepts](/docs/knowledge-base/02-core-concepts)<br/>3. [Who uses the platform](/docs/knowledge-base/03-who-uses-the-platform)<br/>4. [Frequently Asked Questions](/docs/knowledge-base/19-frequently-asked-questions) |
-| **Software Engineers (SDE)** | 1. [SDE Team Playbook](/docs/roles/sde)<br/>2. [System Architecture](/docs/architecture/system-architecture) & [Workspaces](/docs/knowledge-base/07-workspaces)<br/>3. [Database Visualization & RLS](/docs/database/db-visualization)<br/>4. [API Contracts & Mock Server](/docs/api/overview)<br/>5. [Lifecycles at a glance](/docs/knowledge-base/14-lifecycles-at-a-glance) & [BRD State Models](/docs/brd/lifecycle-models) |
-| **AI Engineers** | 1. [AI Team Playbook](/docs/roles/ai)<br/>2. [AI controls](/docs/knowledge-base/08-ai-controls)<br/>3. [Reviewer agents and scoring](/docs/knowledge-base/09-reviewer-agents-and-scoring)<br/>4. [Platform Admin Reviewer Agents](/docs/brd/platform-admin-requirements#96-agents) |
-| **QA & Test Engineers** | 1. [QA Team Playbook](/docs/roles/qa)<br/>2. [When things go wrong](/docs/knowledge-base/15-when-things-go-wrong)<br/>3. [Exceptions & Edge Flows](/docs/brd/exceptions-and-decisions#12-exception-and-edge-flows)<br/>4. [Threat Model & Security](/docs/security/threat-model) |
-| **Product Managers & Leads** | 1. [Managing Team Playbook](/docs/roles/managing)<br/>2. [Business Requirements Document (BRD)](/docs/brd/overview)<br/>3. [The 33 Business Rules (BR-01 to BR-33)](/docs/roles/managing#4-the-33-inviolable-business-rules-br-01-to-br-33)<br/>4. [Sprint Delivery Roadmap](/docs/planning/delivery-plan) |
-| **Sales & Operations** | 1. [How a customer goes live](/docs/knowledge-base/04-how-a-customer-goes-live)<br/>2. [The company journey](/docs/knowledge-base/05-the-company-journey)<br/>3. [Quotes, payments and billing](/docs/knowledge-base/13-quotes-payments-and-billing)<br/>4. [Roadmap: what ships first](/docs/knowledge-base/18-roadmap-what-ships-first-and-what-follows) |
-
----
-
-## Knowledge Base Chapters
-
-| Chapter | Topic | Description |
+| If you are... | Start with | Then read |
 |---|---|---|
-| **01** | [The product](/docs/knowledge-base/01-the-product) | Core problem, 4-part solution, loop, differentiators, vision and mission. |
-| **02** | [Core concepts](/docs/knowledge-base/02-core-concepts) | The 8 foundation concepts: Templates, Assessments, Assignments, Workspaces, AI Proxy, etc. |
-| **03** | [Who uses the platform](/docs/knowledge-base/03-who-uses-the-platform) | Personas: Prospect, Company Admin, Reviewer, Candidate, Platform Admin. |
-| **04** | [How a customer goes live](/docs/knowledge-base/04-how-a-customer-goes-live) | From first landing on hellosmart.ai to the discovery call and initial tenant provisioning. |
-| **05** | [The company journey](/docs/knowledge-base/05-the-company-journey) | Step-by-step company journey: setup, task configuration, rubrics, candidates, and scoring. |
-| **06** | [The candidate journey](/docs/knowledge-base/06-the-candidate-journey) | Candidate login, consent, full-screen cloud VM, AI assistance, auto-saving, and submission. |
-| **07** | [Workspaces](/docs/knowledge-base/07-workspaces) | Sysbox Cloud VM vs Chat workspace, warm pool provisioning, telemetry, and snapshot persistence. |
-| **08** | [AI controls](/docs/knowledge-base/08-ai-controls) | AI proxy gateway, provider keys, token quotas, spend caps, and model allowlists. |
-| **09** | [Reviewer agents and scoring](/docs/knowledge-base/09-reviewer-agents-and-scoring) | Multi-agent evaluation pipeline, cited evidence, rubrics, and human override workflow. |
-| **10** | [Timing and windows](/docs/knowledge-base/10-timing-and-windows) | Duration, fixed windows, countdown timer, disconnect rules, and auto-submit at expiry. |
-| **11** | [Entitlements, plans and add-ons](/docs/knowledge-base/11-entitlements-plans-and-add-ons) | Per-org limits (X templates, Y candidates, Z days), white label, and custom domains. |
-| **12** | [The Platform Admin journey](/docs/knowledge-base/12-the-platform-admin-journey) | Internal operations: provisioning companies, pricing, template building, and global oversight. |
-| **13** | [Quotes, payments and billing](/docs/knowledge-base/13-quotes-payments-and-billing) | Quote generator, Razorpay webhook checkout, GST invoices, and coupon codes. |
-| **14** | [Lifecycles at a glance](/docs/knowledge-base/14-lifecycles-at-a-glance) | State machines for organizations, assessments, assignments, containers, and reviews. |
-| **15** | [When things go wrong](/docs/knowledge-base/15-when-things-go-wrong) | Failure recovery: fullscreen exits, network drops, VM provisioning retries, and AI caps. |
-| **16** | [Security, privacy and compliance](/docs/knowledge-base/16-security-privacy-and-compliance) | Tenant isolation (`BR-01`), secrets vault, candidate privacy, and 90-day retention. |
-| **17** | [Platform architecture (conceptual)](/docs/knowledge-base/17-platform-architecture-conceptual) | High-level component interactions, background workers, and proxy egress flow. |
-| **18** | [Roadmap: what ships first](/docs/knowledge-base/18-roadmap-what-ships-first-and-what-follows) | MMP scope boundaries vs Phase 2 (Local/Browser modes) and Phase 3 (ATS/VPC). |
-| **19** | [Frequently asked questions](/docs/knowledge-base/19-frequently-asked-questions) | 12 key operational questions answered simply. |
-| **20** | [Glossary](/docs/knowledge-base/20-glossary) | Standardized domain terms used across engineering and business. |
-| **A** | [Appendix A: Decisions](/docs/knowledge-base/21-appendix-a) | The 12 formally accepted product and architecture decisions. |
-| **B** | [Appendix B: Requirements index](/docs/knowledge-base/22-appendix-b) | Compact index of all requirements mapped to the formal BRD. |
+| New to the team, any role | [The product](/docs/knowledge-base/01-the-product) | [Core concepts](/docs/knowledge-base/02-core-concepts), [Glossary](/docs/knowledge-base/21-glossary) |
+| Engineer (SDE) | [Platform architecture, conceptual](/docs/knowledge-base/18-platform-architecture-conceptual) | [System architecture](/docs/architecture/system-architecture), [SDE role page](/docs/roles/sde) |
+| AI engineer | [The AI entry interview](/docs/knowledge-base/06-the-ai-entry-interview) | [Id check and work trial](/docs/knowledge-base/07-id-check-and-work-trial), [AI architecture](/docs/architecture/ai-architecture), [AI role page](/docs/roles/ai) |
+| QA | [The candidate journey](/docs/knowledge-base/04-the-candidate-journey) | [Lifecycles at a glance](/docs/knowledge-base/15-lifecycles-at-a-glance), [Requirement map](/docs/knowledge-base/22-appendix-a-requirement-map), [QA SOP](/docs/operations/qa-sop), [QA role page](/docs/roles/qa) |
+| Operations | [The Ops console](/docs/knowledge-base/14-the-ops-console) | [When things go wrong](/docs/knowledge-base/16-when-things-go-wrong), [Placement fee, payments and guarantee](/docs/knowledge-base/12-placement-fee-payments-and-guarantee) |
+| Management | [The product](/docs/knowledge-base/01-the-product) | [Roadmap](/docs/knowledge-base/19-roadmap-and-what-follows), [Managing role page](/docs/roles/managing), [Delivery plan](/docs/planning/delivery-plan) |
 
----
+## Reading paths
 
-## Business Requirements Document (BRD)
+<Tabs items={["Whole journey", "Money path", "Trust and safety"]}>
+<Tab value="Whole journey">
 
-For the official, contractual **150-requirement specification** with individual acceptance criteria, priority, phase tags, implementation notes, and edge-flow matrices, refer to the dedicated **[Business Requirements Document (BRD)](/docs/brd/overview)**:
+Follow the product in the order a candidate and a client experience it.
 
-- **[Company Requirements (CO-001 – CO-058)](/docs/brd/company-requirements)**
-- **[Candidate Requirements (CA-001 – CA-023)](/docs/brd/candidate-requirements)**
-- **[Platform Admin Requirements (AD-001 – AD-029)](/docs/brd/platform-admin-requirements)**
-- **[Sales, Provisioning & Billing (SP-001 – SP-022)](/docs/brd/sales-and-billing-requirements)**
-- **[Non-Functional Requirements (NF-001 – NF-018)](/docs/brd/non-functional-requirements)**
-- **[Exceptions, Decisions & Traceability (EX-01 – EX-17)](/docs/brd/exceptions-and-decisions)**
+1. [The product](/docs/knowledge-base/01-the-product) and [Core concepts](/docs/knowledge-base/02-core-concepts)
+2. [Who uses the platform](/docs/knowledge-base/03-who-uses-the-platform)
+3. [The candidate journey](/docs/knowledge-base/04-the-candidate-journey), then chapters 05 to 09
+4. [How a client hires](/docs/knowledge-base/10-how-a-client-hires) and [Matching and shortlists](/docs/knowledge-base/11-matching-and-shortlists)
+5. [Placement fee, payments and guarantee](/docs/knowledge-base/12-placement-fee-payments-and-guarantee) and [After the hire](/docs/knowledge-base/13-after-the-hire-and-outcomes)
+
+</Tab>
+<Tab value="Money path">
+
+1. [How a client hires](/docs/knowledge-base/10-how-a-client-hires)
+2. [Placement fee, payments and guarantee](/docs/knowledge-base/12-placement-fee-payments-and-guarantee)
+3. [Money and billing engine](/docs/architecture/money-and-billing-engine)
+4. [Full requirements FR-7](/docs/prd/fr7-placement-fee-and-guarantee)
+
+</Tab>
+<Tab value="Trust and safety">
+
+1. [The AI entry interview](/docs/knowledge-base/06-the-ai-entry-interview)
+2. [Automatic screening and defense](/docs/knowledge-base/08-automatic-screening-and-defense)
+3. [Security, privacy and compliance](/docs/knowledge-base/17-security-privacy-and-compliance)
+4. [Threat model](/docs/security/threat-model)
+
+</Tab>
+</Tabs>
+
+## Key numbers cheat sheet
+
+| Topic | Number | Where it comes from |
+|---|---|---|
+| Shortlist promise | 3 vetted candidates within 72 hours of job approval | Goals; FR-6 |
+| Job approval by Ops | Within 1 working day | FR-6.3 |
+| Placement fee | 10% of first-year CTC, minimum Rs 50,000, plus 18% GST (proposed defaults) | FR-7 |
+| Fee example | Offered CTC Rs 12,00,000 gives Rs 1,20,000 + Rs 21,600 GST = Rs 1,41,600 | FR-7 |
+| Payment due | 7 days after the invoice | FR-7.2 |
+| Guarantee | 90 days from joining (proposed default) | FR-7 |
+| Refund scale | Left in days 1-30: 75%, days 31-60: 50%, days 61-90: 25% | FR-7 |
+| Non-circumvention | 12 months after the last introduction | FR-7 |
+| Sign-in code | Valid 5 minutes, 3 attempts, resend after 30 seconds, 5 per hour | FR-1.5 |
+| CV file | PDF or DOCX, up to 5 MB, results in 15 seconds for 95% of CVs | FR-1.9 |
+| AI entry interview | 20-30 minutes, six dimensions scored 1-5 | FR-2 |
+| Work trial | 3-4 hours of work in a 48-hour window, unpaid | FR-3 |
+| Session Q&A | 10 minutes, taken within 72 hours | FR-3A |
+| Live defense | 35-minute script, rubric within 2 hours | FR-4 |
+| Re-vetting | After 12 months | FR-5 |
+| Opt-in and job-fit | 24 hours to opt in, 10-15 minute job-fit interview | FR-6 |
+| Shortlist link | Expires after 14 days | FR-6 |
+| Retry waits | 90 days (Not now, below threshold), 30 days (not submitted), 6 months (defense Fail) | Journey |
+| Candidate cost | None, ever | Non-goals |
+
+## The chapter map
+
+| Part | Chapters |
+|---|---|
+| The product | [01 The product](/docs/knowledge-base/01-the-product), [02 Core concepts](/docs/knowledge-base/02-core-concepts), [03 Who uses the platform](/docs/knowledge-base/03-who-uses-the-platform) |
+| The candidate side | [04 The candidate journey](/docs/knowledge-base/04-the-candidate-journey), [05 Sign-up and sign-in](/docs/knowledge-base/05-sign-up-and-sign-in), [06 The AI entry interview](/docs/knowledge-base/06-the-ai-entry-interview), [07 Id check and work trial](/docs/knowledge-base/07-id-check-and-work-trial), [08 Automatic screening and defense](/docs/knowledge-base/08-automatic-screening-and-defense), [09 The Vetted Profile](/docs/knowledge-base/09-the-vetted-profile) |
+| The client side | [10 How a client hires](/docs/knowledge-base/10-how-a-client-hires), [11 Matching and shortlists](/docs/knowledge-base/11-matching-and-shortlists), [12 Placement fee, payments and guarantee](/docs/knowledge-base/12-placement-fee-payments-and-guarantee), [13 After the hire and outcomes](/docs/knowledge-base/13-after-the-hire-and-outcomes) |
+| Running the platform | [14 The Ops console](/docs/knowledge-base/14-the-ops-console), [15 Lifecycles at a glance](/docs/knowledge-base/15-lifecycles-at-a-glance), [16 When things go wrong](/docs/knowledge-base/16-when-things-go-wrong), [17 Security, privacy and compliance](/docs/knowledge-base/17-security-privacy-and-compliance) |
+| Engineering and planning | [18 Platform architecture, conceptual](/docs/knowledge-base/18-platform-architecture-conceptual), [19 Roadmap and what follows](/docs/knowledge-base/19-roadmap-and-what-follows) |
+| Reference | [20 FAQ](/docs/knowledge-base/20-frequently-asked-questions), [21 Glossary](/docs/knowledge-base/21-glossary), [22 Requirement map](/docs/knowledge-base/22-appendix-a-requirement-map), [23 Analytics events](/docs/knowledge-base/23-appendix-b-analytics-events) |
+
+## Beyond the Knowledge Base
+
+| Section | What it holds |
+|---|---|
+| [PRD](/docs/prd/overview) | The full product requirements, the source of truth for behaviour |
+| [Architecture](/docs/architecture/system-architecture) | How the system is built |
+| [Database](/docs/database/data-model), [API](/docs/api/overview), [Security](/docs/security/data-classification) | Engineering references |
+| [Operations](/docs/operations/team) | Team, branching, incident response, release history |
+| [Production](/docs/production/release-runbook) | Release runbook |
+| [ADRs](/docs/adr/0001-frameworks-and-versions) | Recorded architecture decisions |
+
+> [!NOTE]
+> The Knowledge Base explains. The PRD decides. If a Knowledge Base page ever seems to disagree with the PRD, the PRD wins; please raise it using the process in [Knowledge base governance](/docs/operations/knowledge-base-governance).

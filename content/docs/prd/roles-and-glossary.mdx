@@ -1,0 +1,64 @@
+---
+title: "Roles and glossary"
+description: "PRD section 3: the five roles with what each can and cannot do, and the glossary of product terms."
+---
+
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+
+Five roles use the product; each sees only what its row allows. Every role signs in the same way ([FR-1](/docs/prd/fr1-sign-in-and-sign-up)).
+
+## 3.1 Roles and permissions
+
+| Role | Who | Can | Cannot |
+| --- | --- | --- | --- |
+| Candidate | An engineer joining the pool | Manage own profile, take interviews and trial, book defense, opt in to matches, accept offers, see own feedback, export or delete own data | See other candidates, client names before opting in, own raw integrity flags |
+| Interviewer | A part-time senior engineer running defenses | See assigned candidates' prep packs, run defenses, submit rubric and verdict, see own completed-defense log | See college or institution names, unassigned candidates, client data |
+| Ops | Internal team member | See all candidates, jobs and placements; approve Job Profiles; pick shortlists; resolve flags; issue credits and refunds; override decisions with a reason | Delete audit records; change a score or amount without an override record |
+| Client user | A hiring manager or founder at a client company | Submit jobs, open shortlist links, book interviews, make offers, confirm joining, pay invoices, request replacements | See candidates not shortlisted for them, contact candidates outside the platform before the hire |
+| Admin | Founder or designated lead | Everything Ops can, plus manage skills, roles, tracks, levels, thresholds, fees, guarantee terms and the interviewer pool | Delete audit records |
+
+```mermaid
+flowchart LR
+  C["Candidate"] --> P["Platform"]
+  I["Interviewer"] --> P
+  O["Ops"] --> P
+  CU["Client user"] --> P
+  A["Admin"] --> P
+  A -. "extends Ops" .-> O
+```
+
+Access is enforced in the data layer as well as in the application; see [RLS and access](/docs/database/rls-and-access).
+
+## 3.2 Glossary
+
+| Term | Meaning |
+| --- | --- |
+| Hire by skill | A job defined by one or more skills: React, Node.js, JavaScript, Next.js, Java |
+| Hire by role | A job defined by a role: Full-Stack, Front-End or Back-End |
+| Track | The role and main skill a candidate is tested on, such as Front-End · React |
+| Level | Experience band: Junior (0-2 years), Mid (3-5), Senior (6+) |
+| Skill state | Vetted (proven in a passed trial and defense), Claimed (from the CV, with years) |
+| Claimed level | The level suggested by the CV, before vetting |
+| Vetted level | The level set by the interviewer at the live defense |
+| Light ID check | The automatic identity checks at sign-up ([FR-1](/docs/prd/fr1-sign-in-and-sign-up#54-light-id-check)) |
+| Full ID check | The government ID check through Persona after the AI interview and before the work trial ([section 7.0](/docs/prd/fr3-id-check-and-work-trial#70-government-id-check-before-the-trial-opens)) |
+| Work trial | A 3-4 hour unpaid coding task in a private GitHub repository, on the candidate's track |
+| Live defense | A recorded video session where a human interviewer has the candidate explain and change their own trial work |
+| Vetted Profile | The candidate record that matching runs on, created after a passed defense |
+| Job Profile | A client job turned into the same fields as a Vetted Profile |
+| Shortlist | The 3 candidates sent to a client for one opening |
+| Placement | A candidate who accepted the client's offer and joined its payroll |
+| Placement fee | The client's fee for a placement, calculated from the first-year CTC ([FR-7](/docs/prd/fr7-placement-fee-and-guarantee)) |
+| Guarantee period | The days after joining during which a free replacement is offered |
+| Introduction | A candidate whose profile a client user opened through a shortlist link |
+| Integrity verdict | The defense outcome on identity and authorship: Pass, Suspected proxy, Fail |
+| Session Q&A | A 10-minute AI interview about moments in the candidate's own trial session ([FR-3A](/docs/prd/fr3a-automatic-screening)) |
+| Consistency score | An automatic comparison of CV, AI interview, trial and session Q&A that flags mismatches ([FR-3A](/docs/prd/fr3a-automatic-screening#7a2-consistency-score)) |
+
+## Related
+
+- [Knowledge base: who uses the platform](/docs/knowledge-base/03-who-uses-the-platform)
+- [Knowledge base: glossary](/docs/knowledge-base/21-glossary)
+- [Knowledge base: core concepts](/docs/knowledge-base/02-core-concepts)
+- [Architecture: auth and sessions](/docs/architecture/auth-and-sessions)
+- [Database: RLS and access](/docs/database/rls-and-access)

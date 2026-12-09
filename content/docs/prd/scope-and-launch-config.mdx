@@ -1,0 +1,65 @@
+---
+title: "Scope and launch configuration"
+description: "PRD section 2: what the MMP includes, the launch configuration, what comes later, assumptions and named providers with their rules."
+---
+
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+
+The MMP covers the full path from candidate sign-up to a direct hire whose placement fee is paid, for clients in India. Contract engagements are the next release; everything else is later.
+
+## 2.1 In scope (MMP)
+
+| Area | Included |
+| --- | --- |
+| Candidates | Sign-up and sign-in ([FR-1](/docs/prd/fr1-sign-in-and-sign-up)), CV reading and public GitHub data, AI entry interview, work trial on one track, full ID check, live defense, Vetted Profile, match opt-in, job-fit interview, feedback report |
+| Clients | Sign-up and sign-in, job request by skill or by role, job approval, shortlist link, interview booking, offer and joining confirmation, placement fee payment, replacement guarantee |
+| Internal team | Ops console, interviewer console, review queues, overrides, interviewer pool and a log of completed defenses |
+| Money | Automatically calculated placement fee invoices and payments, refunds and credits, all through Razorpay |
+| Trust | Consent records, audit trail, human review of AI-based rejections, one active device per account |
+
+## 2.2 Launch configuration
+
+| Setting | MMP value |
+| --- | --- |
+| Hire by skill | React, Node.js, JavaScript, Next.js, Java |
+| Hire by role | Full-Stack, Front-End, Back-End |
+| Trial tracks | Front-End · React; Front-End · Next.js; Back-End · Node.js; Full-Stack · Next.js + Node.js; Back-End · Java (Spring Boot) (see [FR-3](/docs/prd/fr3-id-check-and-work-trial#72-launch-tracks)) |
+| Levels | Junior (0-2 years), Mid (3-5), Senior (6+); all open |
+| Engagement mode | Direct hire onto the client's payroll |
+| Client geography | India |
+| Language and currency | English; INR |
+
+Skills, roles, tracks, levels and engagement modes are lists the Admin can extend without changes to the flow.
+
+## 2.3 Later
+
+- **Next release:** contract engagements like Lemon.io's. Full-time (40 hours a week) and part-time (20 hours a week) contracts, billed monthly in advance through Razorpay, engineer payouts, and a conversion fee when the client hires the engineer.
+- Client portal with feedback history and invoices; alumni programme with yearly re-vetting.
+- Skill add-on checks so a candidate can vet a second skill without a full trial.
+- More skills and roles, and overseas clients.
+
+## 2.4 Assumptions
+
+- Candidates have a laptop, webcam, microphone, stable internet and a GitHub account.
+- Clients are companies registered in India that can sign a services agreement and pay by Razorpay.
+- At least 6 part-time senior engineers are available to run live defenses: at least 4 for JavaScript tracks and 2 for Java, with at least 2 able to assess Senior candidates.
+- Candidates and clients consent to recording of interviews and defenses.
+
+## 2.5 Named providers
+
+| Provider | Used for | Rule |
+| --- | --- | --- |
+| Persona | Government ID check and ID-to-selfie match after the AI interview, before the work trial opens | Only at that step; no other identity step uses it |
+| Razorpay | Client invoices, payments and refunds; engineer payouts in the next release | Every amount is calculated by the product, never typed by hand |
+| Google | Sign-in option | Email and password always available as well |
+| GitHub | Trial repositories, the hosted trial workspace (for example Codespaces) and public profile data | Public data only, with the candidate's consent |
+
+Engineering chooses the remaining providers (messaging, video, calendars, AI voice); requirements describe the behaviour, not the provider.
+
+## Related
+
+- [Knowledge base: the product](/docs/knowledge-base/01-the-product)
+- [Knowledge base: core concepts](/docs/knowledge-base/02-core-concepts)
+- [Architecture: providers and adapters](/docs/architecture/providers-and-adapters)
+- [Architecture: infrastructure on AWS](/docs/architecture/infrastructure-aws)
+- [PRD overview](/docs/prd/overview)

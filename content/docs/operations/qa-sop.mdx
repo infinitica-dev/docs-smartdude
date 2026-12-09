@@ -1,110 +1,147 @@
 ---
-title: "Autonomous Testing Protocols (DAT & QAT)"
-description: "Standard operating procedures for Developer Autonomous Testing and QA Autonomous Testing tracks, mock test harnesses, and tenant isolation verification."
+title: "QA Standard Operating Procedure"
+description: "SmartDude test strategy: tools, acceptance-criteria-driven test matrix, DAT and QAT protocols, AI evals, load and isolation tests, and the release sign-off checklist."
 ---
 
-<RoleBadge roles={["qa", "sde"]} />
+<RoleBadge roles={["qa", "sde", "ai", "mgmt"]} />
 
-# Autonomous Testing Protocols: DAT & QAT Execution Tracks
+# QA standard operating procedure
 
-To ensure rapid engineering velocity without compromising software reliability or multi-tenant security invariants, HelloSmart decouples testing into two autonomous, parallel execution tracks:
-1. **Developer Autonomous Testing (DAT)**: Executed by software development engineers prior to raising Pull Requests.
-2. **QA Autonomous Testing (QAT)**: Executed by QA automation engineers for deep regression, multi-tenancy verification, and release sign-off.
+QA at SmartDude is led by Tino. The QA team (Thiganth and Raja) executes the two testing protocols described below. Tests are written against the PRD acceptance criteria, so a requirement is covered only when its AC has a test.
 
----
+## 1. Test strategy and tools
 
-## 1. Decoupled Testing Tracks
-
-```mermaid
-flowchart LR
-    subgraph SDE["Track 1: Developer Autonomous Testing (DAT)"]
-        Unit["Unit & Component Tests<br/>(pnpm test)"]
-        Contracts["Contract Conformance<br/>(OpenAPI & Zod Schemas)"]
-        Mocks["Prism Mock Harness<br/>Zero-Wait Response"]
-    end
-
-    subgraph QA["Track 2: QA Autonomous Testing (QAT)"]
-        Tenancy["Strict RLS Verification<br/>(pnpm test:tenancy)"]
-        E2E["Playwright User Journeys<br/>(Fullscreen & Auto-submit)"]
-        Chaos["Network Drop & Resume<br/>(30s RPO Validation)"]
-    end
-
-    FeatureCode["Feature Branch"] --> SDE
-    SDE --> PR["Pull Request to dev"]
-    PR --> QA
-    QA --> Signoff["Release Sign-off to Main"]
-```
-
-### Track Comparison & Scope
-
-| Attribute | Track 1: DAT (Developer Autonomous Testing) | Track 2: QAT (QA Autonomous Testing) |
+| Layer | Tool | What it covers |
 |---|---|---|
-| **Primary Owner** | SDE Authors (Vishal, SDE-1, SDE-2) | QA Automation Lead (Tino) & QA Team (Thiganth, Raja) |
-| **Execution Trigger** | Local feature development & pre-PR verification | Nightly regression runs, staging deployments, release candidate gates |
-| **Execution Speed** | Fast (under 60 seconds total suite) | Deep (under 15 minutes comprehensive suite) |
-| **Dependency Model** | Zero external dependencies; uses Prism mock server & in-memory databases | Live staging environment or Docker Compose with real PostgreSQL & Redis |
-| **Key Invariants Tested** | API contract compliance, status machine transitions, spend cap triggers | Strict multi-tenancy (BR-01), 404 cross-tenant isolation, 30s autosave RPO |
+| Unit | Vitest | Pure logic: state engine transitions, money calculator, scoring pass rules, settings resolution |
+| API | Supertest (with Vitest) | `apps/api` endpoints, validation against Zod contracts, auth and one-time code rules, audit and `track()` side effects |
+| End to end and accessibility | Playwright with axe | Portal journeys across `(candidate)`, `(client)`, `(interviewer)`, `(ops)`; WCAG 2.1 AA checks |
+| Python services | Pytest | `services/ai` (CV parsing, grading, consistency, question generation) and `services/voice` |
+| Load | k6 | Capacity targets from PRD section 14 |
+| AI quality | Promptfoo | Prompt suites, golden datasets, shadow-mode grader agreement |
+| Isolation | Vitest and Supertest against Postgres 16 | Row-level security per role |
+| Fixtures and mocks | `packages/testing`, `packages/adapters` mocks, MSW | Deterministic provider behavior |
 
----
+Standard commands: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`. See [Dev setup](/docs/operations/dev-setup).
 
-## 2. Track 1: DAT Execution Protocol
+## 2. Acceptance-criteria-driven test matrix
 
-Developers must complete the DAT protocol before opening any PR touching `apps/api`, `apps/web`, or `services/*`:
+Every acceptance criterion in the PRD is a test ID. Name the test after the AC (for example `AC-1.5`) so a failing test points straight to the requirement.
 
-### Step 1: Start Mock Server
-To enable zero-wait development without depending on running backend databases:
-```bash
-# Start Prism OpenAPI mock server
-pnpm mock
-```
+| Area | AC range | Source page |
+|---|---|---|
+| Sign-in, sign-up, CV, light ID | AC-1.1 to AC-1.22 | [FR-1](/docs/prd/fr1-sign-in-and-sign-up) |
+| AI entry interview | AC-2.1 to AC-2.15 | [FR-2](/docs/prd/fr2-ai-entry-interview) |
+| Government ID check and work trial | AC-3.0.1 to AC-3.0.8, AC-3.1 to AC-3.17 | [FR-3](/docs/prd/fr3-id-check-and-work-trial) |
+| Automatic screening | AC-3A.1 to AC-3A.8 | [FR-3A](/docs/prd/fr3a-automatic-screening) |
+| Live defense | AC-4.1 to AC-4.16 | [FR-4](/docs/prd/fr4-live-defense) |
+| Placement fee and guarantee | AC-7.1 to AC-7.15 | [FR-7](/docs/prd/fr7-placement-fee-and-guarantee) |
+| Ops, notifications, consent | AC-9.1 to AC-9.3, AC-10.1, AC-10.2, AC-11.1 to AC-11.4 | [FR-9 to FR-11](/docs/prd/fr9-11-ops-notifications-consent) |
 
-### Step 2: Run AST Multi-Tenant Linter
-Verify that all database queries explicitly filter by `org_id`:
-```bash
-node scripts/tenant-lint.js
-```
-The AST linter scans all Kysely query builders and Fastify route handlers, failing if any database query lacks tenant scoping.
+Matching, shortlist and after-the-hire criteria are in [FR-6](/docs/prd/fr6-matching-and-shortlist) and [FR-8](/docs/prd/fr8-after-the-hire).
 
-### Step 3: Run Unit & Contract Suites
-```bash
-pnpm test
-```
+Matrix columns to keep for every AC:
 
----
+| Column | Meaning |
+|---|---|
+| AC id | For example AC-1.2 |
+| Scenario and expected result | Copied from the PRD, unchanged |
+| Level | Unit, API, E2E, load or eval |
+| Test location | Path in `tests/` or the package |
+| DAT status | Passed, failed or not yet run by the developer |
+| QAT status | Passed, failed or not yet run by QA |
 
-## 3. Track 2: QAT Execution Protocol
+### Examples (illustrative)
 
-The QA automation team executes comprehensive regression suites against the Docker or staging environment:
+| AC | Test idea | Level |
+|---|---|---|
+| AC-1.2 | Enter a wrong one-time code 3 times, assert the code is dead and a new one is allowed after the stated wait | API |
+| AC-1.5 | Sign in on a second device, assert the first device is signed out and shows why | E2E |
+| AC-7.1 | Confirm joining at CTC 12,00,000, assert invoice is 1,20,000 plus 21,600 GST, total 1,41,600 | Unit and API |
+| AC-9.2 | Save an override without a reason, assert it is rejected | API |
+| AC-11.3 | As a role without permission, open a recording, assert access denied and an audit entry written | API |
 
-### Step 1: Environment Spin-Up
-```bash
-# Provision isolated local PostgreSQL 16 and Redis 7 containers
-pnpm infra:up
-pnpm db:migrate
-pnpm db:seed
-```
+## 3. The two testing protocols: DAT and QAT
 
-### Step 2: Multi-Tenancy Invariant Verification (BR-01)
-Run the dedicated cross-tenant penetration test suite:
-```bash
-pnpm test:tenancy
-```
-Assertions verified:
-- Org B attempting to read Org A's candidate returns HTTP 404 (not 403, preventing resource enumeration).
-- Org B attempting to view Org A's private template returns HTTP 404 (BR-02).
-- Candidate attempting to access administrative API endpoints returns HTTP 403 (BR-25).
+| Protocol | Meaning | Who runs it | Purpose |
+|---|---|---|---|
+| DAT | Developer Autonomous Testing | The developer, before opening or merging a PR | Prove the change works alone against mocks, with no dependence on another team |
+| QAT | QA Autonomous Testing | The QA team (Thiganth and Raja) under Tino | Independently verify the change against the acceptance criteria on a clean checkout and on `dev` |
 
-### Step 3: Workspace Lifecycle & Auto-Submit Verification
-Simulate candidate sessions:
-1. Candidate connects to workspace and accepts consent (BR-12).
-2. Client triggers fullscreen exit; verify session transitions to `disconnected` and logs `fullscreen_exit` event (BR-10).
-3. Candidate reconnects; verify workspace state, dirty files, and terminal logs restore completely (BR-11).
-4. Fast-forward timer past `deadline_at`; verify background worker auto-submits assignment and destroys container (BR-08, BR-22).
+Both protocols rely on the same fact: every provider has a mock, so neither needs a live vendor.
 
----
+### DAT checklist
 
-## 4. Test Reporting & Gatekeeping
+1. `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` pass.
+2. New or changed behavior has tests named by AC id where an AC exists.
+3. Contract changed first, then mocks, then consumers.
+4. Every new write path writes an audit entry, calls `track()` and checks consent where data is collected.
+5. Docs updated per the [governance](/docs/operations/knowledge-base-governance) rules.
 
-The QA team publishes test run results directly into the release runbook (`/docs/production/release-runbook`) under QA Automation Lead (Tino) oversight:
-- All test suites must maintain **100% pass rate** on release branches.
-- Any regression in multi-tenant isolation (BR-01) is treated as a **P0 security blocker** halting deployments.
+### QAT checklist
+
+1. Re-run the full suite on a clean checkout.
+2. Execute the AC matrix for the change, including the failure and edge scenarios, not only the happy path.
+3. Run RLS isolation tests for each role touched.
+4. Run Playwright with axe on touched pages.
+5. Record results in the matrix and report defects with the AC id.
+
+## 4. Row-level security isolation tests
+
+Role data access is enforced with Postgres row-level security for the five roles: Candidate, Client, Interviewer, Ops, Admin. For each role, test that:
+
+- A candidate sees only their own data and never other candidates or client names before opting in.
+- A client sees only candidates shortlisted for them.
+- An interviewer sees only assigned candidates, with institution names hidden.
+- Only Ops and Admin see ID images and recordings, and each access is logged (AC-11.3).
+- Audit records cannot be changed or deleted by any role.
+
+See [RLS and access](/docs/database/rls-and-access).
+
+## 5. Accessibility
+
+Candidate and client pages meet WCAG 2.1 AA. Playwright runs axe on key pages and fails the build on violations. A text-based interview alternative exists (FR-2.9). Pages must show content within 2 seconds on a typical Indian 4G connection.
+
+## 6. Load tests (k6)
+
+Targets come from PRD section 14. See [Non-functional requirements](/docs/prd/non-functional-requirements).
+
+| Target | Value |
+|---|---|
+| Planned capacity, first 12 months | 5,000 sign-ups, 1,500 AI interviews, 600 trials and 100 defenses per month |
+| Concurrency | 50 AI interviews running at the same time |
+| AI reply latency | Within 2 seconds of the candidate finishing a sentence, 95% of the time |
+| CV results | Within 15 seconds for 95% of CVs |
+| Page content | Within 2 seconds on a typical Indian 4G connection |
+| Payment status | Within 15 minutes of payment |
+| Connection | AI interview and defense work on 1 Mbps |
+
+## 7. AI evals (Promptfoo)
+
+- Promptfoo suites and golden datasets cover the CV reader, interview scoring, trial grading, session Q&A questions and the consistency check.
+- Graders start in shadow mode against human grading and are measured with Cohen's kappa. The AI grader goes live only when agreement reaches kappa 0.6 or more (PRD 7.6, 16.1).
+- Eval checks include fairness: institution, gender, age, religion, caste, origin and photo must not influence scoring or ranking (P6).
+- Interviewer prompts are tested against attempts to change instructions or reveal the rubric (FR-2.10, AC-2.5).
+- Prompt, rubric or threshold changes require a fresh eval run before merge.
+
+See [Scoring and evals](/docs/architecture/scoring-and-evals).
+
+## 8. Provider-failure tests
+
+For each provider, use the mock to simulate an outage and assert: the affected step pauses safely, the user is told, Ops sees the outage, and no step is silently skipped. See [Incident response](/docs/operations/incident-response).
+
+## 9. Release sign-off checklist
+
+| Check | Owner |
+|---|---|
+| All four pnpm commands green on the release commit | Developer (DAT) |
+| AC matrix for the release has no failed or unrun rows | QA (QAT) |
+| RLS isolation suite green | QA |
+| Playwright with axe green, no new accessibility violations | QA |
+| k6 results meet the section 6 targets on `dev` | QA |
+| Promptfoo suites green, no regression in golden datasets | AI lead |
+| Money calculator tests green, including the 1,41,600 example | Backend lead |
+| Provider-failure tests green | QA |
+| No secrets in the diff, migrations reviewed | Tino |
+| Documentation and release history updated | Tino |
+| Sign-off recorded, then promote per the [release runbook](/docs/production/release-runbook) | Tino |

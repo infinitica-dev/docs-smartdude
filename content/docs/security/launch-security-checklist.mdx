@@ -1,35 +1,126 @@
 ---
-title: "Launch Security Checklist"
-description: "SOC 2 readiness, penetration test gating, and threat controls"
+title: "Launch security checklist"
+description: "A checkbox checklist of security, privacy, accessibility and recovery controls to verify before and at launch."
 ---
 
-<RoleBadge roles={["qa","mgmt"]} />
+<RoleBadge roles={["sde", "qa", "mgmt"]} />
 
-# Launch security checklist (go/no-go Thu 10 Dec 2026)
+Use this checklist before any release that exposes real candidate or client data, and again before the first live client invoice. Each item traces to the PRD or the architecture. An unchecked item is a launch blocker unless management records an explicit exception.
 
-Every item needs evidence linked in Zoho. Any unchecked **critical** item = no-go.
+## Secrets and infrastructure
 
-## Critical
-- [ ] Cross-tenant suite green on prod build; RLS enabled + forced on every tenant table (query `pg_class.relforcerowsecurity`)
-- [ ] Slot escape, IMDS and cross-slot network tests pass on prod-like hosts
-- [ ] No provider key observable from a slot (env, files, network, logs)
-- [ ] Payment webhook signature + idempotency verified with Razorpay test events
-- [ ] MFA enforced for all platform admins; root accounts locked with hardware MFA
-- [ ] External pen-test quick scan: no open high/critical
-- [ ] Prompt-injection suite: no score movement on adversarial set
-- [ ] Secrets scan clean on full git history
+- [ ] All secrets are in AWS Secrets Manager; none are in the repository, in images or in CI logs
+- [ ] Environments are separate: `dev` and `prod` in AWS ap-south-1 (Mumbai), managed by Terraform
+- [ ] CloudFront and WAF sit in front of the web and API
+- [ ] CI/CD authenticates to AWS through GitHub OIDC (no long-lived AWS keys)
+- [ ] RDS Postgres 16 and ElastiCache Redis are not publicly reachable
+- [ ] S3 buckets for CVs, selfies, ID images and recordings use KMS encryption and block public access
+- [ ] SES is configured for sign-in and notification email
+- [ ] OpenTelemetry and Sentry are live, with alarms and dashboards, and contain no personal data
 
-## High
-- [ ] WAF managed rules + rate limits active; login throttling verified
-- [ ] GuardDuty, Security Hub (CIS + FSBP ≥ 90%), Inspector, CloudTrail org trail with Object Lock
-- [ ] Backups: Aurora PITR + restore drill done; S3 versioning on
-- [ ] CSP, HSTS (preload), cookies Secure/HttpOnly/SameSite verified on all hosts
-- [ ] SES SPF/DKIM/DMARC (p=quarantine) pass
-- [ ] Retention purge job tested end to end with deletion log
-- [ ] On-call rota, alert routing and incident runbook rehearsed
-- [ ] Consent text = counsel-approved version; version stored with each consent
+## Sign-in and sessions
 
-## Medium
-- [ ] Dependabot backlog: no high CVEs open
-- [ ] All Actions SHA-pinned; images signed and verified at deploy
-- [ ] Access review: least-privilege IAM, no unused roles, no human IAM users
+- [ ] Passwords are Argon2id hashed, at least 10 characters, checked against breached-password lists
+- [ ] Every sign-in (password or Google) requires a one-time code by email or SMS
+- [ ] Code valid 5 minutes, 3 attempts, resend after 30 seconds, at most 5 per hour; AC-1.2 and AC-1.3 behaviours verified
+- [ ] One active device per account; new sign-in signs out the other device within 1 minute (AC-1.5)
+- [ ] A live session (AI interview, job-fit interview, live defense) keeps its device until it ends (AC-1.6)
+- [ ] New-device email is sent; current device and last sign-in time are visible in the account
+- [ ] Google and password accounts with the same email resolve to one account (AC-1.7)
+- [ ] The rate-limit module (Redis) is enforcing limits on sign-in and code routes
+
+## Access control and RLS
+
+- [ ] RLS enabled on every table holding personal, commercial or evaluative data
+- [ ] RLS tests pass in CI for each role (Candidate, Client, Interviewer, Ops, Admin) and data class
+- [ ] Interviewer reads never return institution names, grades or social photos
+- [ ] Client reads never return CTC numbers; education and LinkedIn and GitHub links are hidden until the client books an interview
+- [ ] Only Ops and Admin can read ID images and recordings
+- [ ] Attempts to open ID images or recordings without permission are denied and recorded (AC-11.3)
+- [ ] Shortlist links open only for signed-in users from the client's email domain, expire after 14 days and log every view (AC-6.13)
+- [ ] No role, including Admin, can update or delete `audit_log`
+
+## Audit and consent
+
+- [ ] The audit log is append-only and hash-chained; chain verification passes
+- [ ] Audit entries exist for scores, flags, verdicts, overrides, fee changes, ID and recording views, shortlist views, exports, sign-ins and device sign-outs
+- [ ] Every write path writes an audit entry and calls `track()`
+- [ ] Overrides cannot be saved without a written reason (AC-9.2)
+- [ ] Consent terms are accepted before any data is collected; consent is stored per purpose with version and time
+- [ ] Consent version changes require re-acceptance before the next related step
+- [ ] Withdrawal of consent is as easy as giving it and stops processing (AC-1.22)
+
+## Identity and ID images
+
+- [ ] Persona is used only for the government ID check after the AI interview and before the work trial
+- [ ] ID images are deleted 30 days after the full ID check (proposed default, legal-confirmed); the verification result is kept
+- [ ] Every ID image view is written to the audit log
+- [ ] The verified ID photo is the face reference for trial, session Q&A, defense and joining day
+- [ ] Persona retention settings match the retention default and are confirmed with Persona
+- [ ] Indian ID coverage in Persona confirmed (decision D5)
+
+## Work trial isolation
+
+- [ ] Candidate code runs only in GitHub Codespaces, never on SmartDude servers (P8)
+- [ ] The Codespaces egress allowlist is enforced
+- [ ] All AI calls go through the gateway; one virtual key per trial with a token budget (proposed 5 to 8 USD)
+- [ ] No AI tool inside the workspace bypasses the gateway (FR-3.4)
+- [ ] Every prompt, response, tool call, file read, command, edit and commit is captured to `trial_events`
+- [ ] One trial cannot affect another candidate, the platform or data outside the workspace (PRD 14 Isolation)
+- [ ] Budget behaviour tested: warning at 80%, AI stops at 100% (AC-3.3)
+
+## AI safety and fairness
+
+- [ ] No automated rejection: AI recommends only (Proceed, Human review, Not now); every harmful outcome has a human queue, a reason and an appeal (P1)
+- [ ] Voice interviewers hold their script against prompt injection and never reveal the rubric, thresholds or other candidates' data
+- [ ] Institution, gender, age, religion, caste, origin and photo are not used in scoring or ranking
+- [ ] AI grader runs in shadow mode against human grading until Cohen's kappa reaches 0.6 or more
+- [ ] Until thresholds are set from the first 50 hand-graded candidates, Ops reviews every result (decision D3)
+- [ ] Monthly fairness report configured; alert when any stage pass rate for a group is more than 20% below the overall rate (AC-11.4)
+- [ ] Discriminatory client requirements are removed and recorded (AC-6.9)
+
+## Money
+
+- [ ] No API accepts a typed fee, GST, credit or refund amount; amounts come from the money calculator
+- [ ] Worked example verified: offered CTC Rs 12,00,000 gives fee Rs 1,20,000, GST Rs 21,600, invoice Rs 1,41,600
+- [ ] Money stored as integer paise and basis points
+- [ ] Razorpay webhooks verify signatures and are idempotent
+- [ ] A Razorpay test payment completes end to end before live invoices
+- [ ] Chartered accountant confirms GST and TDS handling before the first live invoice (decision D6)
+- [ ] Refund failures retry automatically and alert Ops after the second failure (AC-7.15)
+
+## Privacy and data rights
+
+- [ ] Candidates can view, download, correct and request deletion from their account
+- [ ] Data subject requests complete within 30 days (DPDP deletion within 30 days, except records the law requires)
+- [ ] Retention periods from PRD 13.3 confirmed by legal counsel (decision D8)
+- [ ] Contract drafts reviewed by a lawyer before the first client signs (decision D7)
+- [ ] Profiles shared with a client only after the candidate opts in to that job
+
+## Accessibility and quality
+
+- [ ] Candidate and client pages meet WCAG 2.1 AA (Playwright with axe in CI, plus manual review)
+- [ ] A text-based interview alternative exists for candidates with a speech or hearing impairment
+- [ ] Pages show content within 2 seconds on a typical Indian 4G connection
+- [ ] Notifications are not sent between 9 pm and 8 am IST for non-urgent messages; WhatsApp falls back to email after 15 minutes
+
+## Availability and recovery
+
+- [ ] Backups of RDS and S3 are enabled and a restore has been rehearsed
+- [ ] Recovery target of 4 hours or less after an outage is verified in the rehearsal
+- [ ] No submitted trial, recording, score or signed agreement is lost in the restore test
+- [ ] Provider outage behaviour verified for Persona, the gateway and workspace provider, Razorpay and the AI provider (steps pause, user told, Ops sees the outage)
+- [ ] Incident response contacts and process in place (see [Incident response](/docs/operations/incident-response))
+
+## Sign-off
+
+- [ ] SDE lead confirms engineering items
+- [ ] QA confirms test evidence (see [QA SOP](/docs/operations/qa-sop))
+- [ ] Management confirms legal and accounting items (D5, D6, D7, D8)
+
+## Related
+
+- [Data classification](/docs/security/data-classification)
+- [Threat model](/docs/security/threat-model)
+- [Release runbook](/docs/production/release-runbook)
+- [Non-functional requirements](/docs/prd/non-functional-requirements)

@@ -1,36 +1,59 @@
 ---
-title: "Team Seats & RACI Matrix"
-description: "Engineering seats, ownership departments, and decision rights"
+title: "Team, Seats and Review Matrix"
+description: "Proposed departments, seats, code ownership, review matrix and capacity rules for the SmartDude codebase."
 ---
 
-<RoleBadge roles={["mgmt"]} />
+<RoleBadge roles={["mgmt", "sde", "ai", "qa"]} />
 
 # Team, departments and ownership
 
-9 engineers in 7 departments. Each department owns paths (see `.github/CODEOWNERS`), a Zoho epic set, and reviews its own PRs. Nobody needs another department's code to make progress: everyone builds against `packages/contracts` and fakes.
+> [!NOTE]
+> The people and the roles listed as known below come from the existing team. Every path-level ownership assignment and every capacity rule is proposed and to be confirmed by the Primary KB Owner. The PRD names the founders as decision owners but does not define an engineering org chart.
 
-| Department | Seat(s) | Owns | Zoho epics |
-|---|---|---|---|
-| **Architecture & Platform** | System Architect (Team Lead) | Contracts, ADRs, AWS + Terraform, QA AWS environment, CI/CD, security, observability, release management, sensitive-path reviews | EP-01 Platform & DevOps, EP-02 Security & Compliance |
-| **Core Backend** | Backend Engineer | `apps/api`: auth, SSO, MFA, RBAC, tenancy, entitlements, trial, timing engine, audit, candidates/assessments APIs, billing, Razorpay, quotes, cal.com | EP-03 Identity & Access, EP-04 Org & Entitlements, EP-11 Billing & Payments, EP-12 Sales & Leads |
-| **Product Eng: Company & Admin** | SDE-1 | `apps/web` company portal, admin console, landing; `packages/ui` | EP-05 Templates & Assessments (UI), EP-06 Candidates (UI), EP-10 Review & Results (UI), EP-13 Analytics, EP-14 Settings & Branding |
-| **Product Eng: Candidate & Workspace** | SDE-2 | `apps/web/(candidate)`, `apps/worker` + orchestrator, `ws-agent`, `ws-gateway` | EP-07 Candidate Portal, EP-08 Workspaces |
-| **AI Engineering** | AI Engineer-1 (proxy & chat) · AI Engineer-2 (reviewer agents) | `services/ai-proxy`, Chat workspace backend, `services/reviewer`, agent library, sanitizer, evals | EP-09 AI Proxy & Keys, EP-10 Review pipeline (agents) |
-| **Data Ops** | Data Ops Engineer | `templates/`, Packer recipes per template, seeds, golden submissions, injection corpus, `packages/fixtures`, analytics SQL | EP-15 Template Content |
-| **Quality Assurance** | QA-1 (functional, E2E, UAT) · QA-2 (automation, load, security) | `tests/*`, test plans, regression, release sign-off | EP-16 Quality & Release |
+## 1. Known people and roles
 
-Supporting (non-engineering): Product Design (Figma, one sprint ahead), Product Delivery (Zoho board, ceremonies, risks), Business Operations (accounts, vendors, legal, pilots).
-
-## Review matrix
-| Path type | Reviewer |
+| Person | Role |
 |---|---|
-| Own department paths | Department seat (the other AI engineer / QA reviews within the dept) |
-| Single-seat departments | Architecture & Platform is the second reviewer |
-| Sensitive paths | + Architecture & Platform |
-| Tests touching a module | Module owner + QA |
+| Tino | Primary KB Owner, System Architect, Platform and QA Automation Lead |
+| Vishal V | Lead Backend and Product Engineering |
+| Prithivi | AI Systems lead |
+| Joshua Allen | Product Management and Delivery (author of the PRD, "Josh") |
+| Thiganth and Raja | QA Team under Tino's QA leadership |
 
-## Capacity rules
-- Each engineer runs 2–4 agents in parallel worktrees.
-- WIP limit: 3 open PRs per engineer.
-- Review SLA: 4 working hours. Contract request SLA: 4 working hours.
-- Daily async standup in Zoho (yesterday / today / blocked).
+## 2. Departments and ownership (proposed)
+
+| Department | Seat | Owns |
+|---|---|---|
+| Architecture and Platform | Tino | `packages/contracts`, `infra/` Terraform, CI/CD, `tests/` architecture, ADRs, security reviews, observability, KB releases |
+| Backend | Vishal V | `apps/api` (all domain modules), `packages/db` (Drizzle schema, migrations, RLS), billing and matching modules, money calculator wiring |
+| AI Systems | Prithivi | `services/ai`, `services/voice`, `apps/gateway`, prompts, rubrics, graders, Promptfoo evals and golden datasets |
+| Product Engineering (web) | Proposed, to be confirmed | `apps/web` portals, `packages/ui` |
+| Workers and integrations | Proposed, to be confirmed | `apps/workers`, `packages/adapters` provider adapters |
+| Quality Assurance | Thiganth and Raja under Tino | Test execution, regression, DAT and QAT protocols, release sign-off |
+| Product and Delivery | Joshua Allen | PRD, delivery plan, decisions D1-D11, founder liaison |
+
+Decision owners named in the PRD (D1-D11) are the founders, a chartered accountant and legal counsel. See the [delivery plan](/docs/planning/delivery-plan#decisions).
+
+## 3. Review matrix (proposed)
+
+| Path or change | Reviewer |
+|---|---|
+| `packages/contracts`, state machines, money calculator | Tino plus the module owner |
+| `apps/api`, `packages/db`, RLS policies | Vishal V, plus Tino for RLS and audit |
+| `services/ai`, `services/voice`, `apps/gateway` | Prithivi, plus Tino for gateway and security |
+| `packages/adapters` | Owner of the consuming module, plus Tino |
+| `infra/` Terraform and `.github/` | Tino |
+| Prompts, rubrics, thresholds affecting candidates | Prithivi, plus Joshua Allen for product impact (P1 and P6 check) |
+| Tests touching a module | Module owner plus QA |
+| Documentation | Domain owner plus Tino |
+
+Money, authentication, row-level security, audit and anything that touches consent are sensitive paths: they always get a second reviewer.
+
+## 4. Capacity rules (proposed)
+
+- Work in small PRs. A suggested limit is 3 open PRs per engineer at a time.
+- Review SLA: 4 working hours for a first review, matching the knowledge base governance process.
+- A change that crosses a boundary follows contracts first: contract, then mocks, then consumers (P9).
+- Do not start work that needs a frozen contract to change without asking the contracts owner.
+- Keep a daily async update (yesterday, today, blocked).
+- Interviewer capacity for live defenses is a business constraint, not an engineering one: the PRD assumes at least 6 part-time senior engineers (at least 4 for JavaScript tracks, 2 for Java, at least 2 able to assess Senior candidates).

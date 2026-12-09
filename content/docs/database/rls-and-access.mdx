@@ -1,0 +1,127 @@
+---
+title: "RLS and access control"
+description: "How Postgres 16 row-level security enforces what each of the five roles can and cannot see, and how access is logged and tested."
+---
+
+<RoleBadge roles={["sde", "qa", "mgmt"]} />
+
+Each role's data access is enforced in the database with Postgres 16 row-level security (RLS), not only in application code. The policies live in `packages/db` next to the Drizzle schema. The principle behind them is **P7 Least privilege**: only Ops and Admin see ID images and recordings, and every access is logged. **P6 Fairness by construction** adds that education stays hidden from interviewers and clients until booking.
+
+> [!NOTE]
+> The policy descriptions below are derived from the PRD roles table (section 3.1) and profile visibility table (section 9.1). They describe intended behaviour; policy names and SQL are in `packages/db`.
+
+## Roles
+
+There are five roles. Every role signs in the same way (email and password or Google, plus a one-time code, one active device).
+
+| Role | Who | Can | Cannot |
+|---|---|---|---|
+| Candidate | An engineer joining the pool | Manage own profile, take interviews and trial, book defense, opt in to matches, accept offers, see own feedback, export or delete own data | See other candidates, see client names before opting in, see own raw integrity flags |
+| Interviewer | A part-time senior engineer running defenses | See assigned candidates' prep packs, run defenses, submit rubric and verdict, see own completed-defense log | See college or institution names, see unassigned candidates, see client data |
+| Client user | A hiring manager or founder at a client company | Submit jobs, open shortlist links, book interviews, make offers, confirm joining, pay invoices, request replacements | See candidates not shortlisted for them, contact candidates outside the platform before the hire, delete audit records |
+| Ops | Internal team member | See all candidates, jobs and placements, approve Job Profiles, pick shortlists, resolve flags, issue credits and refunds, override decisions with a reason | Delete audit records, change a score or amount without an override record |
+| Admin | Founder or designated lead | Everything Ops can, plus manage skills, roles, tracks, levels, thresholds, fees, guarantee terms and the interviewer pool | Delete audit records |
+
+Ops and Admin share the `(ops)` portal route group in `apps/web`. Admin-only actions are the settings and interviewer pool changes.
+
+## Policy model
+
+RLS is enabled on every table that holds personal, commercial or evaluative data. The API connects with a role context set per request (user id and role), and policies read it. Policies follow a small number of patterns.
+
+| Pattern | Applies to | Rule |
+|---|---|---|
+| Owner only | Candidate's own profile, consent, selfie, CV, feedback reports | A Candidate sees rows whose owner is the signed-in user |
+| Assignment | Defense prep pack, defense record | An Interviewer sees only defenses assigned to them (never unassigned candidates) |
+| Shortlist scoped | Candidate profile rows exposed to a client | A Client user sees a profile only when it is on a shortlist for that client's job, the link is unexpired (14 days) and the user's email domain matches the client company |
+| Opt-in gate | Candidate view of client names; client view of candidate profile | The client name is revealed to a candidate only after the candidate opts in to that job; a profile is shared with a client only after the candidate opts in to that client's job (FR-11) |
+| Column restriction | CTC, education, institution, integrity flags, Ops notes | Column-level exclusion through restricted views or policy-checked access paths; see matrix |
+| Staff | All internal tables | Ops and Admin read across all candidates, jobs and placements; writes that change scores, levels, statuses or fees require an override record |
+| Append-only | audit_log | Inserts allowed, no update or delete for any role, including Ops and Admin |
+
+## Role by data-class matrix
+
+Legend: Yes = may read; Own = only their own rows; Assigned = only assigned rows; Gated = only after the stated condition; No = never.
+
+| Data class | Candidate | Interviewer | Client user | Ops | Admin |
+|---|---|---|---|---|---|
+| Own profile, consent, feedback report | Own | No | No | Yes | Yes |
+| Other candidates' data | No | No | No | Yes | Yes |
+| Government ID image | No | No | No | Yes | Yes |
+| "ID verified" status and verified photo | Own | Assigned | Gated (shortlisted profile) | Yes | Yes |
+| Interview, defense and check-in recordings | No | No | No | Yes | Yes |
+| Defense clip (3 minutes, work sample) | Own | Assigned | Gated (shortlisted profile) | Yes | Yes |
+| Selfie (face reference) | Own | No | No | Yes | Yes |
+| CV file and extracted fields | Own | Assigned (experience, no institution) | Gated (experience by job on shortlisted profile) | Yes | Yes |
+| Current and expected CTC | Own | No | **No, never as numbers** (used only to filter by the client's budget) | Yes (over-budget by up to 10% shown to Ops) | Yes |
+| Education and institution names | Own | **No** | Gated (visible once the client books an interview) | Yes | Yes |
+| Integrity flags, Ops notes, consent log | Own consent only; no raw integrity flags | No | No | Yes | Yes |
+| Trial repository, AI score report, session timeline | Own | Assigned (prep pack) | Work sample summary and links on shortlisted profile | Yes | Yes |
+| Vetted level, skills with state, rubric and communication summaries | Own | Assigned | Gated (shortlisted profile; claimed skills labelled not vetted) | Yes | Yes |
+| LinkedIn and GitHub links, GitHub activity summary | Own | Assigned | Gated (visible once the client books an interview) | Yes | Yes |
+| Client name and job details | Gated (after opt-in) | No | Own company | Yes | Yes |
+| Shortlist link and view log | No | No | Own company | Yes | Yes |
+| Invoices and payments | No | No | Own company | Yes | Yes |
+| Individual candidate ratings of a role | Own | No | **No** (clients never see individual candidate responses) | Yes | Yes |
+| Defense log (completed defenses) | No | Own | No | Yes (with monthly export) | Yes |
+| Audit records | No | No | No | Read only | Read only |
+| Settings (thresholds, fees, weights, taxonomy) | No | No | No | Read | Read and change (new decisions only) |
+
+Notes on the matrix, all from the PRD: the shortlist profile shows name, verified photo, track, skills, vetted level, rubric and communication summaries, work sample and defense highlights, experience by job, notice period, current city and work mode. Education and the LinkedIn and GitHub links are hidden until the client books an interview. CTC is never shown. "Vetted on" is shown; integrity flags, Ops notes and the consent log are never shown to clients.
+
+## Specific rules in detail
+
+### Interviewers never see institution names
+
+The prep pack contains the ID-checked photo and "ID verified" status, track, claimed level and skills with years, trial repository and pull request, AI score report, flagged commits and code areas, session timeline, trap results, resume consistency results, the 5 suggested questions and the live change request. College or institution name, grades, resume prestige signals and photos from social profiles are hidden on purpose. The read path for interviewers returns a projection that omits those columns, and the policy does not grant select on them.
+
+### Clients never see CTC numbers
+
+Current and expected CTC are stored in integer paise but have no client read path. Budget filtering happens inside matching: a candidate is eligible if expected CTC is within budget (up to 10% over is allowed and shown to Ops). The client sees at most the CTC range written on the invite shown to the candidate, never the candidate's numbers.
+
+### Only Ops and Admin see ID images and recordings
+
+Everyone else sees "ID verified" and the verified photo. Ops and Admin access is allowed, but every view is written to the audit log (see below). An attempt by anyone else is denied **and recorded** (AC-11.3).
+
+### Shortlist link domain restriction
+
+A shortlist is a secure link that opens only for signed-in users from the client's company email domain, expires after 14 days, and logs every view. Each profile opened counts as an introduction. A request from outside the domain is denied; a client admin can approve access (AC-6.13). The domain check is part of the access decision, not only a UI check.
+
+### Candidate raw integrity flags
+
+A candidate sees a written summary and feedback, not raw scores or flags (PRD 6.4: written summary within 24 hours, raw scores and flags not shown). Integrity-flag columns have no candidate read policy.
+
+## Access logging
+
+Access to ID images and recordings is limited to the roles above and **every access is logged** (FR-11). The audit log also records shortlist views, data exports, sign-ins and device sign-outs. Each entry captures who, what, when and why; the log is append-only and hash-chained (see [Audit and events](/docs/database/audit-and-events)).
+
+| Access | Logged | Denied attempts |
+|---|---|---|
+| ID image view | Yes | Recorded |
+| Recording view | Yes | Recorded |
+| Shortlist view | Yes (viewer, profile, time) | Denied outside domain |
+| Data export (own data or monthly defense log) | Yes | Not applicable |
+| Sign-in and device sign-out | Yes | Not applicable |
+
+## Testing RLS in CI
+
+RLS is a security boundary, so it is tested like one. The stack from the architecture is Vitest for unit tests, Supertest for API tests, and Playwright for end-to-end tests; `pnpm test` runs them in CI.
+
+| Check | How |
+|---|---|
+| Per-role read tests | For each role and each data class in the matrix, assert reads return the expected rows or are denied (Vitest against a Postgres 16 instance with policies applied from `packages/db`) |
+| Column exclusion | Interviewer and client reads never contain institution, CTC or other excluded columns; Supertest API tests assert the response shape |
+| Cross-owner isolation | Candidate A cannot read Candidate B; Interviewer cannot read an unassigned candidate; a Client cannot read a candidate not shortlisted for it |
+| Domain check | Shortlist link denied for an email outside the client domain; allowed after client admin approval |
+| Audit coverage | Reading an ID image or recording writes an audit entry; a denied attempt also writes one |
+| Append-only | Update and delete on `audit_log` fail for every role including Admin |
+| Regression on migration | Every migration that touches a table adds or updates its RLS test; CI fails if a table holding personal data has no policy |
+
+The Playwright suite uses axe for accessibility and can also drive portal-level negative tests (for example, an Interviewer opening a client route). These supplement, and never replace, database-level tests.
+
+## Related
+
+- [Logical data model](/docs/database/data-model)
+- [Audit and events](/docs/database/audit-and-events)
+- [Data classification](/docs/security/data-classification)
+- [Auth and sessions](/docs/architecture/auth-and-sessions)
+- [Roles and glossary (PRD)](/docs/prd/roles-and-glossary)

@@ -1,0 +1,143 @@
+---
+title: "Sign-up and sign-in"
+description: "FR-1 in plain words: sign-in rules, one active device, consent, CV reading, consistency flags, the light ID check and key acceptance criteria."
+---
+
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+
+Full requirements: FR-1 in [FR-1 Sign-in and sign-up](/docs/prd/fr1-sign-in-and-sign-up). Engineering: [Auth and sessions](/docs/architecture/auth-and-sessions).
+
+Every user signs in with email and password or Google, confirms each sign-in with a one-time code, and holds one active device at a time. Candidates sign up with their LinkedIn and GitHub profile links, have their CV read in seconds, and pass light identity checks. **No candidate is rejected on CV content alone.**
+
+## Sign-in rules (all roles)
+
+| Rule | Detail | Requirement |
+|---|---|---|
+| Methods | Email and password, or Google. Google and a password account with the same email are one account | FR-1.1 |
+| Password | At least 10 characters; refused if found in lists of breached passwords | FR-1.2 |
+| Reset | An email link plus a one-time code | FR-1.3 |
+| One-time code | Required on every sign-in, by password or Google. The user chooses email or mobile each time | FR-1.4 |
+| Code limits | Valid 5 minutes; 3 attempts; resend after 30 seconds, up to 5 times an hour | FR-1.4 |
+| One active device | A new sign-in signs out every other device | FR-1.5 |
+| Live-session exception | If a live session (AI interview, job-fit interview, live defense) is running on another device, that device keeps it until it ends, then is signed out | FR-1.5 |
+| Notification | The user is emailed whenever a new device signs in, and can see the current device and last sign-in time in their account | FR-1.5 |
+
+The requirement IDs match the FR-1 specification page. In engineering terms, passwords use a strong hash plus a breached-list check; see [Auth and sessions](/docs/architecture/auth-and-sessions).
+
+```mermaid
+sequenceDiagram
+  participant U as User
+  participant P as Product
+  U->>P: Email and password, or Google
+  P->>U: Ask which channel (email or mobile)
+  P->>U: Send one-time code
+  U->>P: Enter code (3 attempts, 5 minutes)
+  P->>P: Sign out every other device
+  P->>U: Signed in on this device
+  P->>U: Email "new device signed in"
+```
+
+## Candidate sign-up
+
+### Step 1: consent first
+
+Before any data is collected, the candidate accepts consent terms covering recording, AI evaluation, public GitHub data, data retention and sharing with clients only after opt-in. The consent version and time are stored (FR-1.6).
+
+### Step 2: required details
+
+| Field | Notes |
+|---|---|
+| Full name, email, mobile | |
+| LinkedIn profile URL | Must be a valid profile address. Not a sign-in method |
+| GitHub profile URL | Must point to an existing account. Not a sign-in method |
+| CV | PDF or DOCX, up to 5 MB |
+| Current city, notice period | |
+| Current CTC and expected CTC | Never shown to clients as numbers |
+| Preferred skill or role | |
+
+### Step 3: CV reading
+
+The CV is read in depth. Results appear within 15 seconds for 95% of CVs, and the candidate can fill other fields meanwhile.
+
+| What the product extracts | Detail |
+|---|---|
+| Each job | Employer, title, start and end month, type (full-time, internship, contract, freelance), location, responsibilities, technologies |
+| Education, projects, certifications | Projects with technologies and links |
+| Total full-time experience | Internships counted separately; overlapping months counted once |
+| Hands-on years per skill | From the jobs and projects that use it |
+| Career gaps | Gaps over 6 months |
+| Claimed level and suggested track | The suggested track is preselected for the candidate |
+
+The candidate reviews every read field, edits any of them and confirms. Low-confidence fields are highlighted, and every edit is recorded. The candidate then chooses one trial track.
+
+### Consistency flags (never rejections)
+
+| Flag | Raised when |
+|---|---|
+| Overlapping full-time jobs | Two full-time jobs overlap |
+| Future dates | A date lies in the future |
+| Experience mismatch | The stated total differs from the calculated total by more than 12 months |
+| Unsupported skills | A skill has no job or project behind it |
+| Name difference | The CV name differs from the account name |
+
+### Public GitHub data
+
+With consent, the product fetches public repositories, languages, activity in the last 12 months, and original versus forked repositories. It is shown to reviewers as a signal and **never raises or lowers eligibility**.
+
+### Progress is saved
+
+Sign-up progress is saved after every step. The candidate can leave and resume.
+
+## The light ID check
+
+| Check | Detail |
+|---|---|
+| Email and mobile | Verified by one-time code |
+| Selfie | Taken with the device camera and kept as the face reference for later steps (until the verified ID photo replaces it after the Persona check) |
+| Duplicate check | Same email, mobile, device, LinkedIn URL or GitHub URL across accounts |
+| Name comparison | Account, CV and GitHub profile. Differences are flagged, never blocking |
+| Eligibility | Age 18 or over, located in India, legally able to take employment in India |
+
+When the candidate completes sign-up, CV confirmation and the light ID check, the status becomes **Ready for AI interview** and the invite is sent within 5 minutes.
+
+## Acceptance criteria in plain words
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| AC-1.1 | Sign-up, CV confirmation and light ID check complete | Status becomes "Ready for AI interview"; invite sent within 5 minutes |
+| AC-1.2 | Wrong code entered 3 times | That code stops working; a new code can be requested after 15 minutes |
+| AC-1.3 | Code does not arrive | User can switch to the other channel (email or mobile) at once |
+| AC-1.4 | User has lost access to both email and mobile | Account recovery through Ops, which checks the selfie against a new one before restoring access |
+| AC-1.5 | User signs in on a second device | The first device is signed out within 1 minute and shows why |
+| AC-1.6 | Phone sign-in while a live interview or defense runs on the laptop | The phone is signed in; the laptop keeps the live session until it ends, then is signed out |
+| AC-1.7 | Google sign-in with an email that already has a password account | Both methods open the same account after the one-time code |
+| AC-1.8 | CV reading takes more than 15 seconds | Candidate keeps filling other fields; results appear when ready, within 60 seconds, or the candidate is asked to retry or fill manually |
+| AC-1.9 | CV is scanned, password-protected, corrupted, multi-column or over 5 MB | Candidate is asked to upload another file or fill the fields manually; sign-up is never blocked |
+| AC-1.10 | CV lists an internship as full-time work | Candidate can correct the job type; experience totals recalculate at once |
+| AC-1.11 | Two full-time jobs overlap by more than 1 month | Flag shown to the AI interview and Ops; sign-up continues |
+| AC-1.12 | Candidate has no full-time experience | Claimed level is Junior; candidate proceeds |
+| AC-1.13 | Candidate chooses a track that does not match the CV | Allowed; a mismatch note goes to the AI interview |
+| AC-1.14 | LinkedIn or GitHub URL is invalid or the account does not exist | Candidate is asked to correct it before continuing |
+| AC-1.15 | The same LinkedIn or GitHub URL is on another account | Account is held for Ops review, not auto-rejected; candidate sees an expected time of 2 working days |
+| AC-1.16 | GitHub account has no public repositories | No penalty; reviewers see "no public activity" |
+| AC-1.17 | Selfie is blurred, dark or shows no face | Candidate retakes, up to 3 times, then can request help from Ops |
+| AC-1.18 | Camera permission is denied | Candidate sees how to allow access; cannot continue without the selfie |
+| AC-1.19 | Candidate is under 18 or outside India | Candidate cannot continue and sees why; data collected so far is deleted within 30 days |
+| AC-1.20 | Candidate failed a defense in the last 6 months and signs up again | Duplicate check links the accounts; the new attempt is blocked until the date shown |
+| AC-1.21 | Candidate abandons sign-up | Reminders at 24 and 72 hours, then none |
+| AC-1.22 | Candidate withdraws consent | Processing stops; account closed and data deleted per the retention rules, except records the law requires |
+
+The exact wording of each criterion is in [FR-1](/docs/prd/fr1-sign-in-and-sign-up).
+
+## What can go wrong
+
+| Situation | What the candidate sees |
+|---|---|
+| Duplicate LinkedIn or GitHub | The account is held for Ops review (2 working days) and is not rejected |
+| Lost access to email and mobile | Ops recovery with a fresh selfie comparison |
+| A scanned or odd CV | Manual entry is always available; sign-up is never blocked |
+| Too young or outside India | A clear message and data deletion within 30 days |
+
+More on recovery and exceptions: [When things go wrong](/docs/knowledge-base/16-when-things-go-wrong).
+
+Next: [The AI entry interview](/docs/knowledge-base/06-the-ai-entry-interview).

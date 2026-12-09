@@ -56,7 +56,7 @@ function UnlockForm() {
       });
 
       // Set cookie on client immediately for instant propagation
-      document.cookie = `hs_docs_role=${data.role}; path=/; max-age=604800; SameSite=Lax`;
+      document.cookie = `sd_docs_role=${data.role}; path=/; max-age=604800; SameSite=Lax`;
 
       // Hard redirect immediately loads target route without client router stalls
       window.location.href = target;
@@ -95,7 +95,7 @@ function UnlockForm() {
             className="text-3xl tracking-tight text-white inline-flex items-baseline"
             style={{ fontFamily: "'Instrument Serif', serif" }}
           >
-            <span>HelloSmart</span>
+            <span>SmartDude</span>
             <sup className="text-xs ml-0.5 font-sans">®</sup>
           </Link>
 
@@ -168,7 +168,7 @@ function UnlockForm() {
 
       {/* Footer */}
       <footer className="relative z-10 w-full py-6 text-center text-xs text-[#9ca3af]/60 font-mono tracking-wider">
-        HelloSmart.ai • Role-Protected Engineering Platform
+        SmartDude • Role-Protected Engineering Platform
       </footer>
     </div>
   );

@@ -1,8 +1,8 @@
-# Contributing to the HelloSmart Knowledge Base
+# Contributing to the SmartDude Knowledge Base
 
-Welcome to the internal contributor guide for the **HelloSmart Product & Engineering Knowledge Base** (`docs-hellosmart`).
+Welcome to the internal contributor guide for the **SmartDude Product & Engineering Knowledge Base**.
 
-This repository is the **Single Source of Truth (SSOT)** for HelloSmart.ai. To maintain high engineering standards and prevent documentation drift, documentation is managed collaboratively across all Team Leads through a strict Pull Request workflow.
+This repository is the **Single Source of Truth (SSOT)** for SmartDude (smartdude.ai), the Talent-as-a-Service platform described in the PRD. To maintain high engineering standards and prevent documentation drift, documentation is managed collaboratively across all Team Leads through a strict Pull Request workflow.
 
 ---
 
@@ -10,23 +10,25 @@ This repository is the **Single Source of Truth (SSOT)** for HelloSmart.ai. To m
 
 | Area | Lead Owner | Focus Areas |
 |---|---|---|
-| **Primary Architecture, QA & Releases** | **Tino** (`@brittytino`) | Platform architecture, QA automation direction, AWS infrastructure, shared contracts, governance, final PR approval, and versioned releases. |
-| **Core Backend & Database** | **Vishal V** | Fastify REST API, PostgreSQL 16 schema, Kysely queries, multi-tenancy (BR-01), Task Template blueprints, Razorpay billing. |
-| **AI Systems & Proxy** | **Prithivi** | Standalone AI Proxy Gateway (:4000), token spend caps, BYOK vault, Multi-Agent Reviewer pipeline (Archie, Logic, Synergy, Shield, Omni), evidence protocols (BR-19). |
-| **QA Team & Test Execution** | **Thiganth & Raja** *(QA Team, led by Tino)* | DAT/QAT testing execution, zero-wait mock harnesses, cross-tenant isolation suites, test matrices. |
+| **Primary Architecture, QA & Releases** | **Tino** (`@brittytino`) | Platform architecture and ADRs, `packages/contracts`, QA automation direction, AWS infrastructure (Terraform), CI/CD, governance, final PR approval, and versioned releases. |
+| **Core Backend & Database** | **Vishal V** | `apps/api` (NestJS on Fastify), Postgres 16 schema and RLS (`packages/db`, Drizzle), matching, placements and Razorpay billing. |
+| **AI Systems, Voice & Gateway** | **Prithivi** | `services/ai`, `services/voice` (LiveKit Agents), `apps/gateway`, scoring, evals and fairness rules. |
+| **QA Team & Test Execution** | **Thiganth & Raja** *(QA Team, led by Tino)* | DAT/QAT testing execution, acceptance-criteria test matrices, RLS isolation suites, accessibility and load tests. |
+
+Ownership of areas not listed (for example `apps/web`) is proposed and confirmed in `/docs/operations/team`.
 
 ---
 
 ## 2. Local Development Setup
 
 Prerequisites:
-- Node.js >= 20.0.0
-- pnpm >= 9.0.0
+- Node.js 22
+- pnpm 9 or later
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/infinitica-dev/docs-hellosmart.git
-cd docs-hellosmart
+git clone https://github.com/infinitica-org/smartdude-docs.git
+cd smartdude-docs
 
 # 2. Install dependencies
 pnpm install
@@ -49,16 +51,16 @@ Branches must be created from the latest `main` using the following prefix conve
 - `docs/<lead-name>-<feature-topic>`
 
 Examples:
-- `docs/vishal-database-kysely-sync`
-- `docs/prithivi-ai-proxy-spend-caps`
-- `docs/tino-aws-staging-fargate`
+- `docs/vishal-database-rls-sync`
+- `docs/prithivi-trial-gateway-token-budget`
+- `docs/tino-aws-fargate-infra`
 - `docs/qa-dat-qat-protocols`
 
 ### Step 2: Commit Messages
 Follow Conventional Commits:
-- `docs(api): update OpenAPI 3.1 endpoints for candidate autosave`
-- `docs(reviewer): add persona specifications for Archie and Logic`
-- `docs(infra): document AWS staging ECS cluster and ALB routes`
+- `docs(api): document shortlist endpoints and consent checks`
+- `docs(voice): describe session Q&A interviewer reconnection rules`
+- `docs(infra): document ECS Fargate services for gateway and ai`
 
 ### Step 3: Open PR & Request Review
 - Open a PR targeting `main`.
@@ -93,11 +95,11 @@ Available roles:
 When creating a new `.mdx` file in any directory under `content/docs/`, you **must** register the file slug in the corresponding `meta.json` file. For example:
 ```json
 {
-  "title": "Architecture & Frameworks",
+  "title": "Architecture",
   "pages": [
     "system-architecture",
-    "template-taxonomy",
-    "candidate-autosave"
+    "monorepo-and-packages",
+    "design-principles"
   ]
 }
 ```
@@ -108,7 +110,7 @@ Fumadocs provides rich UI components you can embed in any document:
 #### Callouts
 ```tsx
 <Callout type="warn">
-  Never expose raw provider keys to candidate workspaces (BR-13).
+  No API accepts a typed fee, GST or refund amount (design principle P2).
 </Callout>
 ```
 Types: `info`, `warn`, `error`.
@@ -117,19 +119,19 @@ Types: `info`, `warn`, `error`.
 ```tsx
 <Cards>
   <Card
-    title="AI Proxy Gateway"
-    href="/docs/architecture/ai-proxy-gateway"
-    description="Zero-knowledge AI egress proxy architecture on port 4000."
+    title="Work Trial & Gateway"
+    href="/docs/architecture/work-trial-and-gateway"
+    description="Codespaces trial isolation and the AI gateway with virtual keys."
   />
 </Cards>
 ```
 
 #### Tabs
 ```tsx
-<Tabs items={['Fastify API', 'AI Proxy', 'Worker']}>
-  <Tab value="Fastify API">Runs on port 3001.</Tab>
-  <Tab value="AI Proxy">Runs on port 4000.</Tab>
-  <Tab value="Worker">Consumes Redis BullMQ queues.</Tab>
+<Tabs items={['API', 'Gateway', 'Workers']}>
+  <Tab value="API">NestJS on Fastify (`apps/api`).</Tab>
+  <Tab value="Gateway">Fastify AI proxy (`apps/gateway`).</Tab>
+  <Tab value="Workers">Consume Redis BullMQ queues (`apps/workers`).</Tab>
 </Tabs>
 ```
 
@@ -149,5 +151,5 @@ flowchart LR
 Before requesting review from Tino:
 - [ ] Local build (`pnpm build`) completes with zero errors.
 - [ ] All internal links (`/docs/...`) are verified and resolve.
-- [ ] Inviolable Business Rules (BR-01 through BR-33) are respected.
-- [ ] Code examples match actual implementation in `infinitica-org/hellosmart`.
+- [ ] Design principles P1-P10 and the PRD requirement IDs (FR-x, AC-x) are respected and cited.
+- [ ] Code examples match actual implementation in `infinitica-org/smartdude`.

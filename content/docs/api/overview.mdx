@@ -1,366 +1,201 @@
 ---
-title: "API Documentation & Standards"
-description: "RESTful OpenAPI 3.1 specification, authentication cookies, RFC 7807 problem details, and rate limiting."
+title: "API overview"
+description: "Conventions for the SmartDude NestJS-on-Fastify API: modules, OpenAPI, auth, Zod contracts, webhooks, errors, rate limits and write-path rules."
 ---
 
-<RoleBadge roles={["sde", "qa"]} />
-
-# API Documentation & Standards
-
-HelloSmart's API is designed **contract-first** using **OpenAPI 3.1**. The single source of truth for all schemas lives in `packages/contracts/openapi/openapi.yaml`.
-
----
-
-## 1. Authentication & Session Architecture
-
-All HTTP API endpoints are secured via **HttpOnly session cookies** or short-lived workspace tokens:
-
-| Auth Method | Target Audience | Header / Cookie | Lifecycle |
-|---|---|---|---|
-| **Session Cookie** | Company Admin & Candidates | `Set-Cookie: hs_session=...; HttpOnly; Secure; SameSite=Lax` | 7-day sliding window |
-| **Workspace Bearer** | Candidate Sysbox Container | `Authorization: Bearer <short_lived_token>` | Duration of assessment run only |
-| **Platform Token** | Platform Admin Console | `Authorization: Bearer <platform_mfa_token>` | 8-hour expiry with mandatory MFA |
-
----
-
-## 2. Standard Error Response (RFC 7807 Problem Details)
-
-All error responses from the HelloSmart API return the standard `application/problem+json` format:
-
-```json
-{
-  "type": "https://hellosmart.ai/problems/not-found",
-  "title": "Not Found",
-  "status": 404,
-  "detail": "The requested resource was not found.",
-  "instance": "/api/v1/candidates/cnd_98a76b5c-4321",
-  "invalidParams": []
-}
-```
-
-### The 404 Security Rule (BR-01)
-If a user requests a resource that belongs to another organization:
-- The API **must return 404 Not Found**, exactly as if the resource did not exist.
-- It **must never return 403 Forbidden**, preventing unauthorized callers from determining whether resource UUIDs exist in other tenants.
-
----
-
-## 3. Core REST Endpoints Catalog
-
-### Authentication & Identity
-```http
-POST /api/v1/auth/login
-Content-Type: application/json
-
-{
-  "email": "lead@company.com",
-  "password": "CorrectPassword123!",
-  "mfaCode": "123456"
-}
-```
-
-```http
-POST /api/v1/auth/sso/verify
-Content-Type: application/json
-
-{
-  "provider": "google",
-  "idToken": "eyJhbGciOiJSUzI1NiIs..."
-}
-```
-
-```http
-POST /api/v1/auth/mfa/verify
-Content-Type: application/json
-
-{
-  "preAuthToken": "preauth_token_xyz",
-  "totpCode": "123456"
-}
-```
-
-```http
-POST /api/v1/auth/logout
-```
-
-```http
-POST /api/v1/auth/password/change
-Content-Type: application/json
-
-{
-  "currentPassword": "OldPassword123!",
-  "newPassword": "NewStrongPassword456!"
-}
-```
-
-```http
-GET /api/v1/me
-```
-
-### Platform Admin Organization Management
-```http
-POST /api/v1/admin/organizations
-Content-Type: application/json
-
-{
-  "name": "Brindle & Co",
-  "slug": "brindle-co",
-  "adminEmail": "admin@brindle.co",
-  "adminName": "Jane Doe",
-  "planId": "plan_trial",
-  "retentionDays": 90
-}
-```
-
-```http
-PATCH /api/v1/admin/organizations/:id/status
-Content-Type: application/json
-
-{
-  "status": "suspended",
-  "reason": "Trial period expired"
-}
-```
-
-Suspending an organization, in one transaction, sets its status, destroys its running workspaces (`queued`, `provisioning`, `not_connected`, `connected`, `disconnected`), and revokes the assignments tied to them (assignments already `submitted`, `expired` or `revoked` are left as they are). One `org.status_changed` audit event records the counts (`endedWorkspaces`, `revokedAssignments`, `affectedUsers`). After the commit, every session of every user in the organization is revoked in parallel batches. If session revocation fails, the suspension still holds, because the session guard rejects every request from a suspended organization. Reinstating only changes the status; destroyed workspaces and revoked assignments are not restored.
-
-```http
-GET /api/v1/admin/organizations?page=1&pageSize=20&search=acme&status=suspended
-```
-Paginated organization list. Search (company name, slug or company-admin email, case-insensitive; `%`, `_` and `\` are matched literally), the `status` filter and pagination (`page`, `pageSize` max 100) are executed server-side. Response: `{ items, page, pageSize, total }`, where `total` is the count after filtering.
-
-```http
-GET /api/v1/admin/organizations/:id
-```
-
-```http
-PATCH /api/v1/admin/organizations/:id/entitlements
-Content-Type: application/json
-
-{
-  "maxTemplates": 10,
-  "maxCandidates": 50,
-  "pendingInviteMultiplier": 2.5,
-  "trialEndsAt": "2026-12-31T23:59:59.000Z",
-  "flags": {
-    "cloud": true,
-    "chat": true,
-    "white_label": false,
-    "custom_domain": false,
-    "managed_ai_credits": true
-  }
-}
-```
-Returns the updated organization detail, read inside the same transaction as the write so the response always reflects the new entitlements. The change is recorded in the audit log (`entitlements.modified`, with before/after values).
-
-### Candidates Management
-```http
-POST /api/v1/candidates
-Content-Type: application/json
-
-{
-  "name": "Alex Mercer",
-  "email": "alex.mercer@example.com",
-  "assessmentId": "asm_1a2b3c4d"
-}
-```
-
-```http
-GET /api/v1/company/candidates?search=ada&assessmentId=<uuid>&status=in_progress&page=1&limit=25
-```
-
-Paginated candidate list for the caller's organization. `search` matches name or email (wildcards matched literally; `q` is an alias). `assessmentId` keeps only candidates assigned to that assessment. `status` is one of `all`, `active`, `invited`, `in_progress`, `submitted`, `expired`; anything else, or a malformed `assessmentId`, returns `422`. The assignment-level statuses match a candidate who has an assignment in that state (inside the chosen assessment when `assessmentId` is given): `invited` = `invited`, `window_not_open` or `ready` (and, without an assessment, also accounts that never activated); `in_progress` = `in_progress` or `disconnected`; `submitted`; `expired`. `active` is the account status.
-
-```http
-POST /api/v1/company/candidates/bulk-preview?assessment_id=<uuid>
-POST /api/v1/company/candidates/bulk-confirm?assessment_id=<uuid>
-Content-Type: text/csv
-```
-
-Two-step bulk invitation import from a CSV (`text/csv` or `application/csv`, up to 1 MB, streamed). Headers are matched case-insensitively and may be `Email` / `Candidate Email` and `Name` / `Full Name` (a leading Windows BOM is ignored); an optional `assessment_id` column overrides the `assessment_id` query default per row. At most 5,000 valid rows per upload (`422 BULK_TOO_MANY_ROWS`).
-
-`bulk-preview` writes nothing. It reports `{ validRows, errorRows: [{ rowNumber, email, error, code }], totalRows, errorRowsTruncated, quota }`. A row fails for: missing or over-long name, malformed email, an email repeated in the file (`DUPLICATE_EMAIL_IN_FILE`), a missing, malformed, unknown or unpublished assessment, an email that belongs to a non-candidate account, or a candidate already assigned to that assessment (`CANDIDATE_ALREADY_ASSIGNED`). `quota` shows `pendingInvites`, `pendingLimit` (`max_candidates` x `pending_invite_multiplier`), `wouldAdd` and whether the upload fits (BR-06).
-
-`bulk-confirm` takes the same file and re-validates it (nothing from the preview is stored or trusted), then inserts every valid row in a **single transaction**: new accounts, one assignment per row with a single-use 32-byte token (only its SHA-256 hash is stored, valid 7 days), and one `candidate.bulk_assigned` audit event for the batch. The cap is applied to the whole batch: if the upload would exceed the pending-invite limit (`403 PENDING_INVITE_CAP_EXCEEDED`) or the candidate cap is used up (`403 CANDIDATE_CAP_EXCEEDED`), nothing is imported. A concurrent import of the same people returns `409 BULK_IMPORT_CONFLICT`. Invitation emails are sent after the commit (`invitations.queued`); a failed email is logged and the candidate can be re-invited with resend-invite. Importing the same file twice creates nothing the second time. Candidates are not counted against the cap until they start (BR-06). The older single-step `POST /company/candidates/bulk` remains for existing callers.
-
-```http
-DELETE /api/v1/company/candidates/:id
-```
-
-Soft-deletes a candidate (`status = 'deleted'`, `deleted_at` set) in one transaction. Unstarted invitations (`invited`, `window_not_open`, `ready`) are revoked and their invite token cleared, so the old link stops working and the invitation no longer counts toward the pending-invite limit (BR-06). A candidate who has already submitted an assessment cannot be deleted: the call returns `400` with code `CANDIDATE_HAS_SUBMISSION`. The audit event `candidate.deleted` records how many invitations were revoked.
-
-### Assessment Submissions Overview (S1B-T06-1)
-```http
-GET /api/v1/company/assessments/:id/submissions?status=submitted,expired&search=jane&page=1&pageSize=20
-```
-Company admins only. Lists the assignments of one assessment (not only submitted ones) with their **persisted** state: candidate name and email, assignment status (`invited`, `window_not_open`, `ready`, `in_progress`, `disconnected`, `submitted`, `expired`, `revoked`), invited, first-connect, deadline and submitted timestamps, derived time used, and the workspace's last activity. Query: `status` (comma-separated), `search` (name or email, matched literally), `reviewState`, `minScore`, `maxScore`, `page`, `pageSize` (max 100). The response also carries `statusCounts` for the whole assessment. Unknown query parameters (misspellings, wrong case, a client-supplied `orgId`) are rejected with `422` `VALIDATION_ERROR`; they are never silently ignored. An assessment from another organization returns `404` (BR-01). The response lists candidate names and emails and is sent with `Cache-Control: no-store`.
-
-Each row also carries the persisted **human review** (`app.reviews`) as `review`: `{ state, overallScore, currentVersion, releasedAt, flags }`, or `null` when nobody has reviewed that submission yet. `state` is the review lifecycle (`human_review`, `finalized`; the agent states `pending`, `agents_running`, `agent_report_ready` exist in the schema but nothing writes them yet), `overallScore` is the reviewer's score, and `releasedAt` says whether the candidate can see the result (BR-21). Agent scores and **red flags are not persisted yet**, so `flags` is always empty and `reviewSource` is `"human_only"`; the web table shows "Not available" for flags instead of "No flags".
-
-Filters on the persisted review: `reviewState`, `minScore` and `maxScore` (0 to 100, `minScore` must not exceed `maxScore`). An assignment without a review never matches them; the per-status counts ignore every filter. The red-flag filter `flagged` needs data nobody persists, so it is rejected with `422` and code `REVIEW_FILTER_UNAVAILABLE` rather than ignored (an empty value such as `?flagged=` counts as absent). The endpoint reads `app.reviews` (migration `0023`). The web BFF can serve clearly labelled sample data (`source: "fixture"`, header `x-hellosmart-mock: true`) in development only (`ENABLE_DEV_MOCKS=true`, never in production); the API never returns fixture data.
-
-### Human Score Override and Review History (S1B-T06-3)
-```http
-POST /api/v1/company/submissions/:id/override
-Idempotency-Key: <uuid>
-Content-Type: application/json
-
-{
-  "expected_version": 0,
-  "item_scores": [{ "rubric_item_id": "<uuid>", "score": 4 }],
-  "overall_score": 82.5,
-  "justification": "At least 20 characters explaining the change.",
-  "notes": "Optional reviewer notes."
-}
-```
-Company admins only. `:id` is the **submission** id. The first override creates the review; every override appends an immutable version to `app.review_versions` with the editor, the full snapshot, a `changes_json` diff and the justification, updates `app.reviews`, and writes the `review.overridden` audit event (plus `review.finalized` the first time) in the same transaction (BR-31). `expected_version` is the version the client last saw (`0` when none exists): a mismatch returns `409` `REVIEW_VERSION_CONFLICT`, and two concurrent edits never both succeed. A justification under 20 characters (after trimming), an unknown field, a score outside 1-5 (items) or 0-100 (overall), or a request that changes nothing (`422` `NO_CHANGES`) is rejected. A submission of another organization returns `404` (BR-01). Responds `201` with the new `review` state and `version`.
-
-```http
-GET /api/v1/company/submissions/:id/review
-```
-Returns `{ submissionId, review, versions }`: the current review (`null` before the first override) and every version, newest first, with the editor's name and email, timestamp, justification and `changes`. Sent with `Cache-Control: no-store`.
-
-The rubric has no persisted source yet, so `item_scores` identify dimensions by `rubric_item_id` only and may be empty; the overall score and notes can always be overridden.
-
-### Submission Evaluation View (S1B-T06-2)
-The company page `/company/submissions/:id` (`:id` is the **submission** id) shows the agent rubric scorecard next to the candidate's code, with clickable evidence citations that jump to and highlight the cited lines, and the AI copilot transcript in a drawer. It reads one web route:
-
-```http
-GET /api/company/submissions/:id/evaluation            -> 404 EVALUATION_NOT_AVAILABLE
-GET /api/company/submissions/:id/evaluation?source=fixture
-```
-Both require a validated `company_admin` session (`401` / `403` otherwise). There is **no API endpoint yet** for agent scores, citations, the immutable code snapshot, diffs or the AI transcript (they need the review model, rubric source, snapshot and diff contracts: decisions D8-D15 in the Stream 6 request), so the default response is an honest `404` and the page says "Agent evaluation is not available yet". `?source=fixture` returns clearly labelled **sample data** (`source: "fixture"`, header `x-hellosmart-mock: true`) only outside production, only when `ENABLE_DEV_MOCKS=true`, and only for a validated `company_admin` session; the two are never mixed, and unknown query parameters are a `422`. Responses are `Cache-Control: no-store`.
-
-The human review on that page is real: it uses the override, history and release endpoints above. Evidence that cannot be placed reliably is reported instead of guessed: a citation whose lines no longer exist, whose file is missing, or that was made against another snapshot is shown with a notice and file context, with nothing highlighted. Candidate code, commits and chat are untrusted input and are rendered as text only (BR-18). The viewer renders at most 2,000 lines of a file at once (centred on the cited line) and offers the whole file on request.
-
-### Results Release and Candidate Results (S1B-T06-4)
-```http
-PATCH /api/v1/company/submissions/:id/release
-Idempotency-Key: <uuid>
-Content-Type: application/json
-
-{ "released": true }
-```
-Company admins only; `:id` is the **submission** id. Results are **not released by default** (BR-21). `released: true` sets `released_at` and `released_by`, `released: false` withdraws the release. Only a `finalized` review can be released: otherwise `409` `REVIEW_NOT_FINALIZED`. Setting the state a review already has is a no-op (no timestamp rewrite, no audit event). A change writes `review.released` or `review.unreleased` in the same transaction (BR-31). Responds with `{ submissionId, reviewId, released, releasedAt, currentVersion }`.
-
-```http
-GET /api/v1/candidate/assignments/:id/results
-```
-Candidate sessions only; `:id` is the **assignment** id. The candidate and organization come from the session.
-- Not the caller's own assignment, or unknown: `404` `ASSIGNMENT_NOT_FOUND` (BR-01).
-- Own assignment, not released (no review yet, not finalized, or not released): `403`, RFC 9457, `title: "Forbidden"`, `detail: "Results have not been released by the hiring team"`, `code: "RESULTS_NOT_RELEASED"`. No score information is returned.
-- Released: `{ assignmentId, releasedAt, overallScore, dimensions: [{ rubricItemId, score }], feedback }`. This is a whitelist: agent rationales, evidence, flags, transcripts, the reviewer's identity and the justification are never included. `feedback` is the reviewer's notes, so the override dialog tells reviewers that notes become visible on release. Editing a released result changes what the candidate sees next (the current version is always read). Rubric level anchors are not included because the rubric has no persisted source yet. Sent with `Cache-Control: no-store`.
-
-### Candidate Workspace Connection
-```http
-POST /api/v1/portal/assignments/{assignmentId}/connect
-Content-Type: application/json
-
-{
-  "consentAccepted": true,
-  "fullScreenConfirmed": true
-}
-```
-**Response**:
-```json
-{
-  "workspaceId": "ws_789abc",
-  "status": "connected",
-  "wsStreamUrl": "wss://ws.hellosmart.ai/stream/ws_789abc",
-  "sessionToken": "jwt_short_lived_session_token",
-  "expiresAt": "2026-10-25T20:30:00Z"
-}
-```
-
----
-
-## 4. Webhooks & Object Storage Architecture
-
-HelloSmart processes incoming asynchronous webhooks idempotently:
-
-- **Razorpay**: Reconciles subscription renewals and one-time quote purchases at `/api/v1/webhooks/razorpay`. Verifies HMAC-SHA256 signature using `RAZORPAY_WEBHOOK_SECRET`.
-- **cal.com**: Ingests prospective enterprise customer discovery meetings at `/api/v1/webhooks/calcom` to automatically transition leads in our sales pipeline. Validates `cal-signature-256` using constant-time HMAC comparison.
-
-### Artifact & Storage API Endpoints
-- `POST /api/v1/storage/upload`: Multipart file upload for candidate submission artifacts.
-- `GET /api/v1/storage/download-url/{assignmentId}/{objectId}`: Generates a presigned or HMAC-signed artifact retrieval URL.
-- `GET /api/v1/storage/download`: Streams requested submission artifact with signed token validation.
-
-### Commercial Quoting, Pricing & Promo API Endpoints (Stream 9)
-- `POST /api/v1/admin/quotes`: Generate itemized commercial quote with 18% GST and secure public access token.
-- `GET /api/v1/admin/quotes`: List commercial quotations (filterable by leadId, orgId, status).
-- `GET /api/v1/admin/quotes/{id}`: Retrieve detailed quotation with line snapshots and tax breakdowns.
-- `GET /api/v1/admin/pricing-catalog`: List subscription plans, custom templates, and add-on products.
-- `GET /api/v1/admin/pricing-catalog/{id}`: Retrieve detailed pricing catalog product information by ID.
-- `POST /api/v1/admin/pricing-catalog`: Create a new product in the centralized pricing catalog.
-- `PATCH /api/v1/admin/pricing-catalog/{id}`: Update dynamic product attributes, currency, prices, or billing schedules.
-- `POST /api/v1/admin/pricing-catalog/{id}/activate`: Activate product for quote generation.
-- `POST /api/v1/admin/pricing-catalog/{id}/deactivate`: Deactivate product to prevent inclusion in future quotes.
-- `GET /api/v1/admin/promo-codes`: List active and scheduled promotional discount codes.
-- `POST /api/v1/admin/promo-codes`: Create percentage or fixed monetary promotional codes.
-- `GET /api/v1/quotes/{token}`: Customer review screen endpoint. Retrieves immutable quote snapshot, line items, and GST breakdown using the secure public access token (PHS-I128 / SP-010).
-- `POST /api/v1/quotes/{token}/accept`: One-click customer quote acceptance. Atomically and idempotently accepts an issued quote, persists customer acceptance evidence and an append-only audit event in `audit.events` (PHS-I128 / SP-010). The signer's IP (`accepted_by_ip`) is recorded only when the Next.js BFF sends it with the shared secret (`X-HS-Client-IP` plus `X-HS-BFF-Secret`, matching `BFF_INTERNAL_SECRET` on both the API and the web app, minimum 32 characters). A forwarded IP without a valid secret is ignored, and loopback addresses are never stored; the value is then `null`. The BFF takes the rightmost `X-Forwarded-For` entry, which assumes exactly one trusted proxy in front of it. After the acceptance commits, Platform Admin is emailed a summary (`quote_accepted_admin`: quote number, customer, total, time, link to the admin quotes page; never the public token or the signer IP). Recipients are `SALES_NOTIFICATION_EMAIL` (comma-separated) when set, otherwise every active platform admin. The email is best effort: a failure is logged and never fails or reverses the acceptance.
-- `POST /api/v1/quotes/{token}/request-extension`: "Request Extension" on an expired quotation (SP-010). Public and token-authenticated, rate limited to 10 requests per minute in production. Body: optional `message` (max 500 characters; unknown fields are rejected with `422`). Only expired quotes qualify: a still-valid quote returns `409 QUOTE_NOT_EXPIRED`, an accepted one `409 QUOTE_ALREADY_ACCEPTED`, an unknown token `404`. Response `{ requested: true, alreadyRequested }`. One request per quote per day (claimed atomically in Redis): a repeat returns `alreadyRequested: true` and sends nothing. A new request is recorded as a `quote.extension_requested` audit event and Platform Admin is emailed (`quote_extension_requested`; best effort).
-
-### Audit & Tamper-Evident Ledger (AD-027, BR-31, BR-32)
-- `GET /api/v1/admin/audit`: List global audit events with pagination, search, actor, entity, and date filters (Platform Admin only). `start_date` / `end_date` must be valid ISO 8601 dates or datetimes (e.g. `2026-11-01`, `2026-11-01T10:00:00Z`); anything else returns `422`. `entity`, `action` and `search` match literally: `%`, `_` and `\` are not treated as wildcards.
-- `POST /api/v1/admin/audit/verify-chain`: Verify internal SHA-256 hash-chain continuity of the audit ledger from genesis to head (Platform Admin only). The ledger is read in id-ordered batches of 5,000 rows inside one read-only repeatable-read snapshot and the previous hash is carried across batches, so memory stays flat however long the ledger grows (measured on 60,000 events: about 4 MB of live heap, against 22 to 49 MB and growing with the ledger before; about 0.45 s). The verdict, event ids and counts do not depend on the batch size.
-
-### Platform AI Keys Vault & Credit Allocations (AD-023, AD-024, BR-16, BR-17)
-- `GET /api/v1/admin/ai-keys`: List platform-managed AI provider keys with masked key strings and allocation counts (Platform Admin only; raw secrets are never returned).
-- `POST /api/v1/admin/ai-keys`: Securely vault and register a platform AI provider key using AES-256-GCM envelope encryption.
-- `GET /api/v1/admin/ai-keys/{id}`: Retrieve platform AI key metadata.
-- `PATCH /api/v1/admin/ai-keys/{id}`: Update metadata or rotate an existing platform key's secret.
-- `DELETE /api/v1/admin/ai-keys/{id}`: Revoke a platform AI key.
-- `POST /api/v1/admin/ai-keys/{id}/test`: Verify local AES-256-GCM envelope decryption and ciphertext integrity for a vaulted platform key (does not make external calls to provider APIs).
-- `GET /api/v1/admin/ai-allocations`: List tenant credit allocations with usage and balance details.
-- `POST /api/v1/admin/ai-allocations`: Allocate platform AI credits to a tenant organization with spend caps and markup percentage.
-- `GET /api/v1/admin/ai-allocations/{id}`: Retrieve credit allocation details.
-- `PATCH /api/v1/admin/ai-allocations/{id}`: Adjust allocated credit balance or rate limits with concurrency-safe locking.
-- `POST /api/v1/admin/ai-allocations/{id}/revoke`: Revoke tenant credit allocation.
-- `GET /api/v1/admin/ai-vault/stats`: Retrieve aggregate key and credit balance metrics across the platform. Revoked allocations are excluded from every total. `totalRemainingBalanceCents` sums only usable credit (allocations that are `active` and not past `expires_at`). `lowBalanceAlert` is `true` when at least one non-revoked allocation exists and the usable balance is below `lowBalanceThresholdCents` ($20.00 = 2000); an empty or fully revoked vault does not raise it. Consumption (`used_amount_cents`) is not yet fed by the AI proxy, so usage totals stay at zero until metering is connected.
-
-### Workspaces Live Monitoring & Emergency Kill-Switch (AD-018, AD-019, BR-22, BR-23)
-- `GET /api/v1/admin/workspaces`: List candidate workspaces across all tenant organizations with status/mode/org filters, search, idle duration, and tenant credit allocation context (Platform Admin only).
-- `GET /api/v1/admin/workspaces/{id}`: Retrieve detailed workspace session state, recent activity event signals, and tenant credit line context (Platform Admin only).
-- `POST /api/v1/admin/workspaces/{id}/destroy`: Super Admin emergency kill-switch (BR-22). Body: `reason` (5 to 500 characters, required) and optional `destroyWithoutSnapshot` (default `false`). Order of effects: (1) a snapshot of the candidate's work is verified in storage through the snapshot port; if none can be confirmed the call returns `409 SNAPSHOT_UNAVAILABLE` and changes nothing, unless `destroyWithoutSnapshot` is set, which is recorded in the audit event; (2) in one transaction the workspace is closed (`ended`), the assignment's write access is revoked, a disconnect activity is recorded and the `workspace.emergency_destroyed` audit event is written; (3) the runtime is stopped through the destroyer port; (4) the candidate is emailed (`workspace_destroyed`, name only, never the admin's reason) and signed out of every session, both best effort; (5) the workspace becomes `destroyed` and a `workspace.emergency_destroy_completed` audit event records the outcomes. If the runtime cannot be stopped (no orchestrator is connected yet) the response `status` is `ended`, `limitations.runtimeTerminated` is `false`, and the workspace reaper finishes the teardown later (an `ended` workspace with a revoked assignment is one of its candidates). The response `limitations` reports honestly what happened: `runtimeTerminated`, `snapshotSaved`, `candidateNotified` and a `notice`.
-
-### Timing, disconnect, and accommodations (BR-08, BR-09, CO-031)
-- `GET /api/v1/candidate/assessment/timing?assignmentId=`: Server clock snapshot `{ deadlineAtUtc, remainingSeconds, isExpired }` plus the IANA timezone stored beside the UTC deadline.
-- `POST /api/v1/candidate/assignments/{id}/connect`: Starts or resumes a session. Outside the window the response is HTTP 403 `WINDOW_NOT_OPEN` (with `secondsUntilWindowStart`) or `WINDOW_EXPIRED`.
-- `POST /api/v1/candidate/workspaces/{id}/events`: Records disconnect and resume. The timer keeps running unless `pauseTimerOnDisconnect` is true.
-- `POST /api/v1/candidate/assignments/{id}/submit`: Manual submit. Races with the auto-submit worker are settled by `SELECT FOR UPDATE SKIP LOCKED`.
-- `POST /api/v1/company/assignments/{id}/extend-time`: Company admin adds minutes and a reason. The change is written to `audit.events` in the same transaction (BR-31).
-
----
-
-## 5. Security Controls & Request Hardening (S0-T14-1)
-
-The API enforces strict defense-in-depth security controls on all incoming and outgoing HTTP traffic:
-
-### A. HTTP Security Headers
-- **HSTS**: `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload` in production/staging environments (disabled in development to prevent local browser lockouts).
-- **MIME Sniffing**: `X-Content-Type-Options: nosniff` enforced on all responses, including RFC 7807 error envelopes.
-- **Clickjacking / Framing**: `X-Frame-Options: DENY` and CSP `frame-ancestors 'none'` prevent embedding API responses.
-- **Server Identity**: `X-Powered-By` header is stripped across all responses.
-
-### B. Strict CORS Architecture
-- **Origin Whitelist**: Validates requests against explicit entries in `CORS_ORIGINS`. Untrusted origins do not receive CORS headers.
-- **No Wildcard**: Wildcard `*` is strictly disallowed when `credentials: true`.
-- **Allowed Methods**: `GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS`.
-- **Preflight Cache**: 86,400 seconds (24 hours).
-
-### C. CSRF & Origin Validation
-- **Custom Header**: State-changing browser requests (`POST`, `PUT`, `PATCH`, `DELETE`) must send  `X-HS-CSRF: 1`.
-- **Origin / Referer Verification**: Evaluates request `Origin` (falling back to strict URL parsing on `Referer` if `Origin` is omitted) against the configured trusted origin. Substring and domain-suffix attacks are rejected.
-- **Exemptions**: Server-to-server endpoints (such as external payment and booking webhooks) are explicitly decorated with `@SkipCsrf()`.
-
-### D. Input Validation & Body Size Caps
-- **Body Limit**: Enforced at 1 MB (1,048,576 bytes) by Fastify adapter. Oversized payloads return RFC 7807 `413 PAYLOAD_TOO_LARGE`.
-- **Strict Zod Schemas**: Incoming JSON payloads are parsed with `ZodValidationPipe`, which rejects unknown/unrecognized properties with `422 VALIDATION_ERROR`.
-- **Malformed JSON**: Parse errors return RFC 7807 `400 BAD_REQUEST`.
-
-### E. Rate Limiting (Throttling)
-- **Global Tier**: 100 requests per minute per IP address.
-- **Authentication Tier**: Strict 5 requests per minute per IP on credentialed auth endpoints (`/auth/login`, `/auth/mfa/verify`). Integrated with account lockout controls (5 failed attempts per user account).
+<RoleBadge roles={["sde", "qa", "ai"]} />
 
+`apps/api` is a NestJS 12 application running on **Fastify**. It is the modular monolith that holds all business logic, one module per domain, with Drizzle ORM on Postgres 16. Interactive OpenAPI documentation is served at `/api/docs`. The shapes of every request, response and event come from `packages/contracts` (Zod 4), which is the single source of truth between teams (**P9 Contracts first**).
+
+> [!NOTE]
+> The resource groups and operations below are **illustrative**. They are implied by the PRD and the module list in the architecture, not a copy of the generated OpenAPI document. `/api/docs` is the reference for exact routes.
+
+## Conventions
+
+| Topic | Convention |
+|---|---|
+| HTTP layer | Fastify under NestJS; see [ADR 0003](/docs/adr/0003-fastify-http-layer) |
+| Documentation | OpenAPI at `/api/docs` |
+| Contracts | Zod schemas in `packages/contracts`. Change the contract first, then the mocks, then the consumers. Contracts are frozen per iteration |
+| Validation | Every request body, query and param is validated against a Zod contract at the edge; invalid input is rejected before reaching a service |
+| Data access | Drizzle ORM; Postgres RLS enforces role access (see [RLS and access](/docs/database/rls-and-access)) |
+| Time | Timestamps in UTC; clients display in IST (plus the user's local zone) |
+| Money | Integer paise and basis points only |
+| Language and currency | English and INR |
+| Providers | Reached only through adapters in `packages/adapters`, each with a mock |
+
+## Modules by area
+
+The API modules live in `apps/api/src/modules`. See [API domain modules](/docs/architecture/api-domain-modules) for responsibilities.
+
+| Area | Modules |
+|---|---|
+| Identity and access | auth, rate-limit, consent, privacy, audit |
+| Candidate journey | candidates, cv, light-id, idv (government ID check), interviews, proctoring, trials, screening, scoring |
+| Defense | defenses, interviewers |
+| Client side | profiles (Vetted Profile), clients, jobs, matching, shortlists, offers |
+| Money and outcomes | placements, billing, outcomes |
+| Platform | ops, admin-settings, notifications, analytics, integrations |
+
+## Authentication
+
+| Rule | Detail |
+|---|---|
+| Methods | Email and password (Argon2id, checked against breached-password lists, at least 10 characters) or Google. A Google account and a password account with the same email are one account |
+| One-time code | **Every** sign-in requires a one-time code by email or SMS (the user chooses each time): valid 5 minutes, 3 attempts, resend after 30 seconds, at most 5 per hour |
+| Reset | Email link plus a one-time code |
+| One active device | A new sign-in signs out every other device; a device with a live session (AI interview, job-fit interview, live defense) keeps it until the session ends and is then signed out |
+| Notification | The user is emailed whenever a new device signs in |
+| Session lock | Redis holds the session lock |
+| Not sign-in methods | LinkedIn and GitHub URLs are profile data, not sign-in methods |
+
+Details are in [Auth and sessions](/docs/architecture/auth-and-sessions).
+
+### Role-based access control
+
+Five roles: Candidate, Client, Interviewer, Ops, Admin. Authorisation is two layers.
+
+1. **API guards** reject a request for a role that has no business calling the route (for example a Candidate calling an Ops queue).
+2. **Postgres RLS** enforces row and column visibility regardless of what the service code does (see [RLS and access](/docs/database/rls-and-access)).
+
+Both layers must pass. Admin-only routes cover settings and the interviewer pool.
+
+## Request validation and contracts
+
+- Every endpoint declares its input and output with a schema from `packages/contracts`.
+- DTO types are inferred from the schemas; there is no hand-written duplicate type.
+- State machines and the money calculator also live in `packages/contracts`, so clients and server agree on legal transitions and amounts.
+- Responses never include fields the caller's role must not see; shaping is done in the module and checked by RLS.
+
+## No endpoint accepts typed money amounts
+
+**P2 Code computes every amount.** No API accepts a typed fee, GST, credit or refund amount. An endpoint may accept the facts the calculator needs (for example an offered first-year CTC recorded by the client, a joining confirmation, a guarantee exit date) and the server derives the amount.
+
+| Amount | How it is derived |
+|---|---|
+| Placement fee | max of 10% of the fee base and Rs 50,000 (proposed default, Admin settings), from the offered first-year CTC |
+| GST | 18%, as CGST and SGST for a client in the same state, IGST across states, from the client's GST details |
+| Refund | Sliding scale of the fee by exit period (75, 50, 25 percent for days 1 to 30, 31 to 60, 61 to 90; proposed defaults) |
+| Tax deducted at source | Client pays net and uploads the certificate; the deducted amount is tracked |
+
+Example: offered CTC of Rs 12,00,000 gives a fee of Rs 1,20,000 plus GST Rs 21,600 for an invoice of Rs 1,41,600. Ops can apply a credit or refund only through the guarantee rules, with a reason. Any attempt to send an amount field to a billing route fails contract validation.
+
+## Write-path rules
+
+Every write path, without exception:
+
+1. **Checks consent** wherever data is collected (purpose, version, time).
+2. **Writes an audit entry** (who, what, when, why) in the same transaction.
+3. **Calls `track()`** with one of the defined events.
+4. **Goes through the state engine** for any state transition.
+5. **Stamps the settings version** used for automated decisions.
+6. **Requires an override record with a written reason** for a human change to a score, level, status or fee.
+
+See [Audit and events](/docs/database/audit-and-events).
+
+## Idempotency and webhooks
+
+Inbound provider callbacks are handled by the `integrations` module with processing done by workers (`apps/workers`, BullMQ on Redis).
+
+| Provider | Direction | Purpose |
+|---|---|---|
+| Razorpay | Inbound webhook | Payment status updates; receipts; refund results. Status becomes Paid within 15 minutes of payment |
+| Persona | Inbound webhook | Government ID check result (pass, fail, review) |
+| GitHub | Inbound webhook (GitHub App) | Trial repository and workspace events |
+| LiveKit | Inbound webhook | Room and recording events for voice sessions |
+
+Rules for every webhook endpoint:
+
+- **Verify the provider signature** before parsing anything else.
+- **Idempotent processing:** store the provider event id and ignore duplicates, so a retried delivery never double-applies.
+- **Acknowledge fast, work in the queue:** validate, persist, enqueue, return success; the worker does the rest and retries safely.
+- **Audit and `track()`** as for any write path.
+- **Adapter and mock:** each provider sits behind an adapter with a mock, so `pnpm dev` and tests need no real provider.
+- **Failure behaviour (P5):** when a provider is down, the affected step pauses safely, the user is told and Ops is alerted; no step is silently skipped. Examples from the PRD: Persona unavailable keeps the AI interview result valid for 30 days; a failed refund is retried automatically and Ops is alerted after the second failure.
+
+Client-facing mutating routes that could be retried (for example, recording an offer, confirming joining) should be safe to repeat; the state engine rejects a transition that has already happened.
+
+## Error model
+
+| Aspect | Convention |
+|---|---|
+| Format | One consistent JSON error shape with a stable machine code, a human message and a request id |
+| Validation | A schema failure returns a 400-class error listing the failing fields |
+| Authentication | 401 for missing or expired session; a signed-out device receives a clear reason |
+| Authorisation | 403 for a role or RLS denial. The denied attempt is logged where the PRD requires it (ID images, recordings) |
+| Not found | 404, also used where revealing existence would leak data |
+| State conflict | 409 for an illegal state-machine transition |
+| Rate limit | 429 with a retry hint |
+| Provider outage | A clear unavailable response; the step is paused and Ops sees the outage |
+
+> [!NOTE]
+> The exact JSON field names are defined by the shared error contract in `packages/contracts`. This page states the convention, not the field list.
+
+## Rate limits
+
+The `rate-limit` module uses Redis. The PRD fixes the following limits, enforced server-side.
+
+| Surface | Limit |
+|---|---|
+| One-time code attempts | 3 attempts per code |
+| One-time code validity | 5 minutes |
+| One-time code resend | After 30 seconds, at most 5 per hour |
+| Failed code recovery (AC-1.2) | A new code can be requested after 15 minutes |
+| Selfie retakes | Up to 3 |
+| ID image retakes | Up to 3, then another document |
+
+Other limits (per-IP, per-user, per-route) are applied by the same module; their values are not specified in the PRD.
+
+## Resource groups per module (illustrative)
+
+| Module | Resource groups | Main operations implied by the PRD |
+|---|---|---|
+| auth | Sessions, one-time codes, devices | Sign in, request and verify code, reset password, sign out a device, view current device |
+| consent | Consent records | Record consent per purpose with version, withdraw, list |
+| privacy | Data requests | View, download, correct, request deletion (completes within 30 days) |
+| audit | Audit entries | Append (internal), read for Ops and Admin |
+| candidates | Candidate profile, stage | Create, update claimed fields, resume sign-up progress |
+| cv | CV uploads, extractions | Upload (PDF or DOCX up to 5 MB), read fields, edit and confirm, choose track |
+| light-id | Light ID checks | Verify email and mobile, submit selfie, duplicate and name flags |
+| idv | Government ID checks | Start, receive result, Ops review |
+| interviews | AI interviews | Invite, start, rejoin, summary, dispute |
+| proctoring | Face-match checks | Match at start and random points, raise integrity flag |
+| trials | Work trials | Choose start time, open workspace, extend (Ops, with reason), submit |
+| screening | Session Q&A, consistency flags | Invite, take, review flag |
+| scoring | Scores and reports | Read score report, feedback report, grader status |
+| defenses | Defenses, slots | List slots, book, reschedule, cancel, rebook |
+| interviewers | Pool, conflicts, defense log | Declare conflict, prep pack, submit rubric and verdict, monthly log export |
+| profiles | Vetted Profiles | Read own profile, edit allowed fields, pause or resume, status |
+| clients | Companies and users | Onboard, verify business, accept agreement, billing contact and GST |
+| jobs | Jobs, Job Profiles | Create by skill or role, paste description, confirm, approve, pause, cancel |
+| matching | Matches, invites | Rank, invite top 10, opt in within 24 hours, job-fit interview |
+| shortlists | Shortlist links, views | Pick 3 per opening (Ops), open link, decide Book interview or Not a fit |
+| offers | Offers | Record offer, answer within 72 hours, joining confirmation |
+| placements | Placements | Track states, request replacement, guarantee claim |
+| billing | Invoices, payments, credits, refunds | Generate on joining confirmation, send payment link, track TDS, apply credit or refund through rules |
+| outcomes | Ratings, outcome records | Submit day 30, 60, 90 ratings, joining check, exit reason |
+| ops | Queues, pipeline board, overrides | List timed queues, resolve items, override with reason, search |
+| admin-settings | Versioned settings | Read, change (Admin), history |
+| notifications | Messages | Send with quiet hours, fallback, preferences |
+| analytics | Metrics | Dashboard reads, monthly fairness report |
+| integrations | Webhook receivers | Razorpay, Persona, GitHub, LiveKit |
+
+Routes under `ops` and `admin-settings` are for the `(ops)` portal; the other portals are `(candidate)`, `(client)` and `(interviewer)`.
+
+## Testing the API
+
+| Level | Tool |
+|---|---|
+| Unit | Vitest |
+| API | Supertest (contract, guard and RLS checks) |
+| End to end | Playwright with axe |
+| Load | k6 |
+| Provider isolation | Mocks from `packages/adapters`, MSW handlers from `packages/testing` |
+
+## Related
+
+- [API domain modules](/docs/architecture/api-domain-modules)
+- [Auth and sessions](/docs/architecture/auth-and-sessions)
+- [Money and billing engine](/docs/architecture/money-and-billing-engine)
+- [Providers and adapters](/docs/architecture/providers-and-adapters)
+- [Audit and events](/docs/database/audit-and-events)

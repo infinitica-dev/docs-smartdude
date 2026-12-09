@@ -1,112 +1,168 @@
 ---
-title: "System Architecture Blueprint"
-description: "High-level component topology, Sysbox container orchestration, AI Proxy egress firewalls, and asynchronous queue workers."
+title: "System architecture"
+description: "SmartDude in one page: architecture style, components, data stores, and how a request flows from the web app to workers, gateway, AI and voice services and external providers."
 ---
 
 <RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
 
-# System Architecture Blueprint
+## The product in one paragraph
 
-HelloSmart is designed for **deterministic multi-tenancy, rapid workspace provisioning (under 15 seconds), and strict AI egress isolation**.
+SmartDude (smartdude.ai) is a Talent-as-a-Service platform for Indian companies. A candidate is vetted once and receives a **Vetted Profile**. The vetting steps are: sign-up, CV and light ID check; an AI voice entry interview; a government ID check through Persona; a 3-4 hour work trial in GitHub Codespaces; automatic screening (AI session Q&A and a consistency check); and a live defense with a human interviewer.
 
----
+After vetting, clients request talent by skill or role. Ops approves the request, which starts a 72-hour clock. The matching engine ranks candidates, the top candidates opt in and take a short AI job-fit interview, and Ops picks 3 per opening. The client interviews and makes an offer. The placement fee is invoiced through Razorpay with a 90-day guarantee.
 
-## 1. High-Level Component Topology
+For the product behaviour behind each step, see the [PRD overview](/docs/prd/overview) and the [journey and states](/docs/prd/journey-and-states).
+
+## Architecture style
+
+SmartDude is a **modular monolith plus separate AI services**.
+
+- One TypeScript API (`apps/api`) holds every business domain as a module.
+- Python services (`services/ai`, `services/voice`) hold the AI work.
+- Background workers (`apps/workers`) handle anything time-based.
+- Everything lives in one pnpm + Turborepo monorepo.
+
+The API runs NestJS 12 on **Fastify** (not Express). This is the only change since the architecture baseline v1.0; see [ADR 0003](/docs/adr/0003-fastify-http-layer). The reasoning for the overall style is recorded in [ADR 0004](/docs/adr/0004-modular-monolith-and-ai-services).
+
+## Components
+
+| Component | Tech | Responsibility |
+|---|---|---|
+| `apps/web` | Next.js 16 App Router, React 19, Tailwind v4, shadcn/ui, TanStack Query, React Hook Form + Zod | Four portals as route groups: `(candidate)`, `(client)`, `(interviewer)`, `(ops)`. The `(ops)` group serves both Ops and Admin. |
+| `apps/api` | NestJS 12 on Fastify, Drizzle ORM | All business logic, one module per domain. OpenAPI at `/api/docs`. |
+| `apps/workers` | BullMQ on Redis | Clocks (72-hour approval, 7-day invite windows), reminders, quiet hours (9 pm to 8 am IST), webhooks, data retention. |
+| `apps/gateway` | Fastify | AI proxy for work trials (one virtual key per trial, token budget) and activity capture. |
+| `services/ai` | Python 3.12, FastAPI | CV parsing, trial grading, consistency engine, question generation, job description to job profile, summaries, evals. |
+| `services/voice` | LiveKit Agents (Python) | Voice interviewers: entry interview, session Q&A, job-fit interview. |
+| Postgres 16 | Row-level security | System of record. |
+| Redis | - | Job queues, rate limits, session lock. |
+| S3 (KMS) | - | CVs, selfies, ID images, recordings, all encrypted. |
+| Claude (Anthropic API) | - | Extraction, interviewing, grading and summaries. |
+
+## Component diagram
 
 ```mermaid
-flowchart TB
-    subgraph ClientLayer["Edge & Client Applications"]
-        Browser["Candidate & Company Browser (Next.js 15 App Router)"]
-        Landing["Marketing & Booking (cal.com Embed)"]
-    end
+flowchart LR
+  subgraph Clients["Browsers"]
+    W["apps/web<br/>candidate, client, interviewer, ops"]
+  end
 
-    subgraph IngressGateway["Ingress & Edge Routing"]
-        Cloudflare["Cloudflare CDN & DDoS Protection"]
-        ALB["AWS Application Load Balancer"]
-    end
+  subgraph Core["TypeScript"]
+    API["apps/api<br/>NestJS on Fastify"]
+    WK["apps/workers<br/>BullMQ"]
+    GW["apps/gateway<br/>AI proxy"]
+  end
 
-    subgraph ComputeServices["Core Services Cluster (AWS ECS Fargate / EC2)"]
-        API["@hs/api (NestJS Fastify Modular Monolith)"]
-        WSGateway["@hs/ws-gateway (Terminal PTY & Telemetry Streamer)"]
-        Worker["@hs/worker (BullMQ Background Jobs & Auto-Submit)"]
-        Reviewer["@hs/reviewer (Multi-Agent Evaluation Engine)"]
-    end
+  subgraph Py["Python"]
+    AI["services/ai<br/>FastAPI"]
+    VO["services/voice<br/>LiveKit Agents"]
+  end
 
-    subgraph WorkspaceHost["Sysbox Workspace Sandbox Nodes (EC2 Bare Metal / Ubuntu)"]
-        WarmPool["Pre-warmed Container Pool (sysbox-runc)"]
-        ActiveWS["Active Candidate Workspace (Docker-in-Docker)"]
-        EgressProxy["Egress Network Firewall (Allowed Domains Only)"]
-    end
+  subgraph Data["Data stores"]
+    PG[("Postgres 16<br/>RLS")]
+    RD[("Redis")]
+    S3[("S3 with KMS")]
+  end
 
-    subgraph AIProxyTier["AI Proxy Gateway"]
-        AIProxy["@hs/ai-proxy (Token Quotas, Model Allowlist, Logging)"]
-        Vault["AWS Secrets Manager / KMS (Tenant & Platform Keys)"]
-    end
+  subgraph Ext["Providers via adapters"]
+    CL["Anthropic Claude"]
+    LK["LiveKit"]
+    PS["Persona"]
+    RK["AWS Rekognition"]
+    GH["GitHub App"]
+    RP["Razorpay"]
+    SES["SES"]
+    WA["WhatsApp BSP"]
+    CAL["Calendar provider"]
+  end
 
-    subgraph DataStorage["State & Storage Tier"]
-        Postgres[("PostgreSQL 16 + citext + pgcrypto\n(Row-Level Security Enabled)")]
-        PgBouncer["PgBouncer transaction pool :6432"]
-        RedisCluster[("Redis 7 (Session Store & BullMQ Queues)")]
-        S3Storage[("AWS S3 (Snapshots, Terminal Logs, Audio/Video)")]
-    end
-
-    Browser --> Cloudflare --> ALB
-    Landing --> Cloudflare
-    ALB --> API
-    ALB --> WSGateway
-
-    API --> PgBouncer --> Postgres
-    API --> RedisCluster
-    API --> Worker
-    
-    API -->|Provision / Snapshot| WarmPool
-    WarmPool --> ActiveWS
-    ActiveWS -->|Terminal & Events| WSGateway
-    WSGateway --> S3Storage
-
-    ActiveWS -->|Short-lived Token Only| EgressProxy
-    EgressProxy --> AIProxy
-    AIProxy --> Vault
-    AIProxy -->|Metered & Filtered| ExternalLLM["External LLM Providers (OpenAI, Anthropic)"]
-
-    Worker --> Reviewer
-    Worker --> PgBouncer
-    Reviewer --> S3Storage
-    Reviewer --> Postgres
+  W --> API
+  API --> PG
+  API --> RD
+  API --> S3
+  API --> AI
+  API --> PS
+  API --> RK
+  API --> GH
+  API --> RP
+  API --> CAL
+  WK --> RD
+  WK --> PG
+  WK --> SES
+  WK --> WA
+  WK --> RP
+  GW --> CL
+  GW --> PG
+  AI --> CL
+  VO --> LK
+  VO --> CL
 ```
 
----
+## Data stores
 
-## 2. Key Subsystem Responsibilities
+| Store | Holds | Notes |
+|---|---|---|
+| Postgres 16 | System of record: every entity, state, audit log, events table, settings | Row-level security enforces each role's data access. Schema, migrations and RLS policies live in `packages/db`. See [data model](/docs/database/data-model) and [RLS and access](/docs/database/rls-and-access). |
+| Redis | BullMQ queues, rate limits, the session lock | The session lock supports the one-active-device rule. |
+| S3 with KMS | CVs, selfies, ID images, recordings | All encrypted. Only Ops and Admin can see ID images and recordings, and every access is logged. |
 
-### Core Monolith (`apps/api`)
-Handles authentication, multi-tenant RBAC, assessment configuration, rubric management, candidate invites, and commercial payment webhooks. Sets PostgreSQL context per transaction (`set_config('app.org_id')`) to enforce database RLS.
+## How a request or event flows
 
-### Sysbox Workspace Orchestrator & HelloSmart Fabric (RMS)
-HelloSmart Fabric serves as the unified Resource Management System across both candidate assessment workspaces and virtual assistant machines (ADR-0009). Maintains pre-warmed Linux containers running `sysbox-runc` behind the `IWorkspaceProvider` driver interface. When a session starts:
-1. Reserves a pre-warmed slot from the warm pool in under 3 seconds (or clones a task snapshot).
-2. Attaches the pinned template repository commit, seed files, and pre-baked tool packs (`core-dev`, `api-tools`, `container`, `db-tools`).
-3. Injects environment secrets from Vault and a short-lived workspace session token (never real provider keys).
-4. Launches OpenVSCode Server (web IDE) and starts the in-VM flight recorder daemon (`services/ws-agent`) capturing file edits, git snapshots, and semantic terminal commands.
-5. Applies egress firewall rules dropping all outbound traffic except the internal AI proxy gateway and package mirrors.
+1. **Browser to API.** A portal in `apps/web` calls `apps/api` over typed contracts from `packages/contracts`. The API authenticates the session, checks the role, and runs the domain module.
+2. **Write path.** Every write path writes an audit entry, calls `track()`, and checks consent wherever data is collected. State changes go through the state engine (see [state machines](/docs/architecture/state-machines)).
+3. **Time-based work.** When something must happen later (a 72-hour approval clock, a 7-day invite window, a reminder), the API enqueues a BullMQ job. `apps/workers` runs it, respecting quiet hours (9 pm to 8 am IST), and calls providers such as SES, WhatsApp and Razorpay.
+4. **AI work.** The API calls `services/ai` for CV parsing, grading, consistency checks, question generation and summaries. `services/ai` calls Claude.
+5. **Voice interviews.** `services/voice` joins a LiveKit room and runs a speech-to-text, Claude, text-to-speech loop for the entry interview, session Q&A and job-fit interview.
+6. **Work trials.** Candidate code runs only in GitHub Codespaces, never on SmartDude servers. All AI calls from a trial go through `apps/gateway` with a virtual key and token budget, and activity is captured to `trial_events`.
+7. **Providers.** Every external provider is reached through an adapter in `packages/adapters`, each with a mock. On an outage the system pauses safely, tells the user and alerts Ops.
 
-### AI Proxy (`services/ai-proxy`)
-Acts as the single gatekeeper between candidate workspaces and external AI providers (BR-13):
-- **Egress Firewall**: Blocks network calls to unknown endpoints and blocks AI provider domains when AI is configured OFF (BR-14).
-- **Token Quota Enforcer**: Enforces per-candidate and per-assessment token/dollar limits (BR-15).
-- **Audit Logging**: Saves complete prompt and completion transcripts to S3 and Postgres for reviewer agents to evaluate.
+```mermaid
+sequenceDiagram
+  participant B as Browser (apps/web)
+  participant A as apps/api
+  participant D as Postgres
+  participant Q as Redis queue
+  participant W as apps/workers
+  participant S as services/ai or voice
+  participant P as Provider adapter
 
-### Background Job Workers (`apps/worker`)
-Same image as `@hs/api`, command `node dist/worker.js`. BullMQ on Redis (`hs:{env}:ops`). Product jobs (auto-submit, cleanup, retention) are not registered yet; a repeating ping job plus `/api/v1/health/ready` keep the process observable.
+  B->>A: Request with contract-typed body
+  A->>A: Auth, role, consent check
+  A->>D: Write state change, audit entry, track() event
+  A->>Q: Enqueue timed job
+  A->>S: Call AI or voice work
+  S->>P: Claude or LiveKit
+  P-->>S: Result
+  S-->>A: Structured result
+  A-->>B: Response
+  Q->>W: Job due
+  W->>P: Email, WhatsApp, payment link
+  W->>D: Record outcome with audit and track()
+```
 
-### Connection pooling and HTTP scale
-- **PgBouncer** (`transaction` mode, `max_prepared_statements = 200`) sits in front of Postgres. App and worker use port 6432. Migrations use Postgres 5432.
-- Client `PG_POOL_MAX` defaults to 5. PgBouncer `default_pool_size` is 20.
-- **Caddy** load-balances API replicas (`least_conn`) and health-checks `/api/v1/health/ready`.
-- Redis is a direct client (sessions, throttles, BullMQ). No Redis proxy.
+## Cross-cutting rules
 
-### Observability
-Pino JSON on stdout, OTLP to the Compose collector, Loki (7 days), Tempo, Prometheus Blackbox, Grafana, Dozzle for live tail. See [Observability kit](/docs/operations/observability).
+- **Roles.** Five roles: Candidate, Client, Interviewer, Ops and Admin. Each role's data access is enforced with Postgres row-level security.
+- **Time.** Stored in UTC and shown in IST, plus the user's local time zone.
+- **Quality bar.** WCAG 2.1 AA, and pages load in 2 seconds or less on 4G.
+- **Secrets.** All in Secrets Manager; none in the repo.
 
-### Target AWS Infrastructure
-For the full target multi-AZ AWS VPC layout, Dev/QA/Prod parity specs, PrivateLink routing, and Blue/Green ECS deployment topology, see [AWS Production Migration & Architecture](/docs/architecture/aws-migration).
+## Where to read next
+
+<Cards>
+  <Card title="Monorepo and packages" href="/docs/architecture/monorepo-and-packages" description="Layout, package contents, dependency direction, commands." />
+  <Card title="API domain modules" href="/docs/architecture/api-domain-modules" description="Every module in apps/api and the rules each write path follows." />
+  <Card title="Design principles" href="/docs/architecture/design-principles" description="P1 to P10 with rules, rationale and a PR checklist." />
+  <Card title="State machines" href="/docs/architecture/state-machines" description="Candidate, defense, job and placement machines." />
+  <Card title="Auth and sessions" href="/docs/architecture/auth-and-sessions" description="Sign-in, one-time codes, single active device." />
+  <Card title="AI architecture" href="/docs/architecture/ai-architecture" description="CV reader, scoring, screening, evals." />
+  <Card title="Voice interviewers" href="/docs/architecture/voice-interviewers" description="LiveKit voice loop and scripts." />
+  <Card title="Work trial and gateway" href="/docs/architecture/work-trial-and-gateway" description="Codespaces isolation and the AI proxy." />
+  <Card title="Scoring and evals" href="/docs/architecture/scoring-and-evals" description="Rubrics, pass rules, shadow-mode graders." />
+  <Card title="Money and billing engine" href="/docs/architecture/money-and-billing-engine" description="Fee, GST and refund calculations in integer paise." />
+  <Card title="Notifications and workers" href="/docs/architecture/notifications-and-workers" description="Clocks, reminders, quiet hours, webhooks." />
+  <Card title="Infrastructure on AWS" href="/docs/architecture/infrastructure-aws" description="Mumbai region, Terraform, ECS Fargate, observability." />
+  <Card title="Providers and adapters" href="/docs/architecture/providers-and-adapters" description="Each provider behind an adapter with a mock." />
+  <Card title="Frameworks and versions" href="/docs/architecture/frameworks-and-versions" description="Version and tooling table." />
+  <Card title="Changing the architecture" href="/docs/architecture/changing-the-architecture" description="Frozen baseline and the ADR process." />
+</Cards>

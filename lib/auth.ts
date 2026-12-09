@@ -29,13 +29,13 @@ export const TEAM_ROLES: Record<TeamRole, RoleConfig> = {
   /**
    * sde — Product Engineering team
    * Access: their role playbook, architecture, adr, api, database, ops, production, security, KB
-   * Blocked: AI team playbook, QA playbook, BRD (business), planning
+   * Blocked: AI team playbook, QA playbook, planning
    */
   sde: {
     id: 'sde',
     name: 'Product Engineering',
     badge: 'Product Eng',
-    description: 'Product Engineering team — Vishal V (Lead), Vishal Bharath (SDE-I), Satheeshwaran (SDE-I), Prasad (SDE-II), Yeshwanth',
+    description: 'Product Engineering team — Vishal V (Lead), Vishal Bharath (SDE-I), Prasad (SDE-II, EXORA), Yeshwanth (EXORA)',
     color: '#3b82f6',
     allowedPaths: [
       '/docs/roles/sde',
@@ -45,6 +45,7 @@ export const TEAM_ROLES: Record<TeamRole, RoleConfig> = {
       '/docs/database',
       '/docs/knowledge-base',
       '/docs/operations',
+      '/docs/prd',
       '/docs/production',
       '/docs/security',
     ],
@@ -54,22 +55,27 @@ export const TEAM_ROLES: Record<TeamRole, RoleConfig> = {
   /**
    * ai — AI & Data Engineering team
    * Access: their role playbook, architecture (AI sections), adr, api, KB, operations
-   * Blocked: SDE playbook, QA playbook, BRD, planning, database internals, production
+   * Blocked: SDE playbook, QA playbook, planning, database internals, production
    */
   ai: {
     id: 'ai',
     name: 'AI & Data Engineering',
     badge: 'AI & Data Eng',
-    description: 'AI & Data Engineering team — Prithiv (Lead), Sanjith, Shaad (Applied AI), Vedika (Data Ops Intern)',
+    description: 'AI & Data Engineering team — Prithiv (Lead), Vishal G, Aashithaa, Shaad (Applied AI, EXORA), Vedika (Data Ops Intern)',
     color: '#a855f7',
     allowedPaths: [
       '/docs/roles/ai',
       '/docs/adr',
       '/docs/api',
-      '/docs/architecture/ai-proxy-gateway',
-      '/docs/architecture/reviewer-pipeline',
+      '/docs/architecture/ai-architecture',
+      '/docs/architecture/voice-interviewers',
+      '/docs/architecture/work-trial-and-gateway',
+      '/docs/architecture/scoring-and-evals',
+      '/docs/architecture/providers-and-adapters',
+      '/docs/architecture/design-principles',
       '/docs/architecture/system-architecture',
       '/docs/architecture/frameworks-and-versions',
+      '/docs/prd',
       '/docs/database',
       '/docs/knowledge-base',
       '/docs/operations',
@@ -80,7 +86,7 @@ export const TEAM_ROLES: Record<TeamRole, RoleConfig> = {
   /**
    * qa — Quality Assurance team
    * Access: their role playbook, KB, operations, api reference
-   * Blocked: Architecture internals, DB, production, security internals, SDE/AI playbooks, BRD
+   * Blocked: Architecture internals, DB, production, security internals, SDE/AI playbooks
    */
   qa: {
     id: 'qa',
@@ -90,29 +96,31 @@ export const TEAM_ROLES: Record<TeamRole, RoleConfig> = {
     color: '#eab308',
     allowedPaths: [
       '/docs/roles/qa',
+      '/docs/prd',
       '/docs/api',
       '/docs/knowledge-base',
       '/docs/operations/branching-and-environments',
       '/docs/operations/dev-setup',
       '/docs/operations/incident-response',
       '/docs/operations/onboarding',
+      '/docs/operations/qa-sop',
     ],
     defaultRedirect: '/docs/roles/qa',
   },
 
   /**
-   * advisor — Dr. Madhu Sudhan
-   * Access: BRD, knowledge-base, planning — high-level strategic view only
+   * advisor — currently no credentials issued
+   * Access: PRD, knowledge-base, planning — high-level strategic view only
    * Blocked: all technical internals, source code docs, architecture deep-dives
    */
   advisor: {
     id: 'advisor',
     name: 'Advisor',
     badge: 'Advisor',
-    description: 'Dr. Madhu Sudhan — Strategic Advisor with access to BRD, knowledge-base and planning',
+    description: 'Strategic Advisor role (no credentials currently issued) with access to PRD, knowledge-base and planning',
     color: '#f97316',
     allowedPaths: [
-      '/docs/brd',
+      '/docs/prd',
       '/docs/knowledge-base',
       '/docs/planning',
     ],
@@ -120,7 +128,7 @@ export const TEAM_ROLES: Record<TeamRole, RoleConfig> = {
   },
 };
 
-export const AUTH_COOKIE_NAME = 'hs_docs_role';
+export const AUTH_COOKIE_NAME = 'sd_docs_role';
 
 /**
  * Returns true if the given role is permitted to access the given pathname.

@@ -1,110 +1,178 @@
 ---
-title: "Production Release Runbook"
-description: "Step-by-step production deployment procedures, zero-downtime database migrations, canary verification, and rollback playbooks."
+title: "Release runbook"
+description: "Generic procedure for releasing SmartDude from dev to prod: Terraform, ECS Fargate rolling deploys, GitHub OIDC CI/CD, migrations, feature flags, smoke tests and rollback."
 ---
 
 <RoleBadge roles={["sde", "qa", "mgmt"]} />
 
-# Production Release Runbook
+This runbook describes how a release moves from `dev` to `prod`. It is deliberately generic and uses only the tooling in the architecture: Terraform, AWS ECS Fargate, GitHub Actions with OIDC, Drizzle migrations, versioned settings, OpenTelemetry and Sentry. Branch and environment naming rules are in [Branching and environments](/docs/operations/branching-and-environments).
 
-This runbook documents the engineering standards and operational execution steps required to deploy HelloSmart to production environments. We follow a **zero-downtime, expand-and-contract migration strategy** with automated canary verification.
+> [!NOTE]
+> Steps are a template to adapt, not a record of a specific pipeline. Exact job names, approvers and thresholds are set by the team and are not specified in the PRD or architecture.
 
----
+## Environments and artefacts
 
-## 1. Release Philosophy & Cadence
+| Item | Detail |
+|---|---|
+| Hosting | AWS ap-south-1 (Mumbai) |
+| Environments | Separate `dev` and `prod`, both defined in Terraform |
+| Compute | ECS Fargate services: web, api, workers, gateway, ai (voice agents run as the `services/voice` LiveKit agents) |
+| Data | RDS Postgres 16, ElastiCache Redis, S3 with KMS |
+| Edge | CloudFront and WAF |
+| Secrets | AWS Secrets Manager; none in the repo |
+| CI/CD | GitHub Actions authenticating to AWS through GitHub OIDC (no static AWS keys) |
+| Observability | OpenTelemetry and Sentry, with dashboards and alarms |
 
-- **Staging Parity**: The staging environment mirrors production architecture (including Sysbox EC2 nodes, PostgreSQL RLS, and AI proxy firewalls).
-- **Zero-Downtime Rule**: Deployments must never disrupt active candidate assessment sessions or drop terminal WebSocket connections.
-- **Canary Promotion**: Changes are deployed first to our canary fleet (10% traffic), monitored for error spikes for 15 minutes, and then rolled out globally.
-- **Rollback Window**: Any release that causes P1/P2 alert triggers is automatically halted and rolled back within 60 seconds.
-
----
-
-## 2. Zero-Downtime Database Migrations
-
-Because HelloSmart uses PostgreSQL with strict Row-Level Security, all schema changes must follow the **Expand and Contract pattern**:
+## Release flow
 
 ```mermaid
-sequenceDiagram
-    participant Dev as Engineering PR
-    participant V1 as App v1.2 (Current Prod)
-    participant DB as PostgreSQL Database
-    participant V2 as App v1.3 (New Release)
-
-    Note over Dev,DB: Phase 1: Expand (Non-breaking additive changes)
-    Dev->>DB: Apply Migration (Add new column / table with NULL or default)
-    Note over V1,DB: App v1.2 runs unaware of new column and functions normally
-    
-    Note over Dev,DB: Phase 2: Deploy New App
-    Dev->>V2: Deploy App v1.3 (reads and writes both old and new columns)
-    Note over V2,DB: Both v1.2 and v1.3 can operate concurrently during rolling restart.
-    
-    Note over Dev,DB: Phase 3: Contract (Cleanup)
-    Dev->>DB: After v1.2 is completely retired, drop obsolete columns/tables.
+flowchart LR
+  A["Merge to main"] --> B["CI: lint, typecheck, test, build"]
+  B --> C["Build and push images"]
+  C --> D["Deploy to dev"]
+  D --> E["Smoke tests on dev"]
+  E --> F["Approval"]
+  F --> G["Terraform plan then apply for prod"]
+  G --> H["Run DB migrations"]
+  H --> I["ECS rolling deploy"]
+  I --> J["Smoke tests on prod"]
+  J --> K["Post-release verification"]
+  K --> L["Release closed"]
+  J -.->|"fail"| R["Rollback"]
 ```
 
-### Prohibited In-Flight Migration Operations
-- Never run `ALTER TABLE ... DROP COLUMN` in the same deployment that stops referencing it.
-- Never add a `NOT NULL` constraint without a prior deployment that populates defaults on historical rows.
-- Never rename columns directly. Create a new column, dual-write through the data-access layer, backfill, and drop the old column in a future sprint.
+## 1. Before the release
 
----
+- [ ] Scope confirmed: every change references a contract in `packages/contracts` that is frozen for the iteration (P9)
+- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass in CI
+- [ ] Playwright with axe passes (WCAG 2.1 AA), including role portals
+- [ ] RLS tests pass (see [RLS and access](/docs/database/rls-and-access))
+- [ ] Promptfoo suites pass if any prompt, rubric or grader changed; graders stay in shadow mode until Cohen's kappa 0.6 or more
+- [ ] Any architecture change has an ADR (see [Changing the architecture](/docs/architecture/changing-the-architecture))
+- [ ] Migrations reviewed for backward compatibility (see step 4)
+- [ ] Settings changes listed (thresholds, fees, weights, flags) with who will apply them
+- [ ] Release owner and rollback owner named; QA sign-off recorded (see [QA SOP](/docs/operations/qa-sop))
+- [ ] Release not scheduled during a peak window for candidate, client or interviewer flows (availability is measured 8 am to 11 pm IST)
 
-## 3. Deployment Pipeline & Execution Steps
+## 2. Infrastructure (Terraform)
 
-### Pre-Flight Verification
-Run these checks locally or via GitHub Actions before tagging a release:
+1. Run a Terraform plan for the target environment from CI using the GitHub OIDC role.
+2. Read the plan. Any destroy or replace of RDS, ElastiCache, S3 buckets or KMS keys stops the release for review.
+3. Apply to `dev` first, confirm, then repeat the plan and apply for `prod` after approval.
+4. Secrets are created or rotated in Secrets Manager outside the repo; never commit values.
 
-```bash
-# 1. Run all test suites
-pnpm typecheck
-pnpm test
-pnpm test:tenancy
-pnpm test:e2e
+Infrastructure and application changes can ship separately. When both are needed, apply infrastructure first if the application depends on it.
 
-# 2. Check for secret leaks
-pnpm secrets:scan
+## 3. Build and deploy to dev
 
-# 3. Verify documentation synchronization
-pnpm docs:sync-check
-```
+1. CI builds container images for the changed services (web, api, workers, gateway, ai, voice).
+2. Images are pushed and tagged with the commit identifier.
+3. ECS Fargate services in `dev` are updated and checked healthy.
+4. Run smoke tests against `dev` (see below). Use mocks from `packages/adapters` or test-mode providers (for example Razorpay test mode).
 
-### Deployment Commands
+## 4. Database migrations
 
-```bash
-# Step 1: Run pending database migrations
-pnpm db:migrate
+Migrations are Drizzle migrations in `packages/db`, applied before the new application version serves traffic.
 
-# Step 2: Build production container images
-docker build -t 123456789012.dkr.ecr.us-east-1.amazonaws.com/hellosmart-api:v1.3.0 -f apps/api/Dockerfile .
-docker build -t 123456789012.dkr.ecr.us-east-1.amazonaws.com/hellosmart-web:v1.3.0 -f apps/web/Dockerfile .
+| Rule | Reason |
+|---|---|
+| Expand then contract | Add columns and tables first; remove old ones in a later release, so the previous version keeps working during a rolling deploy and after a rollback |
+| Policies ship with the migration | Any table with personal data gets its RLS policy and test in the same change |
+| No destructive migration without a verified backup | Deletions cannot be undone; the PRD forbids losing any submitted trial, recording, score or signed agreement |
+| `audit_log` is never altered destructively | Append-only, hash-chained |
+| Dry run on a copy of recent data or on `dev` first | Detects lock and timing problems |
+| Record the migration version in the release notes | Needed for rollback decisions |
 
-# Step 3: Trigger rolling deployment on AWS ECS / EKS
-aws ecs update-service --cluster hellosmart-prod --service api --force-new-deployment
-aws ecs update-service --cluster hellosmart-prod --service web --force-new-deployment
-```
+Take or confirm a recent RDS backup before applying a migration in `prod`.
 
-> See [Production Blue/Green Deployment & Circuit Breaker](/docs/architecture/aws-migration#4-production-bluegreen-deployment--circuit-breaker) for the target AWS CodeDeploy canary traffic shift (`:8443` smoke probes and CloudWatch 5xx auto-rollback).
+## 5. Feature flags and settings
 
----
+Release toggles are versioned settings (P4 config is data): a change is recorded in the audit log, is made by Admin without engineering help, and takes effect only for new decisions.
 
-## 4. Post-Deployment Smoke Verification
+| Practice | Detail |
+|---|---|
+| Ship dark | Deploy the code with the flag off; enable it for new decisions after verification |
+| Decision stamping | Decisions store the settings version they used, so a later flag or threshold change never rewrites history |
+| Settings are not rolled back by redeploying code | Revert by publishing a new setting version |
+| Do not use flags to bypass consent, audit or RLS | Those are always on |
 
-Immediately following a deployment, execute the automated synthetic verification suite:
+## 6. Production rolling deploy (ECS Fargate)
 
-```bash
-curl -f -s https://api.hellosmart.ai/health/live | grep '"status":"ok"'
-curl -f -s https://api.hellosmart.ai/health/ready | grep '"database":"connected"'
-```
+1. Trigger the production deploy from CI after approval. It uses the GitHub OIDC role scoped to `prod`.
+2. ECS replaces tasks gradually: new tasks start, pass health checks, then old tasks drain. Order: api and workers first, then gateway and ai, then web, unless a contract change requires otherwise.
+3. Watch OpenTelemetry dashboards and Sentry during the roll for error rate, latency and queue depth.
+4. Workers: confirm queues keep draining. Clocks (72-hour approval, 7-day invite windows, quiet hours 9 pm to 8 am IST) must not skip or duplicate across the deploy.
+5. In-flight sessions: the gateway and voice services should not be restarted mid-trial or mid-interview where avoidable. Live sessions save their work; prefer a quiet window.
+6. Stop the roll and roll back if health checks fail, error rate rises, or the smoke tests below fail.
 
-### Automated Rollback Trigger Criteria
-The deployment pipeline automatically triggers a rollback if:
-- HTTP 5xx error rate exceeds 0.5% over a 3-minute rolling window.
-- Candidate WebSocket disconnect rate spikes over 2%.
-- Any cross-tenant read leak is detected in synthetic test probes.
+## 7. Smoke tests
 
-### Manual Emergency Rollback
-```bash
-# Revert ECS task definition to previous known healthy revision
-aws ecs update-service --cluster hellosmart-prod --service api --task-definition hellosmart-api:PREVIOUS_REVISION
-```
+Run automatically against `dev` and again against `prod` immediately after deploy. Use test accounts only.
+
+| Check | Expected |
+|---|---|
+| Web loads for each portal route group | Candidate, client, interviewer and ops portals render within about 2 seconds |
+| API health and OpenAPI | `/api/docs` is reachable; health check green |
+| Sign-in with one-time code | Code arrives by email, verifies, user signed in; second device signs the first out |
+| Database | api connects; RLS denies a cross-role read |
+| Redis and queue | A test job is enqueued and processed by workers |
+| CV read | A sample CV upload is read and fields appear (within 15 seconds for a normal CV) |
+| Gateway | A test virtual key proxies a request and `trial_events` records it |
+| Razorpay test payment | A test-mode invoice link pays; status becomes Paid through the webhook |
+| Providers | Persona, LiveKit, GitHub App and Rekognition adapters respond or are correctly mocked in `dev` |
+| Audit and events | An action writes an audit entry and a `track()` event |
+
+## 8. Post-release verification
+
+Perform these in `prod` with test accounts and confirm each acceptance behaviour. Keep a record for the release notes.
+
+- [ ] **Sign-in OTP:** sign in with password, receive a code by email and by SMS, verify; wrong code 3 times stops the code; resend rules hold (AC-1.2)
+- [ ] **One active device:** second sign-in signs out the first within 1 minute with a reason (AC-1.5)
+- [ ] **CV read:** upload a PDF CV under 5 MB; fields read, low-confidence fields highlighted, edits recorded
+- [ ] **ID check path:** Persona session opens and returns a result to the callback
+- [ ] **Interview and trial path:** an interview room starts; a trial workspace opens with the gateway recording events
+- [ ] **Role access:** an Interviewer cannot see institution names; a Client cannot see CTC; only Ops and Admin can open ID images and recordings, and each access appears in the audit log
+- [ ] **Shortlist link:** opens only for the client's email domain
+- [ ] **Razorpay test payment:** invoice created from a test joining confirmation, amount calculated by code (for example Rs 12,00,000 CTC gives Rs 1,41,600), payment link works, status updates automatically
+- [ ] **Notifications:** an email and a WhatsApp send; quiet hours respected
+- [ ] **Observability:** Sentry receives a test event, dashboards show traffic, alarms are armed
+- [ ] **Queues and clocks:** no stuck jobs; the Ops queue board shows items with due times
+
+Close the release only when all pass or each failure has an owner and a decision.
+
+## 9. Rollback
+
+| Situation | Action |
+|---|---|
+| Health checks fail during the roll | ECS stops replacing tasks; redeploy the previous image tag for the affected service |
+| Smoke or verification fails after the roll | Redeploy the previous image tags for all changed services |
+| Migration problem | Because migrations are expand-first, the previous application version still works against the new schema. Do not drop new columns. If a data fix is needed, write a forward migration. Restore from backup only as a last resort (target recovery within 4 hours after an outage) |
+| A feature misbehaves | Switch it off through the versioned setting; no redeploy needed |
+| Terraform change misbehaves | Revert the Terraform change and apply; do not edit resources by hand in the console |
+| Data affected | Do not delete evidence. Audit entries and events are append-only |
+
+After a rollback: tell stakeholders, open an incident record (see [Incident response](/docs/operations/incident-response)), and add a regression test before retrying.
+
+## 10. After the release
+
+1. Update the release notes and the [release history](/docs/operations/release-history).
+2. Watch dashboards and Sentry for the first day, especially queue depth, sign-in success, CV read time, payment webhook success and provider error rates.
+3. Confirm that no new personal data appears in logs.
+4. Note any manual steps that should be automated.
+
+## Roles in a release
+
+| Role | Responsibility |
+|---|---|
+| Release owner | Runs this procedure and decides go or no-go |
+| QA | Verifies smoke and post-release checks, signs off |
+| Management | Approves the production step and any exception |
+| Ops | Informed of settings changes and any queue impact |
+
+## Related
+
+- [Infrastructure on AWS](/docs/architecture/infrastructure-aws)
+- [Branching and environments](/docs/operations/branching-and-environments)
+- [Launch security checklist](/docs/security/launch-security-checklist)
+- [Observability](/docs/operations/observability)
+- [Incident response](/docs/operations/incident-response)

@@ -1,79 +1,126 @@
 ---
 title: "Who uses the platform"
-description: "HelloSmart MMP Knowledge Base — Chapter 3: Who uses the platform"
+description: "The five roles (Candidate, Interviewer, Ops, Client user, Admin), what each can and cannot do, and how access is protected."
 ---
 
 <RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
 
-### 3.1 Personas
+Full requirements: [Roles and glossary](/docs/prd/roles-and-glossary). Roles are also enforced in the data layer; see [RLS and access](/docs/database/rls-and-access).
 
-| Persona | Description | Primary goals | How they get access | Created by |
-|---|---|---|---|---|
-| Prospect / Visitor | Sales lead on the public landing page | Understand the product, book a meeting | Public landing page, cal.com booking | n/a |
-| Company Admin | Customer-side owner who configures the org, tasks, rubrics and candidates | Launch assessments, review results, control spend and branding | Email + password, Google SSO or Microsoft SSO | Platform Admin |
-| Company Reviewer (Hiring Manager) | Customer-side user who reviews submissions and scores (Phase 2 sub-role) | Review evidence, add scores and notes | Same login as Company Admin, role-restricted | Company Admin |
-| Candidate | Person being assessed | Connect to workspace, do the task, submit, optionally see results | Emailed link then forced password reset; or same master login (RBAC routes to candidate portal) | Company Admin (single or bulk upload) |
-| Platform Admin (HelloSmart) | Internal super admin / operations | Provision orgs, manage pricing, templates, agents, workspaces and payments | Master login with MFA | Seeded / other Platform Admin |
-| Internal Sales / Support (Phase 2) | Restricted internal roles | Track deals, send quotes, support customers | Master login, role-restricted | Platform Admin |
-| Reviewer Agents (system actor) | Independent AI agents that monitor and review the work | Produce rubric scores with cited evidence | System-run, no login | Platform Admin (library) / Company (rubric config) |
-
-### 3.2 One login, three portals
-
-All roles use the same master login. After sign-in the system routes each person to the right portal based on their role (role-based access control, or RBAC). A candidate can never reach company or admin routes.
+Five roles use the product, and each sees only what its row allows. **Every role signs in the same way**: email and password or Google, then a one-time code, with one active device at a time (see [Sign-up and sign-in](/docs/knowledge-base/05-sign-up-and-sign-in)).
 
 ```mermaid
-flowchart TB
-  LOGIN["One master login"] --> RBAC{"Role check"}
-  RBAC -->|"Platform Admin"| ADM["Admin console"]
-  RBAC -->|"Company Admin"| CO["Company portal"]
-  RBAC -->|"Candidate"| CAN["Candidate portal"]
+flowchart TD
+  C["Candidate"] -->|"vetted once"| P["Vetted pool"]
+  I["Interviewer"] -->|"runs defenses"| P
+  CL["Client user"] -->|"asks for talent"| O["Ops"]
+  O -->|"approves jobs, picks 3"| S["Shortlist"]
+  P --> S
+  S --> CL
+  A["Admin"] -->|"settings, pool, terms"| O
 ```
 
-### 3.3 Signing in
+## The five roles at a glance
 
-| Method | Who | Notes |
+| Role | Who | Main purpose |
 |---|---|---|
-| Email and password | Company users, candidates, platform admins | Passwords are hashed, forgot-password uses an expiring link, repeated failures are throttled. |
-| Google SSO | Company users | Matched to an account that already exists. |
-| Microsoft SSO | Company users | Matched to an account that already exists. |
-| Emailed link | Candidates | Opens a set-password page. A password reset is forced on first login. The link is single-use and expires. |
-| Multi-factor authentication | Platform admins | Mandatory. |
+| Candidate | An engineer joining the pool | Get vetted once, be matched to jobs, accept an offer |
+| Interviewer | A part-time senior engineer running defenses | Judge the candidate's own work and identity |
+| Ops | An internal team member | Run the pipeline: reviews, approvals, picks, credits and refunds |
+| Client user | A hiring manager or founder at a client company | Request talent, review shortlists, hire, pay |
+| Admin | Founder or designated lead | Everything Ops can, plus configuration |
 
-Single sign-on never creates a new company. Companies are created by HelloSmart.
+## Candidate
 
-### 3.4 What each role can do
+| Can | Cannot |
+|---|---|
+| Manage their own profile | See other candidates |
+| Take interviews and the work trial | See client names before opting in |
+| Book their defense | See their own raw integrity flags |
+| Opt in to matches | |
+| Accept offers | |
+| See their own feedback | |
+| Export or delete their own data | |
 
-**Company Admin** (the first release has this one company role)
+A candidate can edit notice period, city, work mode, expected CTC and claimed skills at any time. They cannot edit vetted fields (level, vetted skills, scores).
 
-- Manage the organization name, logo and branding, and see the "Powered by hellosmart.ai" mark.
-- Add AI provider keys and set caps.
-- Browse and preview the company's private templates, then create assessments from them.
-- Configure workspace mode, AI on/off, timing, environment variables and the rubric.
-- Add, edit, delete and bulk-upload candidates, and resend invitations.
-- Publish assessments and assign candidates.
-- Watch submissions, progress and active workspaces, and destroy a workspace at any time.
-- Review, score, add notes, finalize and later edit results, and release results to candidates.
-- See analytics per assessment and across the organization.
-- See quotes and invoices, and pay inside the app.
+## Interviewer
 
-**Company Reviewer** (Phase 2): reviews submissions and adds scores and notes, without access to settings, keys or billing.
+| Can | Cannot |
+|---|---|
+| See assigned candidates' prep packs | See college or institution names |
+| Run defenses | See unassigned candidates |
+| Submit the rubric and verdict | See client data |
+| See their own completed-defense log | |
 
-**Candidate**
+Interviewers see only "ID verified" and the verified photo, never the ID images. College and institution names, grades, resume prestige signals and social-profile photos are hidden on purpose so the interviewer judges the work, not the background. Interviewers declare conflicts (same institution, personal relationship, prior contact); a conflicted interviewer is never assigned.
 
-- Sign in by link or the master login.
-- See assigned workspaces and their status.
-- Read the brief, accept consent, connect, work, resume if disconnected, and submit.
-- See results only if the company chooses to release them.
+## Ops
 
-**Platform Admin** (HelloSmart)
+| Can | Cannot |
+|---|---|
+| See all candidates, jobs and placements | Delete audit records |
+| Approve Job Profiles | Change a score or amount without an override record |
+| Pick shortlists | |
+| Resolve flags | |
+| Issue credits and refunds | |
+| Override decisions with a reason | |
 
-- Create every type of account and every organization.
-- Set trials and entitlements, and maintain pricing plans and add-ons.
-- Build, clone and assign private templates.
-- Manage the reviewer-agent library and watch agent health.
-- Oversee and destroy workspaces across all companies.
-- Configure own-domain routing and white label for paying customers.
-- Issue quotes, payment links and payment codes, and track deals.
-- View platform-wide analytics, the audit log and data-retention settings.
+Ops works from the [Ops console](/docs/knowledge-base/14-the-ops-console), with timed queues for identity reviews, Human review items, flags, job approvals, shortlist picks, appeals, invoices, refunds and joining confirmations. Only Ops and Admin can see ID images and recordings, and every access is logged.
 
----
+## Client user
+
+| Can | Cannot |
+|---|---|
+| Submit jobs | See candidates not shortlisted for them |
+| Open shortlist links | Contact candidates outside the platform before the hire |
+| Book interviews | Delete audit records |
+| Make offers | |
+| Confirm joining | |
+| Pay invoices | |
+| Request replacements | |
+
+Shortlist links open only for signed-in users from the client's company email domain. Clients and candidates message only through the product until the offer is accepted; contact details are shared at acceptance.
+
+## Admin
+
+Everything Ops can do, plus the settings that shape the product, without engineering help:
+
+| Admin controls |
+|---|
+| Skills, roles, tracks and levels (lists that can be extended without changing the flow) |
+| Pass thresholds |
+| Matching weights |
+| Fee percentage and minimum fee |
+| Guarantee days and refund scale |
+| Trial template rotation |
+| The interviewer pool |
+
+Every settings change is recorded and takes effect only for new decisions; past decisions are unchanged.
+
+## What no role can do
+
+| Rule | Reason |
+|---|---|
+| Delete audit records | The audit trail is unchangeable |
+| Type an amount by hand | Every fee, GST amount, credit and refund is calculated by the product |
+| Override a score, level, status or fee without a written reason | Overrides require a reason and show who made them and when |
+| Reject a candidate through automation alone | Every rejection has a human check, a reason category and an appeal |
+
+## Who sees what, across the pipeline
+
+| Data | Candidate | Interviewer | Ops and Admin | Client user |
+|---|---|---|---|---|
+| Own profile and score summaries | Yes | n/a | Yes | n/a |
+| Raw integrity flags | No | Flagged commits and topics in the prep pack | Yes | No |
+| ID images | No | No ("ID verified" and photo only) | Yes | No |
+| Recordings | Not specified in the PRD | Not specified in the PRD beyond the defense they run | Yes (every access logged) | No |
+| Education (college or institution) | Own | Hidden | Yes | Hidden until the client books an interview |
+| Current and expected CTC | Own | No | Yes | Never as numbers; used only to filter by budget |
+| Client names | After opting in | No | Yes | Own company |
+
+See [Vetted Profile](/docs/knowledge-base/09-the-vetted-profile) for exactly what a client sees on a shortlist and [Security, privacy and compliance](/docs/knowledge-base/17-security-privacy-and-compliance) for the access rules.
+
+## Role pages for the team
+
+The documentation also has pages for the four internal working roles: [SDE](/docs/roles/sde), [AI](/docs/roles/ai), [QA](/docs/roles/qa) and [Managing](/docs/roles/managing). Those describe how the team works, not the product roles above.

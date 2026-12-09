@@ -1,0 +1,117 @@
+---
+title: "Frequently asked questions"
+description: "Answers to the questions candidates, clients, Ops and engineers ask most about SmartDude."
+---
+
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+
+Short answers with links to the chapter that explains each topic in full.
+
+## Candidates
+
+**1. Does it cost anything to join?**
+No. SmartDude never charges candidates any fee, at any stage. The work trial is unpaid and voluntary, and clients pay the placement fee.
+
+**2. Who can sign up?**
+Candidates aged 18 or over, located in India and legally able to take employment in India. All experience levels are open: Junior (0 to 2 years), Mid (3 to 5) and Senior (6+). See [Sign-up and sign-in](/docs/knowledge-base/05-sign-up-and-sign-in).
+
+**3. What do I need to start?**
+A laptop, webcam, microphone, stable internet and a GitHub account. The AI interview and defense work on a 1 Mbps connection, and you are warned before starting if your connection is too weak.
+
+**4. Can the AI reject me?**
+No. The AI only recommends Proceed, Human review or Not now. A person reviews any decision that would reject you, every rejection names a reason category, and you can appeal. See [Security, privacy and compliance](/docs/knowledge-base/17-security-privacy-and-compliance).
+
+**5. Is my CV rejected if it has errors or gaps?**
+No. The CV reader raises consistency flags, such as overlapping jobs or a stated experience that differs by more than 12 months, but flags are never rejections. You review every field and correct anything read wrongly.
+
+**6. What happens in the work trial?**
+A realistic 3 to 4 hour unpaid ticket on an existing codebase, in a hosted cloud workspace with AI tools already provided. You have a 48-hour window and the workspace saves continuously. Using AI is expected, and the amount of AI use is never scored, only your judgment. See [ID check and work trial](/docs/knowledge-base/07-id-check-and-work-trial).
+
+**7. Do I need my own AI account for the trial?**
+No. Claude Code and Codex are preinstalled with SmartDude's keys, with a fixed AI budget shown to you as you use it.
+
+**8. What if my connection drops during a step?**
+Work is not lost in the trial. For the AI interview you can rejoin within 15 minutes and continue from the last completed part. See [When things go wrong](/docs/knowledge-base/16-when-things-go-wrong).
+
+**9. Will I get feedback if I fail?**
+Yes. Every trial candidate receives a feedback report within 72 hours with 2 strengths and 2 improvements. AI interview candidates get a written summary within 24 hours.
+
+**10. When can I try again?**
+After a Not now AI interview result: 90 days. After a trial not submitted: 30 days. Below the trial or Q and A threshold: 90 days. After a failed defense: 6 months.
+
+**11. Can clients see my current salary?**
+No. Current and expected CTC are never shown to clients as numbers and are used only to filter by the client's budget.
+
+**12. Can a client see my college?**
+Not before you are shortlisted and the client books an interview. Education stays hidden from interviewers throughout.
+
+## Clients
+
+**13. How does a client ask for talent?**
+By skill (1 to 3 of React, Node.js, JavaScript, Next.js, Java, each Must-have or Nice-to-have, plus a level) or by role (Full-Stack, Front-End or Back-End, plus a level and the client's stack). See [How a client hires](/docs/knowledge-base/10-how-a-client-hires).
+
+**14. How fast do we get candidates?**
+Three vetted candidates per opening within 72 hours of Ops approving the Job Profile. Ops approves within 1 working day.
+
+**15. What does it cost?**
+A placement fee of 10% of the offered first-year CTC, minimum ₹50,000, plus 18% GST, charged only when the hire joins. For a CTC of ₹12,00,000: fee ₹1,20,000 plus GST ₹21,600, invoice ₹1,41,600. See [Placement fee, payments and guarantee](/docs/knowledge-base/12-placement-fee-payments-and-guarantee).
+
+**16. What counts in the fee base?**
+Fixed pay plus guaranteed bonuses. Variable pay, stock and joining bonus are excluded.
+
+**17. What if the hire leaves?**
+Within the 90-day guarantee, if the hire resigns or is let go for performance or conduct, you get one free replacement shortlist within 72 hours. If no replacement is hired within 60 days or you decline one, you get a refund of 75% (left in days 1 to 30), 50% (31 to 60) or 25% (61 to 90). Redundancy, layoffs and role changes are not covered.
+
+**18. Can we hire a candidate directly after seeing their profile?**
+Within 12 months of the last introduction, any hire outside the platform makes the placement fee payable as if hired through SmartDude, and you must tell SmartDude of it.
+
+**19. What is the difference between Vetted and Claimed on a profile?**
+Vetted skills are proven by a passed trial and defense. Claimed skills come from the CV with years and are labelled "not vetted".
+
+**20. Who can open the shortlist link?**
+Signed-in users from your company email domain. The link expires after 14 days and every view is logged. Each profile opened counts as an introduction.
+
+## Vetting and fairness
+
+**21. Why a live defense?**
+It is the only human interview and where proxies are caught. A senior engineer has the candidate explain and change their own trial work on camera, and the face is matched against the ID photo.
+
+**22. What if the interviewer suspects a proxy?**
+A second interviewer reviews the recording within 3 working days, and both must agree before a Fail for integrity.
+
+**23. How do you prevent bias?**
+Institution, gender, age, religion, caste, origin and photo are never used to score or rank. College names are hidden from interviewers. A monthly fairness report shows pass rates by region and institution group, and Admin is alerted if a group is more than 20% below the overall rate.
+
+**24. How do you know the scoring works?**
+The first 100 trials are hand-graded, the AI grader goes live at a Cohen's kappa of at least 0.6, and every quarter trial scores are compared with the day 30, 60 and 90 client ratings.
+
+**25. What about candidates with a disability?**
+A text-based interview is available on request for a speech or hearing impairment, and extended time and text chat support for the live defense is decision D9.
+
+## Ops
+
+**26. Does Ops schedule defenses by hand?**
+No. Scheduling is fully automatic, based on live interviewer availability. The manual steps in the MMP are client business verification, Job Profile approval, the final pick of 3, guarantee claims and interviewer payment. See [The Ops console](/docs/knowledge-base/14-the-ops-console).
+
+**27. Can Ops change a score or an amount?**
+Only through an override with a written reason that records who and when. Fee amounts are calculated by the product and nobody can type an amount.
+
+**28. How are interviewers paid?**
+Manually, from a monthly export of the completed-defense log. The product calculates no pay.
+
+## Technical
+
+**29. What is the architecture?**
+A modular monolith (one NestJS API with a module per domain) plus separate Python AI services, background workers and a gateway for the work trial, in one pnpm and Turborepo repository. See [Platform architecture, conceptually](/docs/knowledge-base/18-platform-architecture-conceptual) and [System architecture](/docs/architecture/system-architecture).
+
+**30. Where is it hosted?**
+AWS Mumbai (ap-south-1), managed with Terraform, with separate dev and prod environments.
+
+**31. What happens when a provider is down?**
+The affected step pauses safely, the user is told and Ops is alerted. Nothing is silently skipped, and candidates get extra time equal to the outage.
+
+**32. Why does every amount come from code?**
+So no fee, GST, credit or refund can be mistyped. Amounts are integer paise and basis points, calculated by one shared money calculator.
+
+**33. Where do I find a requirement or an event?**
+See [Appendix A: requirement map](/docs/knowledge-base/22-appendix-a-requirement-map) and [Appendix B: analytics events](/docs/knowledge-base/23-appendix-b-analytics-events). For unfamiliar words see the [Glossary](/docs/knowledge-base/21-glossary).

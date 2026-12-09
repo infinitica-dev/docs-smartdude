@@ -1,244 +1,199 @@
 ---
-title: "Knowledge Base Governance & PR Workflow"
-description: "Centralized documentation ownership, Team Lead contribution areas, PR review workflow, and version release management."
+title: "Knowledge Base Governance and PR Workflow"
+description: "How the SmartDude knowledge base stays the single source of truth: ownership, pull request workflow, review SLAs, authoring standards and version releases."
 ---
 
 <RoleBadge roles={["mgmt", "sde", "ai", "qa"]} />
 
-# Knowledge Base Governance & Contribution Framework
+# Knowledge base governance
 
-The **HelloSmart.ai Centralized Product Knowledge Base** (`docs-hellosmart`) is the authoritative **Single Source of Truth (SSOT)** for product requirements, system architecture, database schemas, API contracts, deployment infrastructure, and release history.
+This documentation site is the **Single Source of Truth (SSOT)** for SmartDude: the product requirements (PRD), the architecture, the database and API notes, security, operations and the release history. If the code and this site disagree, one of them is wrong, and the change that caused the gap must fix it.
 
-Documentation is a **shared, collaborative engineering responsibility across all Team Leads**, rather than an isolated task. Every architectural evolution, schema migration, or new service feature in the monorepo must be accompanied by corresponding documentation updates in this repository.
+Documentation is a shared engineering duty. A change to the contracts, the database schema, an API module, an adapter or an infrastructure component is not finished until the matching page here is updated.
 
----
+## 1. Single source of truth rules
 
-## 1. Governance & Ownership Matrix
+| Rule | Meaning |
+|---|---|
+| One home per fact | A fact lives on exactly one page. Other pages link to it instead of copying it. |
+| PRD is the product truth | Requirements, acceptance criteria (AC-x.y), thresholds, windows and fee rules come from the PRD (Dec 7, 2026). |
+| Architecture v1.0 is the engineering truth | Components, modules, packages, principles P1-P10 and state machines follow ARCHITECTURE.md v1.0. |
+| No invented facts | If something is not in the PRD or the architecture, write "Not specified in the PRD" or label it "proposed, to be confirmed". |
+| Architecture changes go through an ADR | ARCHITECTURE.md is frozen at v1.0. See [Changing the architecture](/docs/architecture/changing-the-architecture). |
+| Contracts first | Docs for an API or event change follow the Zod contract change in `packages/contracts` (principle P9). |
 
-To ensure documentation remains accurate, comprehensive, and synchronized with actual production code, documentation ownership is distributed across Team Leads by technical domain, with primary coordination and release authority held by **Tino**.
+## 2. Ownership matrix
+
+Ownership below maps people to SmartDude components. Entries marked "proposed, to be confirmed" are not yet agreed and should be settled by the Primary KB Owner.
 
 ```mermaid
 flowchart TD
-    subgraph Leads["Core Team Leads & QA Team"]
-        Tino["Tino<br/><b>Primary KB Owner, System Architect & QA Automation Lead</b><br/>Platform, Infrastructure, QA Architecture, Contracts, Releases"]
-        Vishal["Vishal V<br/><b>Lead Backend & Product Engineering</b><br/>Core API, Database, Tenancy, Billing, Portals"]
-        Prithivi["Prithivi<br/><b>AI Systems & Proxy Lead</b><br/>AI Proxy, Evaluator Pipeline, Keys"]
-        Allen["Joshua Allen<br/><b>Product Management & Delivery</b><br/>Sprint Timelines, Commercials, Vendor Management"]
-        QA["Thiganth & Raja<br/><b>QA Team</b><br/>DAT/QAT Test Execution, Regression, SOP Verification"]
-        Exora["Exora Team (5 Engineers)<br/><b>External Engineering Partner</b><br/>Product, AI, QA, DevOps Deliverables"]
+    subgraph People["Contributors"]
+        Tino["Tino<br/>Primary KB Owner, System Architect,<br/>Platform and QA Automation Lead"]
+        Vishal["Vishal V<br/>Lead Backend and Product Engineering"]
+        Prithivi["Prithivi<br/>AI Systems lead"]
+        Josh["Joshua Allen<br/>Product Management and Delivery"]
+        QA["Thiganth and Raja<br/>QA Team under Tino"]
     end
 
-    subgraph Repo["Centralized Knowledge Base (docs-hellosmart)"]
-        Gov["Architecture & System Specs"]
-        Schema["Database & API Contracts"]
-        Ops["Operations, SOPs & Release History"]
-        Infra["Cloud Infrastructure & DevOps"]
-    end
+    Gate{"PR review by Tino<br/>plus domain owner"}
 
-    Vishal -- "PR: Core Backend & DB" --> PRReview{"Tino PR Review & Sync Check"}
-    Prithivi -- "PR: AI Proxy & Evaluators" --> PRReview
-    QA -- "PR: QA Protocols & Matrices" --> PRReview
-    Exora -- "PR: External Deliverables" --> PRReview
-    Allen -- "Delivery & Release Updates" --> PRReview
-    Tino -- "Platform Specs & Governance" --> PRReview
+    Vishal -- "PR: api, db, billing, matching" --> Gate
+    Prithivi -- "PR: ai, voice, gateway" --> Gate
+    QA -- "PR: test protocols and matrices" --> Gate
+    Josh -- "PR: PRD sync, delivery plan" --> Gate
+    Tino -- "PR: contracts, infra, ADRs, governance" --> Gate
 
-    PRReview -- "Approve & Merge" --> Repo
-    Repo -- "Official Versioned Release" --> Pub["Published KB (v0.4.0)"]
+    Gate -- "Squash and merge" --> Main["main branch"]
+    Main -- "Tagged release" --> Pub["Published knowledge base"]
 ```
 
-### Domain Ownership Roster
+### Domain ownership roster
 
-| Member | Primary Engineering Role | KB Domain Ownership | Monorepo Codebase Paths | KB Documentation Paths |
-|---|---|---|---|---|
-| **Tino** | **System Architect, Platform Lead & QA Automation Lead** *(KB Primary Owner)* | • Repository health, structure, and standards<br/>• Overall PR review and merge authority<br/>• QA automation architecture, SOPs & test matrices<br/>• Versioning and official KB releases<br/>• System architecture & ADRs<br/>• AWS Staging & Prod infrastructure<br/>• Shared contracts & cross-cutting schemas | `packages/contracts`<br/>`infra/terraform/*`<br/>`tests/*`<br/>`.github/*` | `/docs/architecture/*`<br/>`/docs/adr/*`<br/>`/docs/operations/knowledge-base-governance`<br/>`/docs/operations/release-history`<br/>`/docs/operations/qa-sop` |
-| **Vishal V** | **Lead Backend & Product Engineering** | • Core Fastify REST API (`apps/api`)<br/>• PostgreSQL 16 schema & Kysely queries<br/>• Multi-tenancy (BR-01) & RLS policies<br/>• Industry/Sector Task Template blueprints<br/>• Candidate onboarding & timing engine<br/>• Razorpay billing, quotes & invoices | `apps/api/*`<br/>`packages/database/*` | `/docs/database/*`<br/>`/docs/api/*`<br/>`/docs/architecture/template-taxonomy`<br/>`/docs/knowledge-base/13-quotes-payments-and-billing` |
-| **Prithivi** | **AI Systems & Proxy Lead** | • Standalone AI Proxy Gateway (:4000)<br/>• Sliding-window rate limits & token caps (BR-15)<br/>• Model allowlists & AI OFF egress rules (BR-14)<br/>• Multi-Agent Reviewer pipeline (`services/reviewer`)<br/>• Evaluator personas (Archie, Logic, Synergy, Shield, Omni)<br/>• Mandatory evidence citation protocols (BR-19) | `services/ai-proxy/*`<br/>`services/reviewer/*` | `/docs/architecture/ai-proxy-gateway`<br/>`/docs/architecture/reviewer-pipeline`<br/>`/docs/roles/ai`<br/>`/docs/knowledge-base/08-ai-controls`<br/>`/docs/knowledge-base/09-reviewer-agents-and-scoring` |
-| **Joshua Allen** | **Product Management & Delivery Lead** | • Sprint planning, roadmaps & deliverables<br/>• Commercials, quotes, payment terms & invoices<br/>• Vendor management (Meyi Cloud, Exora)<br/>• Working hours & client milestone tracking | `zoho/*`<br/>`tasks/*` | `/docs/planning/*`<br/>`/docs/operations/release-history` |
-| **Thiganth & Raja** | **QA Team** *(Under Tino's QA Leadership)* | • Autonomous Testing Protocols (DAT & QAT) execution<br/>• Zero-wait Prism mock test harnesses<br/>• Multi-tenant RLS isolation test suites<br/>• End-to-end regression execution | `tests/*`<br/>`apps/api/test/*` | `/docs/operations/qa-sop`<br/>`/docs/roles/qa` |
-| **Exora Team** | **External Engineering Partner** *(5 Engineers)* | • Product Engineering (Dashboards, Billing, UI/UX)<br/>• AI pipeline integration<br/>• E2E QA automation & load testing<br/>• CI/CD and DevOps pipelines | Monorepo feature branches | `/docs/operations/knowledge-base-governance#external-partner-scope` |
+| Member | Role | Code areas | Documentation areas |
+|---|---|---|---|
+| Tino | Primary KB Owner, System Architect, Platform and QA Automation Lead | `packages/contracts`, `infra/` (Terraform), `tests/`, CI/CD (`.github/`), ADRs | `/docs/architecture/*` (shared), `/docs/adr/*`, `/docs/production/*`, `/docs/operations/knowledge-base-governance`, `/docs/operations/release-history`, `/docs/operations/qa-sop` |
+| Vishal V | Lead Backend and Product Engineering | `apps/api`, `packages/db`, billing and matching modules | `/docs/database/*`, `/docs/api/*`, `/docs/architecture/api-domain-modules`, `/docs/architecture/money-and-billing-engine` (proposed, to be confirmed) |
+| Prithivi | AI Systems lead | `services/ai`, `services/voice`, `apps/gateway` | `/docs/architecture/ai-architecture`, `/docs/architecture/voice-interviewers`, `/docs/architecture/work-trial-and-gateway`, `/docs/architecture/scoring-and-evals` (proposed, to be confirmed) |
+| Joshua Allen | Product Management and Delivery (PRD author, "Josh") | PRD, decisions D1-D11 | `/docs/prd/*`, `/docs/planning/*` (proposed, to be confirmed) |
+| Thiganth and Raja | QA Team under Tino's QA leadership | `tests/` execution, regression, SOP verification | `/docs/operations/qa-sop`, `/docs/roles/qa` (proposed, to be confirmed) |
 
----
+## 3. Responsibilities
 
-## 2. Responsibilities of the Primary Owner (Tino)
+### Primary KB Owner (Tino)
 
-As the primary repository owner, **Tino** is responsible for:
+1. Repository health: Fumadocs and Next.js configuration, folder layout, `meta.json` navigation, MDX component standards.
+2. Mandatory reviewer of documentation PRs, checking that pages match what is actually in the code (no drift).
+3. Coordinating gaps: asking the right owner for a page when a feature lands.
+4. Publishing versioned releases: updating `CHANGELOG.md` and the [release history](/docs/operations/release-history), and tagging commits.
 
-1. **Repository Health & Governance**:
-   - Maintaining the Next.js and Fumadocs framework configuration.
-   - Establishing consistent folder layouts, navigation trees (`meta.json`), and MDX component standards.
-   - Ensuring zero broken links, valid frontmatter, and correct Mermaid diagram syntax.
-2. **Reviewing Incoming Pull Requests**:
-   - Serving as the mandatory reviewer for all documentation PRs submitted by Team Leads.
-   - Validating that proposed documentation matches actual codebase implementation (preventing documentation drift).
-   - Enforcing clear explanations, exact code references, and proper role tagging (`<RoleBadge />`).
-3. **Coordinating Cross-Lead Documentation**:
-   - Identifying documentation gaps resulting from new features or sprint epics.
-   - Requesting timely documentation contributions from Vishal V, Prithivi, and the QA team.
-4. **Publishing Versioned Releases**:
-   - Tracking implementation milestones and publishing official versioned releases (e.g., `v0.1.0`, `v0.2.0`, `v0.3.0`).
-   - Updating `CHANGELOG.md` and `/docs/operations/release-history` with every release.
-   - Tagging release commits in Git (`git tag vX.Y.Z`).
+### Domain owners and the QA team
 
----
+1. Document the decision and the why, not only the what.
+2. Keep contracts, database and API pages in step with code (see section 6).
+3. Never commit directly to `main`. Use a branch and a pull request.
+4. Address review comments within the review SLA.
 
-## 3. Responsibilities of Team Leads & QA Team (Vishal V, Prithivi, QA Team)
-
-Every Team Lead and QA Team member is an active contributor to the Knowledge Base with the following responsibilities:
-
-1. **Document Implementation Decisions**:
-   - Author architectural explanations, schema changes, and service workflows whenever new code is merged.
-   - Explain the "why" behind technical trade-offs (e.g., why OpenRouter was selected, why Kysely was chosen over Prisma, why sysbox containers were adopted).
-2. **Synchronize Code & Contracts**:
-   - When modifying database tables or migrations in `packages/database`, update `/docs/database/db-visualization`.
-   - When modifying OpenAPI specs in `packages/contracts`, update `/docs/api/overview`.
-   - When introducing new environment variables or service configurations, update relevant setup guides.
-3. **Submit via Standard PR Workflow**:
-   - Never commit directly to `main`.
-   - Create a dedicated branch following the naming convention: `docs/<lead-name>-<feature-topic>`.
-   - Submit a Pull Request using the repository's PR template and request review from Tino.
-4. **Resolve Review Feedback**:
-   - Address any clarity, formatting, or consistency comments raised during review within the 4-hour review SLA.
-
----
-
-## 4. Collaborative PR & Review Workflow
+## 4. Pull request workflow
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant Lead as Team Lead (Vishal / Prithivi / QA)
-    participant Branch as Git Feature Branch (docs/...)
-    participant PR as GitHub Pull Request
-    participant Tino as Tino (Primary Owner)
-    participant Main as Main Branch (Published KB)
+    participant Author as Contributor
+    participant Branch as Branch docs/name-topic
+    participant PR as GitHub pull request
+    participant Owner as Domain owner
+    participant Tino as Tino (Primary KB Owner)
+    participant Main as main
 
-    Lead->>Branch: Author/update MDX specs & diagrams
-    Lead->>Branch: Run local preview (pnpm dev) & build (pnpm build)
-    Lead->>PR: Open PR with PR Template checklist
-    PR->>Tino: Request review notification
-    Tino->>PR: Review against actual codebase implementation
-    alt Changes Requested
-        Tino-->>Lead: Add review comments (clarity, missing schema, drift)
-        Lead->>Branch: Address comments & push updates
+    Author->>Branch: Write or update MDX and diagrams
+    Author->>Branch: Run pnpm dev and pnpm build locally
+    Author->>PR: Open PR with the template checklist
+    PR->>Owner: Domain review
+    PR->>Tino: Governance review
+    alt Changes requested
+        Tino-->>Author: Comments (clarity, drift, missing numbers)
+        Author->>Branch: Push fixes
     else Approved
-        Tino->>Main: Squash and merge PR
-        Tino->>Main: Increment version & publish release notes
+        Tino->>Main: Squash and merge
     end
 ```
 
-### Step-by-Step Procedure
+Steps:
 
-#### Step 1: Branch Creation
-Create a branch from `main`:
-```bash
-git checkout main
-git pull origin main
-git checkout -b docs/<your-name>-<topic>
+1. Branch from `main`: `docs/<name>-<topic>`, for example `docs/vishal-billing-engine-sync`.
+2. Author or update `.mdx` files under `content/docs/`. Register a new page in its folder's `meta.json`.
+3. Verify locally with `pnpm dev` and `pnpm build`.
+4. Open a PR titled `docs(<scope>): <short description>` and link the code PR it documents.
+5. Review: accuracy against code, requirement IDs preserved, valid Mermaid, valid MDX.
+6. Squash and merge by the Primary KB Owner.
 
-# Examples:
-# git checkout -b docs/vishal-database-kysely-sync
-# git checkout -b docs/prithivi-ai-proxy-spend-caps
-# git checkout -b docs/qa-dat-qat-protocols
-```
+## 5. Review SLAs
 
-#### Step 2: Authoring & Verification
-1. Author or update the target `.mdx` files in `content/docs/`.
-2. Ensure every new page has valid YAML frontmatter:
-   ```yaml
-   ---
-   title: "Feature or System Name"
-   description: "One-sentence executive summary of the document."
-   ---
-   ```
-3. Include the appropriate role badge right below the frontmatter:
-   ```tsx
-   <RoleBadge roles={["sde", "ai"]} />
-   ```
-4. If adding a new page, register its slug in the corresponding directory's `meta.json`.
-5. Verify locally:
-   ```bash
-   pnpm dev     # Preview on http://localhost:3002
-   pnpm build   # Verify clean Next.js static generation
-   ```
+| Item | Target |
+|---|---|
+| First review of a documentation PR | 4 working hours (carried over from the existing documentation process) |
+| Author response to review comments | 4 working hours |
+| Documentation for a merged code change | Same PR, or a follow-up PR within the same working day |
+| Contract change request answered by the contracts owner | 4 working hours (proposed, to be confirmed) |
 
-#### Step 3: Raising the Pull Request
-Submit the PR targeting `main` with the title formatted as:
-```
-docs(<scope>): <short description of update>
+## 6. Keep docs in step with code
 
-# Examples:
-# docs(ai-proxy): document sliding-window token caps and BYOK KMS flow
-# docs(database): sync Sprint 2 candidate autosave tables
-```
-Fill out the standard PR template, linking the relevant monorepo PRs or Zoho sprint tickets.
+| When you change | Update |
+|---|---|
+| A Zod schema, DTO, event or state machine in `packages/contracts` | `/docs/api/overview`, `/docs/architecture/state-machines`, `/docs/prd/metrics-and-events` if events change |
+| Drizzle schema, migrations or RLS in `packages/db` | `/docs/database/data-model`, `/docs/database/rls-and-access` |
+| A provider adapter in `packages/adapters` | `/docs/architecture/providers-and-adapters` |
+| Infrastructure in `infra/` | `/docs/architecture/infrastructure-aws`, `/docs/production/release-runbook` |
+| A threshold, fee or weight default | The relevant PRD page and decision D1-D11 if it changes |
 
-#### Step 4: Tino's Review Gate
-Tino verifies:
-- **Accuracy**: Does the document accurately reflect what was merged into the monorepo?
-- **Tenancy Compliance**: Are multi-tenancy invariants (BR-01, org-scoping) clearly documented?
-- **Formatting**: Are diagrams valid Mermaid? Are callouts, tabs, and tables formatted properly?
-- **Completeness**: Are environment variables, error codes, and edge cases clearly stated?
+## 7. Authoring standards
 
-Upon approval, Tino merges the PR into `main`.
+### Frontmatter
 
+Every page starts with:
+
+```yaml
 ---
+title: "Page title"
+description: "One-line summary"
+---
+```
 
-## 5. Versioning & Release Lifecycle
+### Role badge
 
-The Knowledge Base follows Semantic Versioning (`vMAJOR.MINOR.PATCH`):
+Directly under the frontmatter:
 
-| Release Tier | Frequency / Trigger | Examples | Publisher |
-|---|---|---|---|
-| **Major (`v1.0.0`)** | Platform milestones (e.g., MMP Launch, Phase 2) | Official MMP release with all 33 BR rules live | Tino |
-| **Minor (`v0.X.0`)** | Bi-weekly sprint milestones consolidating team features | `v0.1.0` (Sprint 0), `v0.2.0` (Sprint 1), `v0.3.0` (Sprint 2) | Tino |
-| **Patch (`v0.X.Y`)** | Urgent errata, typo corrections, minor schema tweaks | `v0.3.1` (fix port reference) | Tino |
+```tsx
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+```
 
-### Release Publication Checklist
+Valid role ids are `sde`, `ai`, `qa` and `mgmt`. Choose the roles that should read the page.
 
-Whenever a sprint milestone is reached or significant architectural changes are consolidated:
-1. Update `/docs/operations/release-history` with the new version, date, and change breakdown.
+### MDX rules
+
+The build compiles every page with MDX, so one stray character breaks the site.
+
+- Never write a raw less-than, greater-than, opening brace or closing brace in prose or table cells. Write "under 5 MB" or put the text inside backticks.
+- Escape a pipe in a table cell or rephrase.
+- No HTML comments. Use `->` rather than `=>` in prose.
+- Use standard ASCII hyphens and plain quotes in frontmatter.
+- Internal links are absolute: `/docs/<folder>/<slug>`.
+- Allowed components: `Cards`, `Card`, `Callout`, `Tabs`, `Tab`, `RoleBadge`.
+
+### Mermaid rules
+
+- Valid syntax only, and keep diagrams under about 25 nodes.
+- Quote labels that contain punctuation or parentheses: `A["Label (x)"]`.
+- No semicolons inside labels.
+- In `stateDiagram-v2` use plain ids.
+
+### Content standards
+
+- Preserve requirement IDs (FR-x.y, AC-x.y) and exact numbers and windows.
+- Label illustrative examples as "illustrative" and derived models as "logical model".
+- Show both PRD business names and engineering state ids where both exist.
+
+## 8. Version release process
+
+The knowledge base uses semantic versioning (`vMAJOR.MINOR.PATCH`).
+
+| Tier | Trigger | Example |
+|---|---|---|
+| Major | Platform milestone or a rebase of the whole knowledge base | `v1.0.0` (SmartDude rebase) |
+| Minor | A consolidated set of new or rewritten sections, for example after a sprint | `v1.1.0` |
+| Patch | Errata, typos, small corrections | `v1.0.1` |
+
+Release checklist, run by the Primary KB Owner:
+
+1. Add the new version, date and change list to [release history](/docs/operations/release-history).
 2. Update the root `CHANGELOG.md`.
-3. Update `package.json` version string.
-4. Tag the commit:
-   ```bash
-   git tag -a v0.4.0 -m "Release v0.4.0: Cloud Infrastructure Simplification & External Partner Integration"
-   git push origin v0.4.0
-   ```
-5. Notify the engineering team in the communication channel with the release changelog summary.
+3. Update the `package.json` version string.
+4. Tag the release commit and push the tag:
 
----
+```bash
+git tag -a v1.0.0 -m "Release v1.0.0: SmartDude knowledge base rebase"
+git push origin v1.0.0
+```
 
-## 6. External Engineering Partner (Exora) Deliverables
-
-HelloSmart engages an external engineering partner (**Exora**, 5 engineers) across Product Engineering, AI Engineering, QA Automation, and DevOps. All technical deliverables produced by Exora are submitted via Pull Request and reviewed under Tino and the domain leads:
-
-### Product & AI Deliverables (Reviewed by Vishal & Prithivi)
-1. **Complete Hiring Flow & UI/UX**: Candidate assessment journey, company dashboard polish, and design system integration.
-2. **Sales & Super Admin Analytics**: KPI dashboards tracking platform utilization, active machine count, concurrent assessments, candidate demographics, and hiring trends.
-3. **Billing & Subscriptions**: Plan management, payment links, Razorpay integration, automated invoice generation, and subscription lifecycles.
-4. **Feature Flags**: Third-party feature flag SDK integration for tenant-level entitlement gating.
-5. **AI Pipeline Integration**: Connecting frontend and candidate sessions to the standalone AI Proxy gateway.
-
-### QA & DevOps Deliverables (Reviewed by Tino)
-1. **E2E Automation Suite**: Playwright regression suite covering the complete candidate assessment journey in headless CI.
-2. **Concurrency & Load Testing**: k6/Artillery load testing scripts benchmarking 25-50 simultaneous candidate workspace launches.
-3. **Workspace Pre-Baked AMI Pipeline**: Automated Packer image factory packaging OpenVSCode, Node.js, Python, and Docker CLI to ensure sub-45s boot times.
-4. **Orphan EC2 Watchdog**: EventBridge and Lambda watchdogs terminating idle or abandoned candidate EC2 instances after 15 minutes of inactivity.
-5. **Observability & Cost Budgeting**: Centralized CloudWatch dashboards, error tracing, and automated AWS billing spike alerts.
-
----
-
-## 7. Cloud Infrastructure & Cost Optimization Strategy
-
-To ensure high reliability during candidate testing while preventing idle AWS infrastructure costs, HelloSmart adopts a lean 2-environment topology managed via Infrastructure as Code (Terraform):
-
-1. **Simplified Environments**:
-   - **No 24/7 Dev Environment**: Developers run and test services locally using Docker Compose and Prism mocks.
-   - **Two Active AWS Environments**: Dedicated **QA (Staging)** and **Production** environments.
-   - **On-Demand Dev EC2**: A single persistent, start/stop EC2 instance available for cloud-specific developer integration testing, stopped outside active testing hours.
-2. **Lean Networking**:
-   - Consolidated from 3 multi-AZ NAT Gateways ($162/mo) down to **1 single NAT Gateway** (or lightweight `fck-nat` instance) for non-production traffic.
-3. **Candidate Workspace Strategy**:
-   - **Option 2 (On-Demand EC2) with Fast-Boot AMI**: Spins up on candidate test launch and terminates upon submission. Boot latency is mitigated via pre-baked AMIs (< 45s launch).
-   - **Option C (Sysbox Container ASG)**: Scale-to-zero container pool reserved as high-density scaling path as assessment volume grows.
-   - **Inactivity Watchdog**: Auto-snapshots candidate workspace to S3 and terminates compute if disconnected or idle for > 15 minutes.
+5. Announce the release with a short changelog summary to the team.

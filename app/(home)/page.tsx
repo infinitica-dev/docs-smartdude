@@ -27,7 +27,7 @@ export default function HomePage() {
             className="text-3xl tracking-tight text-white inline-flex items-baseline"
             style={{ fontFamily: "'Instrument Serif', serif" }}
           >
-            <span>HelloSmart</span>
+            <span>SmartDude</span>
             <sup className="text-xs ml-0.5 font-sans">®</sup>
           </Link>
 
@@ -87,14 +87,14 @@ export default function HomePage() {
           className="text-5xl sm:text-7xl md:text-8xl leading-[0.95] tracking-[-2.46px] max-w-7xl font-normal text-white animate-fade-rise"
           style={{ fontFamily: "'Instrument Serif', serif" }}
         >
-          Where <em className="not-italic text-[#9ca3af]">real craft</em> rises{' '}
-          <em className="not-italic text-[#9ca3af]">through the noise.</em>
+          Vetted once. <em className="not-italic text-[#9ca3af]">Hired</em>{' '}
+          <em className="not-italic text-[#9ca3af]">everywhere.</em>
         </h1>
 
         <p className="text-[#9ca3af] text-base sm:text-lg max-w-2xl mt-8 leading-relaxed animate-fade-rise-delay">
-          We&apos;re designing tools for deep thinkers, bold creators, and quiet rebels.
-          Beyond artificial puzzles, we build controlled digital spaces for sharp focus
-          and inspired work.
+          SmartDude is Talent-as-a-Service for AI-native engineering teams. Every engineer
+          is vetted on real work with AI tools and a live human defense, and companies
+          receive three vetted candidates within 72 hours.
         </p>
 
         <Link
@@ -107,7 +107,7 @@ export default function HomePage() {
 
       {/* Footer subtle brandmark */}
       <footer className="relative z-10 w-full py-6 text-center text-xs text-[#9ca3af]/60 font-mono tracking-wider">
-        HelloSmart.ai • An AI-native hiring platform which runs end-to-end hiring operations, starting from assessing with real work with AI.
+        SmartDude • Talent-as-a-Service for AI-native engineering teams. Documentation v1.0.0
       </footer>
     </div>
   );

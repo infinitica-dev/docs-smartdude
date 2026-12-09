@@ -1,37 +1,105 @@
 ---
-title: "Observability kit"
-description: "Health checks, uptime probes, Grafana, Loki, Tempo, and Dozzle log tail."
+title: "Observability"
+description: "OpenTelemetry, Sentry, dashboards and alarms for SmartDude, with service level indicators drawn from the PRD non-functional requirements and metrics."
 ---
 
-<RoleBadge roles={["sde", "qa"]} />
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
 
-# Observability kit
+# Observability
 
-Portable Compose stack. It does not call a cloud logging API.
+The architecture sets observability through **OpenTelemetry and Sentry, with dashboards and alarms**, on AWS ap-south-1 (ECS Fargate services for web, api, workers, gateway and ai). This page lists what to measure and alert on. Specific dashboard names, alarm thresholds beyond the PRD numbers, and paging tools are not specified in the PRD or architecture and are marked proposed.
 
-## Start
+## 1. Signals
 
-```bash
-docker compose -f docker-compose.yml -f docker-compose.obs.yml up -d
-```
+| Signal | Tool | Notes |
+|---|---|---|
+| Traces and metrics | OpenTelemetry | Instrument `apps/api`, `apps/workers`, `apps/gateway`, `services/ai`, `services/voice` |
+| Errors | Sentry | Web portals and every service. Never send ID images, recordings, CV text or payment data in events. |
+| Logs | Service logs per ECS service | Redact personal data. Correlate with trace ids. |
+| Audit and events | `audit_log` and the events table (`track()`) | Product facts, not operational telemetry. See [Audit and events](/docs/database/audit-and-events). |
 
-| UI | Bind |
+## 2. Service level indicators from the PRD
+
+| SLI | Target | Source |
+|---|---|---|
+| Availability of candidate, client and interviewer flows | 99.5% monthly, measured 8 am to 11 pm IST | PRD section 14 |
+| AI reply latency | Within 2 seconds of the candidate finishing a sentence, 95% of the time (p95) | PRD section 14 |
+| CV read time | Results within 15 seconds for 95% of CVs (p95) | FR-1, PRD section 14 |
+| Page content | Within 2 seconds on a typical Indian 4G connection | PRD section 14 |
+| Payment status | Shown within 15 minutes of payment | PRD section 14, AC-7.2 |
+| Job to shortlist | 3 candidates within 72 hours of approval, at least 80% of jobs | PRD 1.4 |
+| Recovery after an outage | Within 4 hours | PRD section 14 |
+| Capacity | 5,000 sign-ups, 1,500 AI interviews, 600 trials, 100 defenses per month, 50 concurrent AI interviews | PRD section 14 |
+
+## 3. Dashboards (proposed layout)
+
+| Dashboard | Panels |
 |---|---|
-| Grafana | http://127.0.0.1:3001 |
-| Dozzle (live tail only) | http://127.0.0.1:8888 |
-| Prometheus | http://127.0.0.1:9090 |
+| Platform health | Availability in the 8 am to 11 pm IST window, error rate, latency by service, Fargate task health |
+| Voice interviews | Concurrent interviews against 50, turn latency p95 against 2 seconds, dropped connections, rejoin success |
+| CV reader | Read time p95 against 15 seconds, low-confidence field rate, failures by file type |
+| Trials and gateway | Active trials, token spend against budget (warning at 80%), gateway errors, egress blocks |
+| Workers | Queue depth and age, clock jobs (72-hour approval, 7-day invite windows), quiet hours holds, webhook failures, retention runs |
+| Money | Invoice generation time (within 1 hour of joining confirmation), payment status delay, failed refunds |
+| Providers | Per-adapter success rate and latency for Anthropic, LiveKit, Persona, Rekognition, GitHub, Razorpay, SES, WhatsApp BSP, calendar |
+| Ops queues | Items per queue, time to due, overdue items (see section 4) |
 
-On QA, SSH-tunnel `3001` and `8888`. Caddy does not publish them.
+## 4. Ops queue and clock alerts
 
-## Health
+These come from the PRD and need to be visible to Ops, not only to engineers.
 
-- Liveness: `GET /api/v1/health` — process up.
-- Readiness: `GET /api/v1/health/ready` — **503** if Postgres or Redis fails. Caddy and Blackbox use this URL.
+| Condition | Required behavior |
+|---|---|
+| A queue item passes its due time | It turns red on the board and Ops receives an email alert (AC-9.1) |
+| A job has fewer than 3 candidates ready at 48 hours of its 72-hour clock | Ops is alerted (FR-9.3) |
+| Interviewer has not submitted the rubric after 24 hours | Reminder, and after 48 hours Ops is alerted (AC-4.12) |
+| No interviewer slots in the next 14 days | Ops is alerted (AC-4.7) |
+| A payment arrives with the wrong amount | Ops is alerted (AC-7.4) |
+| Refund fails twice | Ops is alerted (AC-7.15) |
+| Client GST number invalid | Invoice held and Ops alerted (AC-7.14) |
+| Neither side confirms joining within 3 days of the date | Reminders to both, Ops alerted at 7 days (AC-7.7) |
+| Fairness report shows a stage pass rate for one group more than 20% below the overall rate | Admin is alerted (AC-11.4) |
 
-## Database and HTTP scale
+Timed queues in the PRD: identity reviews, Human review interviews and session Q&As, integrity and consistency flags, Job Profile approvals, shortlist picks, appeals and disputes, unpaid or short-paid invoices, refunds, joining confirmations.
 
-- App and worker `DATABASE_URL` go to **PgBouncer :6432** (`pool_mode = transaction`).
-- `DATABASE_MIGRATOR_URL` goes to **Postgres :5432**.
-- Caddy load-balances API replicas with `least_conn` and drops a replica that is not ready.
+## 5. Alarms (proposed)
 
-`set_config('app.org_id', $1, true)` is transaction-local, so a pooled server connection cannot leak tenant context after `COMMIT`.
+| Alarm | Trigger idea |
+|---|---|
+| Availability burn | Error budget burn during 8 am to 11 pm IST |
+| AI latency | p95 turn latency above 2 seconds for a sustained window |
+| CV read | p95 above 15 seconds |
+| Provider failure | Adapter error rate or circuit open on any provider, which also surfaces an outage banner to Ops (P5) |
+| Queue age | Oldest job in any BullMQ queue beyond its expected delay, especially clock and notification queues |
+| Webhooks | Razorpay or Persona webhook failures or backlog |
+| Spend | Anthropic token spend or gateway budgets abnormal |
+| Security | Denied access to ID images or recordings (AC-11.3), spikes in failed one-time codes |
+| Data | RDS storage, backups, S3 errors |
+
+Page on Sev 1 and Sev 2 conditions from the [incident response](/docs/operations/incident-response) levels. Route lower severity to a team channel.
+
+## 6. Product metrics (PRD section 15)
+
+Recorded through the single `track()` call into the events table from launch.
+
+| Metric | Definition |
+|---|---|
+| Stage conversion | Share moving between sign-up, light ID, AI interview, ID check, trial submitted, session Q&A, defense invited, vetted. Vetted divided by sign-ups is the overall acceptance rate |
+| Time in stage | Median and 90th percentile hours per stage |
+| Supply by skill and role | Vetted candidates per skill, role and level |
+| Shortlist speed | Hours from job approval to shortlist sent, by hire type |
+| Shortlist acceptance | Shortlisted profiles booked for interview divided by profiles sent |
+| Hire rate | Accepted offers divided by shortlists sent |
+| Guarantee outcome | Hires still employed at 30, 60 and 90 days, replacements and refunds |
+| Integrity | Flags raised and confirmed per stage, proxies found after hire |
+| Score validity | Correlation between trial and defense scores and later client ratings |
+| Candidate experience | Feedback report usefulness rating, drop-off per stage |
+| Revenue | Placement fees invoiced, collected, refunded, days to collect |
+
+Success targets for the first 6 months are in the [PRD overview](/docs/prd/overview): shortlist within 72 hours for 80% of jobs, at least 2 of 3 shortlisted candidates interviewed on average, at least 40% of shortlists leading to a hire, at least 90% of hires still employed at guarantee end, 0 confirmed proxy cases after placement, at least 90% of fees collected within 15 days, at least 15 paying clients.
+
+Event list: see [Metrics and events](/docs/prd/metrics-and-events) and [Appendix B](/docs/knowledge-base/23-appendix-b-analytics-events).
+
+## 7. Privacy in telemetry
+
+Telemetry must follow the same rules as the product: no institution name, gender, age, religion, caste, origin or photo in metrics used for scoring or ranking, and no raw ID, recording or payment data in logs or Sentry. See [Data classification](/docs/security/data-classification).

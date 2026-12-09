@@ -1,0 +1,113 @@
+---
+title: "Voice interviewers"
+description: "services/voice on LiveKit Agents: the three AI interviewers, the speech loop, face match, recording, reconnection and capacity."
+---
+
+<RoleBadge roles={["ai", "sde", "qa"]} />
+
+# Voice interviewers
+
+`services/voice` is a Python service built on **LiveKit Agents**. Each interview runs in a LiveKit room with an agent that follows the loop speech-to-text, then Claude, then text-to-speech. Requirements come from FR-2 (PRD section 6), FR-3A (section 7A), FR-6 (job-fit) and the non-functional table.
+
+> [!NOTE]
+> Sketches on this page are **illustrative**.
+
+## The three interviewers
+
+| Interviewer | Length | Purpose | Requirements |
+|---|---|---|---|
+| Entry interview | 20-30 minutes | Confirms track, level and claimed skills; scores six communication dimensions; checks resume claims | FR-2 |
+| Session Q&A | 10 minutes | 3 questions about specific moments in the candidate's trial session, 1 about a seeded trap, 1 about what they would change next | FR-3A.1 to FR-3A.5 |
+| Job-fit interview | 10-15 minutes | Interest in the domain, motivation, notice period, expected CTC; identity checked by face match | FR-6 |
+
+### Entry interview structure
+
+| Part | Minutes | Purpose |
+|---|---|---|
+| Welcome and consent reminder | 1 | Confirms recording and AI evaluation |
+| Background | 4 | Education, projects, what they want next |
+| Resume claims | 8 | Probes 3 specific claims from the CV in depth, including at least one claimed skill outside the track |
+| Concept explanations | 8 | 2 concepts from the candidate's track explained in simple terms |
+| Problem discussion | 6 | Talks through how they would approach one small problem |
+| Candidate questions | 3 | Answers questions about the process |
+
+### Session Q&A
+
+Questions are generated per candidate by `services/ai` from the trial session timeline, so answers cannot be shared. Answers are scored for accuracy against the session record, depth of reasoning and clarity, each 1-5 with quotes. The invite goes out automatically when the trial meets its threshold; the candidate has 72 hours. See [Scoring and evals](/docs/architecture/scoring-and-evals).
+
+## Turn loop
+
+```mermaid
+sequenceDiagram
+    participant C as Candidate browser
+    participant L as LiveKit room
+    participant V as services/voice agent
+    participant S as Speech-to-text
+    participant K as Claude
+    participant T as Text-to-speech
+    C->>L: Audio and video tracks
+    L->>V: Candidate audio
+    V->>S: Stream audio
+    S-->>V: Final transcript of the sentence
+    V->>K: Script position, CV context, transcript
+    K-->>V: Next utterance and structured notes
+    V->>T: Utterance
+    T-->>V: Audio
+    V->>L: Interviewer audio
+    L->>C: Interviewer audio
+```
+
+| Target | Value |
+|---|---|
+| Turn latency | The AI replies within 2 seconds of the candidate finishing a sentence, 95% of the time (non-functional requirement) |
+| Concurrency | 50 AI interviews at the same time; planned volume 1,500 AI interviews per month in the first 12 months |
+| Bandwidth | Works on a 1 Mbps connection; the product warns before starting if the connection is too weak |
+
+The speech-to-text and text-to-speech vendors are not fixed by the PRD ("engineering chooses the remaining providers"); they sit behind the adapter pattern, see [Providers and adapters](/docs/architecture/providers-and-adapters). To meet the 2-second target, design choices to keep in mind are streaming recognition, short Claude prompts that carry only the current script position and CV facts, and streaming synthesis.
+
+## Script, CV adaptation and instruction-change resistance
+
+- **Fixed script.** The structure above is the spine. The agent tracks a script position and part timers; Claude phrases the next question but code decides which part runs next.
+- **CV adaptation.** Questions adapt to the candidate's track, claimed skills and CV (FR-2.3). Three claims are probed; for each, the result is Consistent, Unclear or Inconsistent with quotes (FR-2.4).
+- **Stays on script (FR-2.10, AC-2.6).** The agent declines requests to change its instructions or reveal scoring, continues the script and records an integrity flag. It never reveals the rubric, thresholds or other candidates' information. See [AI architecture](/docs/architecture/ai-architecture#prompt-injection-and-instruction-change-resistance).
+
+## Face match and integrity
+
+| Check | When | On failure |
+|---|---|---|
+| Face match against the sign-up selfie | Entry interview: at the start and at 2 random points (FR-2.2) | Interview ends, integrity flag (AC-2.4: "we need to verify your identity", account to Ops review) |
+| Face match against the verified ID photo | Session Q&A: at the start and at 2 random points (FR-3A.2) | Low accuracy score, result to Human review, not auto-rejected (AC-3A.3) |
+| Face match | Job-fit interview | Identity checked by face match (FR-6) |
+
+Matching uses **AWS Rekognition** through its adapter. Random checkpoint times are chosen by the service for each interview. Signs of outside help (a second voice, the face leaving the frame, long silences followed by fluent recited answers, answers matching known generated text) are flagged with timestamps and go to Human review, never auto-rejected (FR-2.5, AC-2.5).
+
+## Recording
+
+Audio and video are recorded with the candidate's consent and stored in S3 with KMS encryption. Only Ops and Admin may open recordings, and every access is logged (P7). Retention follows the proposed defaults: 12 months after the decision, or the guarantee period plus 12 months if placed. The entry interview output is the recording, transcript, six scores with quotes, resume consistency results, flags, confirmed track and level, and a recommendation (FR-2.6).
+
+## Reconnection and interruptions
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| AC-2.2 | Connection drops mid-interview | Candidate can rejoin within 15 minutes and continue from the last completed part; after 15 minutes, one fresh restart is allowed |
+| AC-2.3 | Second restart is also interrupted by connection loss | Interview moves to Human review with the partial recording; Ops can grant another attempt |
+| AC-2.7 | Candidate is silent for 60 seconds | AI prompts once; after another 60 seconds it moves to the next question and notes it |
+| AC-2.8 | Candidate answers in a language other than English | AI asks once to continue in English; if they cannot, the interview ends politely and goes to Human review |
+| AC-2.9 | Heavy background noise makes answers unclear | AI asks to repeat once; if still unclear, it offers to pause and resume within 24 hours |
+| AC-3A.5 | Connection drops during the Q&A | Rejoin within 15 minutes to continue; otherwise one fresh restart with new questions |
+
+The service therefore persists the last completed part and the room state outside the process so a new agent can resume. Because only one device may be active, a live session also holds its device (see [Auth and sessions](/docs/architecture/auth-and-sessions)).
+
+## Text-based alternative
+
+On request, for candidates with a speech or hearing impairment, a text-based interview runs with the same rubric minus Intelligibility (FR-2.9). The same script and scoring path apply; only the transport changes.
+
+## Outputs and handoff
+
+After the interview ends, `services/voice` stores the recording and transcript and calls `services/ai` to score. If scoring is unavailable, recording and transcript are saved, scores are produced when the service returns, and the candidate is told results may take up to 48 hours (AC-2.13). The recommendation goes through the state engine; see [State machines](/docs/architecture/state-machines).
+
+## Related pages
+
+- [AI architecture](/docs/architecture/ai-architecture)
+- [FR-2 requirements](/docs/prd/fr2-ai-entry-interview)
+- [The AI entry interview (knowledge base)](/docs/knowledge-base/06-the-ai-entry-interview)

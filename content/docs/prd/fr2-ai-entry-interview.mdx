@@ -1,0 +1,92 @@
+---
+title: "FR-2 AI entry interview and communication scoring"
+description: "PRD section 6: the 20-30 minute AI voice interview, its structure, the six-dimension communication rubric, requirements FR-2.1 to FR-2.10 and acceptance criteria AC-2.1 to AC-2.15."
+---
+
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+
+Each candidate takes one 20-30 minute AI voice interview that confirms track, level and claimed skills, scores communication on six named dimensions, and checks resume claims. The AI never rejects a candidate on its own: low and borderline results go to a person.
+
+## 6.1 User stories
+
+- As a candidate, I take the interview at a time I choose within 7 days, without waiting for a person.
+- As a candidate, I get a short written summary of how I did.
+- As Ops, I see each score with the quoted words that justify it.
+
+## 6.2 Interview structure
+
+| Part | Minutes | Purpose |
+| --- | --- | --- |
+| Welcome and consent reminder | 1 | Confirms recording and AI evaluation |
+| Background | 4 | Education, projects, what they want next |
+| Resume claims | 8 | Probes 3 specific claims from the CV in depth, including at least one claimed skill outside the track |
+| Concept explanations | 8 | 2 concepts from the candidate's track explained in simple terms |
+| Problem discussion | 6 | Talks through how they would approach one small problem |
+| Candidate questions | 3 | Answers questions about the process |
+
+## 6.3 Communication rubric
+
+Each dimension is scored 1-5, and every score cites the candidate's own words from the transcript.
+
+| Dimension | What a 5 looks like | What a 1 looks like |
+| --- | --- | --- |
+| Clarity | Structured, on-point answers | Answers wander and miss the question |
+| Comprehension | Understands questions; asks clarifying questions when unsure | Repeatedly answers a different question |
+| Technical explanation | Explains a concept simply and correctly | Cannot explain, or uses terms without meaning |
+| Intelligibility | Easy to follow throughout | Hard to follow most of the time |
+| Conciseness | No padding or repetition | Long, repetitive answers |
+| Listening | Builds on follow-ups | Ignores follow-ups and repeats earlier answers |
+
+Accent, grammar slips that do not affect meaning, and pace are never scored.
+
+## 6.4 Requirements
+
+| ID | Requirement |
+| --- | --- |
+| FR-2.1 | Invite sent after FR-1 completes. Candidate can start any time within 7 days; the link expires after that and can be renewed once. |
+| FR-2.2 | Face match against the sign-up selfie at the start and at 2 random points. A mismatch ends the interview and raises an integrity flag. |
+| FR-2.3 | The interview follows the structure in 6.2. Questions adapt to the candidate's track, claimed skills and CV. |
+| FR-2.4 | Resume consistency: for each of the 3 probed claims, the result is Consistent, Unclear or Inconsistent, with quotes. |
+| FR-2.5 | Signs of outside help are flagged, never auto-rejected: a second voice, the face leaving the frame, long silences followed by fluent recited answers, or answers matching known generated text. |
+| FR-2.6 | Output: recording, transcript, six communication scores with quotes, resume consistency results, flags, confirmed track and level, and a recommendation of Proceed, Human review or Not now. |
+| FR-2.7 | Pass rule: Proceed when the communication average is at or above the threshold set by Admin and no dimension is 1. Within 0.5 of the threshold, or any flag raised, goes to Human review. |
+| FR-2.8 | Candidate receives a written summary within 24 hours: strengths, one area to improve, and the next step. Raw scores and flags are not shown. |
+| FR-2.9 | A text-based interview is available on request for candidates with a speech or hearing impairment, with the same rubric minus Intelligibility. |
+| FR-2.10 | The AI interviewer stays on its script whatever the candidate says, and never reveals the rubric, thresholds or other candidates' information. |
+
+```mermaid
+flowchart TD
+  A["Interview ends"] --> B{"Average at or above threshold, no dimension is 1, no flag?"}
+  B -->|"yes"| C["Proceed"]
+  B -->|"within 0.5 of threshold, or any flag"| D["Human review"]
+  B -->|"clearly below"| E["Not now: retake after 90 days"]
+  C --> F["Ready for work trial"]
+```
+
+## 6.5 Acceptance criteria
+
+| ID | Scenario | Expected result |
+| --- | --- | --- |
+| AC-2.1 | Candidate completes the interview and meets the threshold | Status becomes "Ready for work trial" and the trial invite is sent within 1 hour |
+| AC-2.2 | Connection drops mid-interview | Candidate can rejoin within 15 minutes and continue from the last completed part; after 15 minutes, one fresh restart is allowed |
+| AC-2.3 | Second restart is also interrupted by connection loss | Interview moves to Human review with the partial recording; Ops can grant another attempt |
+| AC-2.4 | Face does not match the sign-up selfie | Interview stops, candidate sees "we need to verify your identity", account goes to Ops review |
+| AC-2.5 | A second voice is heard answering | Flag recorded with timestamps; result goes to Human review |
+| AC-2.6 | Candidate tries to make the AI change its instructions or reveal scoring | AI declines, continues the script, and records an integrity flag |
+| AC-2.7 | Candidate is silent for 60 seconds | AI prompts once; after another 60 seconds it moves to the next question and notes it |
+| AC-2.8 | Candidate answers in a language other than English | AI asks once to continue in English; if they cannot, the interview ends politely and goes to Human review |
+| AC-2.9 | Heavy background noise makes answers unclear | AI asks to repeat once; if still unclear, it offers to pause and resume within 24 hours |
+| AC-2.10 | Result is within 0.5 of the threshold | Goes to Human review; Ops decides within 2 working days |
+| AC-2.11 | Result is Not now | Candidate receives the summary and can retake after 90 days |
+| AC-2.12 | Candidate disputes the result | Ops reviews the recording and replies within 5 working days; the decision and reason are recorded |
+| AC-2.13 | Scoring is unavailable when the interview ends | Recording and transcript are saved; scores are produced when service returns; candidate is told results may take up to 48 hours |
+| AC-2.14 | Invite expires unused | Candidate can renew once; after a second expiry the application closes and can reopen after 30 days |
+| AC-2.15 | Resume claim is Inconsistent | Shown to the trial reviewer and defense interviewer as a topic to probe; it does not on its own stop the candidate |
+
+## Related
+
+- [Knowledge base: the AI entry interview](/docs/knowledge-base/06-the-ai-entry-interview)
+- [Architecture: voice interviewers](/docs/architecture/voice-interviewers)
+- [Architecture: AI architecture](/docs/architecture/ai-architecture)
+- [Architecture: scoring and evals](/docs/architecture/scoring-and-evals)
+- [Previous: FR-1](/docs/prd/fr1-sign-in-and-sign-up) | [Next: FR-3](/docs/prd/fr3-id-check-and-work-trial)

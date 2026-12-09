@@ -1,4 +1,8 @@
 {
-  "title": "Database & Tenancy",
-  "pages": ["db-visualization", "query-optimization", "synthetic-data-generator"]
+  "title": "Database",
+  "pages": [
+    "data-model",
+    "rls-and-access",
+    "audit-and-events"
+  ]
 }

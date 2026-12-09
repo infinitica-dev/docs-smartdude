@@ -1,0 +1,32 @@
+---
+title: "Non-functional requirements"
+description: "Spec: availability, capacity, responsiveness, bandwidth, device, speed, durability, security, isolation, accessibility, localisation, provider resilience and fairness targets."
+---
+
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+
+# Non-functional requirements
+
+These targets state what the product must achieve; how to achieve them is for engineering to decide.
+
+| Area | Requirement |
+|---|---|
+| Availability | 99.5% monthly for candidate, client and interviewer flows, measured 8 am to 11 pm IST |
+| Planned capacity (first 12 months) | 5,000 sign-ups, 1,500 AI interviews, 600 trials and 100 defenses per month; 50 AI interviews running at the same time |
+| AI interview responsiveness | The AI replies within 2 seconds of the candidate finishing a sentence, 95% of the time |
+| Low bandwidth | AI interview and defense work on a 1 Mbps connection; the product warns the candidate before starting if their connection is too weak |
+| Devices | All candidate steps work on a laptop or desktop in current versions of major browsers. Notifications, booking, opt-ins and statements also work on a phone. |
+| Speed | Pages a person waits on show content within 2 seconds on a typical Indian 4G connection; CV results within 15 seconds for 95% of CVs; payment status within 15 minutes of payment |
+| Durability | No submitted trial, recording, score or signed agreement is ever lost. After an outage, service returns within 4 hours. |
+| Security | Personal, ID and payment data protected in storage and in transit; sign-in protected against account takeover; every sign-in requires a one-time code and only one device is active per account (FR-1.3, FR-1.4) |
+| Isolation | No candidate's trial submission can affect another candidate, the platform or any data |
+| Accessibility | Candidate and client pages meet WCAG 2.1 AA; a text-based interview alternative exists (FR-2.9) |
+| Localisation | English; INR; IST shown everywhere, with the user's local time zone shown as well when it differs |
+| Provider resilience | When an outside provider fails, the affected step pauses safely, the user is told, and Ops sees the outage; no step is silently skipped |
+| Fairness | No feature uses institution name, gender, age, religion, caste, location of origin or photo appearance to score or rank candidates |
+
+## Related
+
+- Knowledge base: [Security, privacy and compliance](/docs/knowledge-base/17-security-privacy-and-compliance), [Platform architecture (conceptual)](/docs/knowledge-base/18-platform-architecture-conceptual)
+- Architecture: [System architecture](/docs/architecture/system-architecture), [Infrastructure on AWS](/docs/architecture/infrastructure-aws), [Providers and adapters](/docs/architecture/providers-and-adapters), [Work trial and gateway](/docs/architecture/work-trial-and-gateway)
+- Security: [Launch security checklist](/docs/security/launch-security-checklist), [Threat model](/docs/security/threat-model)

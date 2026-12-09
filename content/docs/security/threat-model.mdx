@@ -1,48 +1,65 @@
 ---
-title: "Threat Model & Attack Surface"
-description: "Sysbox breakouts, AI egress evasion, cross-tenant leaks"
+title: "Threat model"
+description: "STRIDE-style threat table for SmartDude: proxy interviewing, AI-assisted cheating, prompt injection, trial escape, account takeover, link leakage, fee circumvention, payment fraud, insider misuse and bias."
 ---
 
-<RoleBadge roles={["sde","qa"]} />
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
 
-# Threat model (STRIDE) · v1.0 · 2026-10-22
+This is a STRIDE-style threat model for SmartDude. It maps each threat to the mitigation already present in the design principles (P1 to P10), the PRD requirements and the architecture. It is a living review aid, not a penetration-test report.
 
-Owner: Architecture & Platform. Reviewed every sprint; updated when a new trust boundary appears.
+STRIDE categories: **S**poofing, **T**ampering, **R**epudiation, **I**nformation disclosure, **D**enial of service, **E**levation of privilege. Bias is included as a product-specific threat because fairness is a stated platform guarantee (P6).
 
-## Assets (by impact)
-1. Company AI provider keys and platform grader keys
-2. Candidate personal data, recordings, transcripts, submissions
-3. Company private templates and rubrics (commercial IP)
-4. Scores and review decisions (hiring outcomes)
-5. Payment and entitlement state
-6. Platform admin accounts
+## What is being protected
 
-## Trust boundaries
-| # | Boundary | Hostile side |
+| Asset | Why it matters |
+|---|---|
+| The trust claim: "every engineer is vetted on real work and every hire is guaranteed" | The core product promise; proxy or fraud cases found after placement target is 0 confirmed |
+| ID images, recordings, selfies | Highest-sensitivity personal data |
+| CTC and personal data | Commercial and privacy harm if leaked |
+| Placement fee revenue | Fee is collected through Razorpay at joining |
+| Audit trail | Evidence for disputes and compliance |
+| Trial infrastructure and AI budget | Cost and isolation |
+
+## Threat table
+
+| # | Threat | STRIDE | Attack | Mitigation (design source) | Residual or detection |
+|---|---|---|---|---|---|
+| T1 | Proxy interviewing | S | A different person takes the AI interview, the trial, the Q&A or the defense | Government ID check through Persona before the trial; the verified photo is the face reference; face match at the start and 2 random points in the AI interview, trial and session Q&A; live face match at the defense (no new document); joining-day face match; Suspected proxy gets a second reviewer within 3 working days and both must agree before an integrity Fail (FR-4.12); a proxy found after hire gives a full refund, candidate barred (AC-7.13) | Defense is the human check where proxies are caught; confirmed proxies tracked as a metric |
+| T2 | AI-assisted cheating in interviews | S, T | Real-time AI answers, a second voice, scripted recitation | Signs flagged, never auto-rejected: second voice, face leaving frame, long silences then fluent recited answers, matches to known generated text (FR-2); flags go to Human review; resume-claim probing; per-candidate generated session Q&A questions so answers cannot be shared; live change request at the defense with screen share | Flags need human judgment (P1); calibration of interviewers (10% scored twice) |
+| T3 | Prompt injection of AI interviewers | T, E | Candidate tells the AI to change its instructions, reveal the rubric or other candidates' data | The interviewer follows a fixed script, adapts questions to the CV, resists attempts to change instructions, never reveals the rubric, thresholds or other candidates' information (FR-2); AI declines, continues, records an integrity flag (AC-2.5); scoring is rubric based with quoted evidence and a pass rule from settings, so the AI cannot self-approve; the PM bot in the trial answers requirement questions only and declines to give solutions (AC-3.7) | Promptfoo suites include injection cases; golden datasets and shadow-mode graders |
+| T4 | Candidate code escaping the trial | E, T, D | Submitted code or an AI agent acts on the platform, another candidate or outside data | P8 Trial isolation: candidate code runs only in GitHub Codespaces, never on SmartDude servers; a private repository per candidate; egress allowlist; all AI calls via the gateway with one virtual key per trial and a token budget; no AI tool bypasses the gateway; no workspace action can affect another candidate, the platform or outside data (FR-3 and PRD 14) | Workspace provider outage pauses new trials (AC-3.17) |
+| T5 | Account takeover | S | Stolen password, credential stuffing, a shared account | Argon2id with breached-password check; one-time code on every sign-in (5 minutes, 3 attempts, resend 30 seconds, max 5 per hour); rate-limit module on Redis; one active device with new-device email; recovery through Ops comparing the selfie to a new one (AC-1.4); Google sign-in also requires the code; WAF at the edge | Sign-ins and device sign-outs are audited |
+| T6 | Shortlist link leakage | I | A client forwards or leaks the secure link | Link opens only for signed-in users from the client's company email domain; expires after 14 days; every view logged and each opened profile counts as an introduction; denied outside the domain with client admin approval path (AC-6.13); CTC never shown; education and LinkedIn and GitHub hidden until booking; messaging only through the product until offer acceptance | Views are evidence for non-circumvention; audit log records every shortlist view |
+| T7 | Circumvention of the fee | R, T | Client hires an introduced candidate off-platform, or understates CTC | Introduction is recorded at first profile view; 12-month non-circumvention from the last introduction covers group companies and other vendors acting for the client (FR-7.6); client must tell us; contact only through the platform until offer acceptance; candidate terms ask the candidate to tell us of such offers; placed candidates updating employer alerts Ops; fee is calculated from the recorded offer, and an understated CTC means the fee is due on the actual amount (contract clause 4.5) | Ops confirms before invoicing (AC-7.11); contract is the enforcement basis |
+| T8 | Fraudulent or mistaken payments | T, R | Wrong amount paid, forged webhook, typed amount, abuse of refunds | P2 code computes every amount; nobody can type an amount; Ops credits and refunds only through guarantee rules with a reason; webhook signature verification and idempotent processing; shortfall or excess is recorded and Ops alerted, invoice not marked Paid until settled (AC-7.4); refunds go through Razorpay after Ops confirms; GST number validated (AC-7.14); overrides need a written reason | All fee changes and overrides audited |
+| T9 | Insider misuse of ID images and recordings | I, E, R | An Ops or Admin member browses or exfiltrates sensitive data | P7 least privilege: only Ops and Admin may see ID images and recordings; every access is logged in the append-only hash-chained audit log; denied attempts recorded; ID images deleted 30 days after the check (proposed default); Ops and Admin cannot delete audit records; no override without a reason | Periodic review of ID and recording access logs; chain verification |
+| T10 | Bias in scoring and ranking | (Fairness) | Protected attributes or proxies influence outcomes | P6 fairness by construction: institution, gender, age, religion, caste, origin and photo never used in scoring or ranking; education hidden from interviewers and clients until booking; accent, grammar slips that do not affect meaning and pace are never scored; requirements based on protected attributes are removed from jobs (FR-6); P1 no automated rejection, with a reason category and an appeal; monthly fairness report with alert at more than 20% below the overall rate (AC-11.4); grader calibration against human grading with Cohen's kappa | Fairness report by region and institution group, from optional self-reported data |
+
+## Additional threats considered
+
+| Threat | STRIDE | Mitigation |
 |---|---|---|
-| TB1 | Internet → CloudFront/WAF → web/api | anonymous users, bots |
-| TB2 | Org A ↔ Org B inside api/DB | other tenants |
-| TB3 | Candidate ↔ company/admin routes | candidates |
-| TB4 | Workspace slot ↔ host / other slots / AWS | **candidates running arbitrary code** |
-| TB5 | Workspace → AI proxy → providers | candidates, prompt content |
-| TB6 | Submission → reviewer agents | **candidate content targeting graders** |
-| TB7 | Razorpay / cal.com → webhooks | spoofed callers |
-| TB8 | CI/CD and dependencies → prod | supply chain, compromised agent output |
+| Repudiation of a decision ("I never overrode that") | R | Override records with reason, author, time; hash-chained audit log |
+| Tampering with scores or settings | T | Overrides only through records; settings are versioned, changes audited and effective for new decisions only |
+| Tampering with the audit log | T | Append-only with hash chain; no delete for any role |
+| Information disclosure through logs | I | No ID images, recordings, CVs or CTC in application logs; Secrets Manager for secrets |
+| Denial of service on sign-in or AI interview | D | WAF, rate limits (Redis), horizontal Fargate services; interview responsiveness target 99.5% monthly; provider outage pauses safely and alerts Ops (P5) |
+| Elevation of privilege across roles | E | API guards plus Postgres RLS per role; Admin-only settings |
+| Provider compromise or outage | S, D | Adapter plus mock per provider (P5); secrets in Secrets Manager; steps pause safely, no silent skip |
+| Variant solution leak (published trial solution) | I | Variant leaves rotation within 24 hours (AC-3.13); at least 3 variants per track and level; similarity flags between submissions (AC-3.12) |
+| Duplicate or fake identities | S | Duplicate check across email, mobile, device, LinkedIn and GitHub URL; name comparison; flagged to Ops, never auto-rejected |
 
-## Top threats and controls
-| ID | STRIDE | Threat | Controls | Verified by |
-|---|---|---|---|---|
-| T1 | I | Cross-tenant read via missing org filter | RLS FORCE + `withOrg` + 404 + lint rule `no-client-org-id` | cross-tenant suite (CI) |
-| T2 | E | Candidate reaches company/admin APIs | role guards on every route, lint `require-roles-decorator`, middleware redirect | BR-25 tests |
-| T3 | E/I | Slot escape to host or neighbour slot | Sysbox userns, per-slot netns + nftables, cgroup limits, patched AMI, 24 h recycle, GuardDuty Runtime | S6 pen-test, escape test suite |
-| T4 | I | Slot steals cloud creds via IMDS | hop limit 1, nftables drop 169.254.169.254, host role has no data access | security test |
-| T5 | I | Candidate extracts provider key | keys only in proxy memory; slot holds a 1-workspace JWT; log redaction | proxy tests assert no key in logs/env |
-| T6 | T | Prompt injection changes scores | sanitizer, untrusted boundary, evidence-required validator, adversarial golden set, human finalize | nightly injection suite |
-| T7 | S | Forged payment webhook unlocks plan | HMAC verify (constant time) on raw body, idempotent `gateway_ref`, re-fetch payment from Razorpay API before granting | webhook tests |
-| T8 | S | Account takeover | argon2id, throttling + lockout, MFA for platform admins, session rotation, secure cookies | auth tests, S6 pen-test |
-| T9 | D | Workspace cost / resource exhaustion | per-org spend caps, slot limits, ASG max, AWS Budgets, idle/orphan cleanup | load test S6 |
-| T10 | R | Admin denies destructive action | hash-chained append-only audit, CloudTrail org trail to log-archive account (Object Lock) | audit tests |
-| T11 | T | Malicious dependency or agent-introduced backdoor | pinned deps, dependency review, CodeQL/Semgrep, human review on sensitive paths, signed images | CI gates |
-| T12 | I | XSS via candidate content in review UI | React escaping, `SafeMarkdown`, strict CSP with nonces, no `dangerouslySetInnerHTML` | lint + e2e |
-| T13 | I | SSRF via custom domain / logo URL / webhook config | `SafeHttp` allowlist, private-IP block, no redirects | unit tests |
-| T14 | I | Data kept beyond retention | S3 lifecycle + purge jobs with deletion log | retention tests |
+## Using this model
+
+- When adding a feature, find the row it touches and confirm the mitigation still holds.
+- New write paths must follow the audit and `track()` rules so detection continues to work.
+- Each mitigation should map to at least one automated test: RLS tests, contract tests, Promptfoo injection cases, Playwright flows. See [Launch security checklist](/docs/security/launch-security-checklist).
+- Architecture changes need an ADR (see [Changing the architecture](/docs/architecture/changing-the-architecture)).
+
+## Related
+
+- [Design principles](/docs/architecture/design-principles)
+- [Data classification](/docs/security/data-classification)
+- [RLS and access](/docs/database/rls-and-access)
+- [Work trial and gateway](/docs/architecture/work-trial-and-gateway)
+- [Voice interviewers](/docs/architecture/voice-interviewers)

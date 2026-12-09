@@ -1,0 +1,154 @@
+---
+title: "Money and billing engine"
+description: "The money calculator in packages/contracts, integer paise arithmetic, fee, GST and TDS rules, Razorpay invoicing, reconciliation and refunds."
+---
+
+<RoleBadge roles={["sde", "mgmt", "qa"]} />
+
+# Money and billing engine
+
+Principle P2: **code computes every amount**, in integer paise and basis points. No API accepts a typed fee, GST or refund amount. The calculator lives in `packages/contracts` so web, API and workers use one implementation. Billing logic sits in the `placements`, `billing` and `outcomes` modules of `apps/api`. Requirements: FR-7 (PRD section 11).
+
+> [!NOTE]
+> Interface sketches on this page are **illustrative** and show intent, not existing code.
+
+## Rules
+
+| Item | Rule (Admin sets the values) |
+|---|---|
+| Fee base | Offered first-year CTC: fixed pay plus guaranteed bonuses; excludes variable pay, stock and joining bonus |
+| Placement fee | Fee percentage times fee base, never below the minimum fee. Proposed default: 10%, minimum Rs 50,000 |
+| GST | 18% on the fee: split into CGST and SGST when the client is in our state, IGST otherwise, from the client's GST details |
+| TDS (tax deducted by the client) | If the client deducts tax at source, the client pays the net amount and uploads the certificate; the deducted amount is tracked until the certificate arrives |
+| Changes before joining | A revised offer recalculates the fee |
+| Changes after joining | Do not change the fee |
+| Guarantee | Proposed default 90 days from joining |
+| Non-circumvention | 12 months after the last introduction: a hire outside the platform makes the fee payable as if hired through SmartDude |
+
+The percentage, minimum, guarantee days and refund scale are versioned settings (P4); each invoice stores the settings version used.
+
+## Integer arithmetic
+
+| Unit | Representation |
+|---|---|
+| Money | Integer paise (1 rupee = 100 paise) |
+| Rates | Integer basis points (1% = 100 bps; 10% = 1000 bps; 18% = 1800 bps) |
+| Computation | `amount_paise * rate_bps / 10000`, with a single rounding rule defined in the contract |
+
+The PRD does not specify the rounding rule; it must be one documented rule in `packages/contracts`, tested with property tests, and used everywhere. No floating-point type is used for money.
+
+### Worked example (offered CTC Rs 12,00,000)
+
+| Step | Calculation | Result |
+|---|---|---|
+| CTC in paise | 12,00,000 x 100 | 120000000 paise |
+| Percentage fee | 120000000 x 1000 / 10000 | 12000000 paise (Rs 1,20,000) |
+| Minimum fee | Rs 50,000 x 100 | 5000000 paise |
+| Fee = max(percentage fee, minimum) | max(12000000, 5000000) | 12000000 paise |
+| GST at 18% | 12000000 x 1800 / 10000 | 2160000 paise (Rs 21,600) |
+| Invoice total | 12000000 + 2160000 | 14160000 paise = Rs 1,41,600 |
+
+Same state: GST splits into CGST 900 bps (1080000 paise) and SGST 900 bps (1080000 paise). Different state: IGST 1800 bps (2160000 paise). A low CTC shows the minimum: at Rs 4,00,000 the percentage fee is Rs 40,000, so the Rs 50,000 minimum applies.
+
+```text
+// Illustrative interface in packages/contracts, not existing code
+calculateInvoice({ ctcPaise, feeBps, minFeePaise, gstBps, sameState })
+  -> { feePaise, cgstPaise, sgstPaise, igstPaise, totalPaise, settingsVersion }
+```
+
+TDS: the rate is not specified in the PRD. The tracked amount is the deducted portion of the invoice, kept as a separate receivable until the certificate arrives.
+
+## No typed amounts
+
+- The API schema has no field through which a caller sets an amount. Endpoints take intents ("confirm joining", "apply credit under rule X", "refund under scale") plus a reason.
+- Ops and Admin can apply a credit or refund only through the rules in the guarantee table, with a reason; the amount is computed.
+- Overrides of any amount need a written reason and record who and when (FR-9.4); the override record is audited (P3).
+
+## Invoice and payment flow
+
+```mermaid
+sequenceDiagram
+    participant Cl as Client user
+    participant A as apps/api (billing)
+    participant W as apps/workers
+    participant R as Razorpay
+    participant O as Ops
+    participant D as Postgres
+    Cl->>A: Confirm joining
+    A->>A: Validate GST details
+    A->>A: calculateInvoice in paise
+    A->>D: Store invoice, audit entry, track invoice_issued
+    A->>R: Create invoice and payment link
+    R-->>A: Link id and URL
+    A-->>Cl: Invoice email with payment link, due in 7 days
+    Cl->>R: Pay through link
+    R->>A: Webhook payment event
+    A->>A: Verify signature, dedupe by event id
+    A->>D: Reconcile paid amount against invoice
+    A-->>Cl: Receipt, status Paid
+    W->>A: Reminder at 3 and 7 days overdue
+    W->>O: Alert at 10 days overdue
+```
+
+| Step | Rule |
+|---|---|
+| Trigger | The client's joining confirmation. If only the candidate confirms and the client does not in 7 days, Ops contacts the client and the invoice is raised on Ops confirmation (AC-7.6). If neither confirms within 3 days of the date, both get reminders and Ops is alerted at 7 days (AC-7.7) |
+| Timing | Invoice with correct fee and GST generated and sent within 1 hour with a payment link (AC-7.1) |
+| Due date | 7 days |
+| Status updates | Automatic from Razorpay webhooks; status becomes Paid within 15 minutes of payment, a receipt is sent and the candidate becomes Placed (AC-7.2) |
+| Reminders | At 3 and 7 days overdue; Ops alerted at 10 days |
+| Revised offer | Fee recalculated automatically; the client sees the new amount before the invoice (AC-7.8) |
+
+## Reconciliation
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| AC-7.3 | Payment fails or is abandoned | Invoice stays Unpaid; the link stays valid; reminder rules apply |
+| AC-7.4 | Client pays a different amount | Shortfall or excess is recorded; Ops is alerted; the invoice is not marked Paid until settled |
+| AC-7.5 | Client deducts tax at source | Invoice is marked Paid net of tax once the net arrives; certificate upload is requested and tracked |
+
+Reconciliation compares the Razorpay paid amount in paise with the invoice total (net of tracked TDS where applicable). Any difference creates a short or excess record and an Ops alert instead of changing the invoice.
+
+## GST validation hold
+
+If the client's GST number is invalid, the invoice is **held until corrected** and Ops is alerted (AC-7.14). The invoice is not issued with guessed tax treatment. The state decision (CGST plus SGST, or IGST) uses the validated client GST details.
+
+## Refunds and credits
+
+Refunds are calculated from the guarantee rules, then issued through Razorpay.
+
+| Situation within the guarantee period | Client receives |
+|---|---|
+| Hire resigns or is let go for performance or conduct | One free replacement shortlist within 72 hours |
+| No replacement hired within 60 days, or client declines replacement | Refund on a sliding scale: left in days 1-30: 75% of the fee; 31-60: 50%; 61-90: 25% (proposed defaults) |
+| Hire never joins | No fee is invoiced; replacement shortlist within 72 hours |
+| Role eliminated, layoff, or client changes the role | Not covered |
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| AC-7.9 | Hire leaves on day 40 and no replacement is hired in 60 days | 50% refund issued through Razorpay automatically after Ops confirms |
+| AC-7.10 | Hire never joins | No invoice; replacement shortlist within 72 hours |
+| AC-7.13 | Someone other than the verified candidate is found doing the job | Full refund; candidate removed and barred; incident recorded |
+| AC-7.15 | Refund to the client fails | Retried automatically; Ops alerted after the second failure |
+| AC-7.11 | Client hires an introduced, never-placed candidate within 12 months | Fee invoiced per FR-7.6 once Ops confirms |
+| AC-7.12 | Client hires a candidate more than 12 months after the last introduction | No fee |
+
+The PRD gives the scale as a percentage "of the fee"; whether GST is refunded in proportion is Not specified in the PRD and needs a decision recorded in the contract before the first live refund.
+
+## Retries and idempotency
+
+- Every Razorpay call from the API or workers carries an idempotency key derived from the invoice or refund id, so a retry cannot create a second invoice or refund.
+- Webhooks are verified by signature, deduplicated by Razorpay event id and processed in a worker so the HTTP handler returns quickly.
+- Failed refunds are retried automatically; after the second failure Ops is alerted (AC-7.15).
+- If Razorpay is down, invoicing pauses safely, the user is told and Ops is alerted (P5); nothing is marked Paid without a verified event.
+
+## Events and audit
+
+Fee changes are in the audit scope. Events: `invoice_issued`, `payment_received`, `refund_issued` record amounts calculated, days to pay and the reason for any refund. Interviewer payment is manual in the MMP; the product only keeps the defense log, exportable monthly, and calculates no amounts for it.
+
+## Related pages
+
+- [FR-7 requirements](/docs/prd/fr7-placement-fee-and-guarantee)
+- [Placement fee, payments and guarantee (knowledge base)](/docs/knowledge-base/12-placement-fee-payments-and-guarantee)
+- [Notifications and workers](/docs/architecture/notifications-and-workers)
+- [Providers and adapters](/docs/architecture/providers-and-adapters)

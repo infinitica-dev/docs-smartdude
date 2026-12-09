@@ -1,0 +1,95 @@
+---
+title: "Matching and shortlists"
+description: "How the matching engine filters and ranks vetted candidates, how they opt in, and how Ops picks the final 3."
+---
+
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+
+Matching first keeps only candidates who meet every hard requirement (step 1, eligibility), then ranks them with a weighted score out of 100 (step 2, ranking). The top 10 are invited, those who opt in take a short job-fit interview, and Ops picks 3 per opening. Spec: [FR-6](/docs/prd/fr6-matching-and-shortlist).
+
+```mermaid
+flowchart LR
+  P["Vetted Profiles"] --> E1["Step 1<br/>Eligibility filter"]
+  E1 --> R["Step 2<br/>Ranking score out of 100"]
+  R --> T["Top 10 invited<br/>24 hours to opt in"]
+  T --> J["Job-fit interview<br/>10-15 min, within 24 hours"]
+  J --> O["Ops sees ranked list<br/>and picks 3 per opening"]
+  O --> S["Shortlist link"]
+```
+
+## Which vetted skills and roles qualify
+
+One passed track trial vets the role and every skill the track uses, so a single profile serves both request types.
+
+| Requested | Candidates who qualify |
+|---|---|
+| Skill: React | Vetted on Front-End · React, Front-End · Next.js or Full-Stack |
+| Skill: Next.js | Vetted on Front-End · Next.js or Full-Stack |
+| Skill: Node.js | Vetted on Back-End · Node.js or Full-Stack |
+| Skill: Java | Vetted on Back-End · Java |
+| Skill: JavaScript | Vetted on any JavaScript track (not Java) |
+| Role: Front-End | Vetted Front-End or Full-Stack |
+| Role: Back-End | Vetted Back-End on the client's stack (Node.js or Java), or Full-Stack when the stack is JavaScript |
+| Role: Full-Stack | Vetted Full-Stack only |
+
+A candidate with several vetted skills is considered for every job their vetted skills and role fit.
+
+## Step 1: eligibility
+
+A candidate is considered only if all of these hold:
+
+1. Status is Available, or In process on fewer than 3 jobs.
+2. Vetted level equals the job's level (one level either side only if the client allows it).
+3. By role: the candidate's vetted role qualifies per the table above and their track matches the client's stack. By skill: every Must-have skill qualifies per the table above and meets any minimum years.
+4. Expected CTC is within the budget; up to 10% above is allowed and shown to Ops.
+5. Notice period is within the client's maximum, and city or work mode is compatible.
+
+## Step 2: ranking
+
+Each eligible candidate gets a score out of 100. Admin sets the weights; these are the defaults.
+
+| Factor | Default weight | How it is scored |
+|---|---|---|
+| Skill fit | 40 | Full points per Vetted Must-have skill; Nice-to-have skills add points, Vetted more than Claimed |
+| Work quality | 35 | Trial and defense rubric, weighted toward evidence for the requested skills |
+| Relevant experience | 15 | Hands-on years and recency in the requested skills or role |
+| Communication | 10 | AI interview communication scores |
+
+**Ties** go to the shorter notice period, then to the candidate who was shortlisted least recently.
+
+No institution name, gender, age, religion, caste, location of origin or photo appearance is ever used to score or rank (see [non-functional requirements](/docs/prd/non-functional-requirements)).
+
+## Widening to Claimed skills
+
+If fewer than 10 candidates are eligible for a by-skill job, Ops may include candidates whose Must-have skill is Claimed with at least the minimum years. They are labelled "skill claimed, not vetted" on the shortlist. Ops sees the gap at approval and decides (AC-6.5).
+
+## Invite, opt-in and job-fit interview
+
+| Step | Rule |
+|---|---|
+| Invite (FR-6.5) | The top 10 receive an invite showing skills or role, level and CTC range. The company name is shown only once they opt in |
+| Opt-in window | Candidates have 24 hours to opt in |
+| Job-fit interview (FR-6.6) | Each candidate who opts in takes a 10-15 minute job-fit AI interview within 24 hours: interest in the domain, motivation, notice period and expected CTC. Identity is checked by face match |
+| Ops pick (FR-6.7) | Ops sees the ranked list with every score and its evidence, and picks 3 per opening |
+| Consent | Profiles are shared with a client only after the candidate opts in to that client's job |
+| Paused status | A candidate who ignores 2 match invites in a row becomes Paused |
+
+## Key acceptance criteria
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| AC-6.1 | Job approved with at least 3 suitable opt-ins | Shortlist link sent within 72 hours |
+| AC-6.2 | By-skill job for Next.js; a Full-Stack candidate is vetted on Next.js | Candidate is eligible and ranked |
+| AC-6.3 | By-role job for Full-Stack; candidate vetted on Front-End · React with Node.js Claimed | Candidate is not eligible |
+| AC-6.4 | By-skill job with React and Node.js as Must-have | Only candidates with both vetted (Full-Stack track) are eligible, unless Ops widens to Claimed skills |
+| AC-6.5 | Fewer than 10 candidates eligible | All eligible are invited; Ops sees the gap at approval and may widen |
+| AC-6.6 | Fewer than 3 pass the job-fit interview within 48 hours | Client gets those ready and a new expected date for the rest |
+| AC-6.7 | Budget below the expected CTC of every eligible candidate | Ops warned at approval; client told before the clock starts |
+| AC-6.17 | Job has several openings | 3 profiles per opening, up to 9 per link |
+| AC-6.18 | By-role Back-End job with Java as the client's stack | Only Back-End · Java candidates eligible; Node.js and Full-Stack excluded |
+
+The full list, including AC-6.8 to AC-6.19, is on the [FR-6 spec page](/docs/prd/fr6-matching-and-shortlist).
+
+## Speed target
+
+Success metric: time from job approval to shortlist delivered of at most 72 hours for 80% of jobs. Ops is alerted at 48 hours if fewer than 3 candidates are ready (FR-9). See [the Ops console](/docs/knowledge-base/14-the-ops-console).

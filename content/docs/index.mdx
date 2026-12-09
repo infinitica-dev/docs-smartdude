@@ -1,172 +1,134 @@
 ---
-title: "HelloSmart Engineering & Product Documentation"
-description: "Internal developer documentation, system architecture, database visualization, API references, and role-oriented playbooks."
+title: "SmartDude Engineering & Product Documentation"
+description: "Portal home for the SmartDude Talent-as-a-Service platform: product requirements, architecture, data, security, operations and role playbooks."
 ---
 
 <RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
 
-# HelloSmart.ai Engineering & Product Portal
+# SmartDude Engineering & Product Documentation
 
-Welcome to the internal engineering and product documentation for **HelloSmart.ai** — an AI-native hiring platform which runs end-to-end hiring operations, starting from assessing with real work with AI.
+SmartDude (smartdude.ai) is a Talent-as-a-Service platform for Indian companies. It supplies vetted, AI-native JavaScript and Java engineers on demand. A candidate is **vetted once** and receives a **Vetted Profile** that is reused across many jobs. A company asks for talent **by skill** (React, Node.js, JavaScript, Next.js, Java) or **by role** (Full-Stack, Front-End, Back-End), receives **3 vetted candidates within 72 hours** of an approved job, interviews only them, and pays a **placement fee through Razorpay** when the hire joins. Every hire carries a **90-day guarantee** (proposed default).
 
-Candidates solve real problems with AI co-pilots inside sandboxed Sysbox containers. Independent AI reviewer agents score candidate submissions against explicit rubrics with exact evidence citations, while human hiring managers make the final decision.
+This site is the single place where product requirements (the PRD) and the engineering architecture meet. Use it to find out what we are building, why it is built that way, and how to work on it.
 
-> [!NOTE]
-> **Knowledge Base Version 0.3.0 (Sprint 2 Milestone)** is live. See the [Release History](/docs/operations/release-history) and [Collaborative Governance Specification](/docs/operations/knowledge-base-governance).
-
----
-
-## Centralized Knowledge Base Governance & Lead Ownership
-
-The Knowledge Base is the **Single Source of Truth (SSOT)** for product requirements, architecture, schemas, and implementation history. To prevent documentation drift, documentation is managed through a **collaborative PR-based workflow** across all Team Leads:
+## Browse by section
 
 <Cards>
-  <Card
-    title="Primary Owner: Tino"
-    href="/docs/operations/knowledge-base-governance#2-responsibilities-of-the-primary-owner-tino"
-    description="System Architect, Platform Lead & QA Automation Lead. Owns overall repository health, standards, PR review/merging, QA automation direction, and official versioned releases."
-  />
-  <Card
-    title="Backend Lead: Vishal V"
-    href="/docs/operations/knowledge-base-governance#1-governance--ownership-matrix"
-    description="Core Fastify REST API, PostgreSQL 16 schema, Kysely queries, multi-tenancy (BR-01), Task Template taxonomy, and billing."
-  />
-  <Card
-    title="AI Systems Lead: Prithivi"
-    href="/docs/operations/knowledge-base-governance#1-governance--ownership-matrix"
-    description="Standalone AI Proxy Gateway (:4000), token spend caps (BR-15), Multi-Agent Reviewer pipeline (Archie, Logic, Synergy, Shield, Omni)."
-  />
-  <Card
-    title="QA Team: Thiganth & Raja"
-    href="/docs/operations/qa-sop"
-    description="Quality Assurance Team. Executes Developer Autonomous Testing (DAT) and QA Autonomous Testing (QAT) SOPs, regression suites, and test matrices under Tino's QA leadership."
-  />
+  <Card title="Knowledge Base" href="/docs/knowledge-base/00-start-here" description="Plain-language guide to the product, the candidate journey, how clients hire, and how the platform works. Start here if you are new." />
+  <Card title="PRD" href="/docs/prd/overview" description="The product requirements: scope, roles, journey, every FR with acceptance criteria, metrics and the release plan." />
+  <Card title="Architecture" href="/docs/architecture/system-architecture" description="Modular monolith plus AI services: components, modules, principles, state machines, AI, money engine and infrastructure." />
+  <Card title="Database" href="/docs/database/data-model" description="Data model, row-level security and access, audit log and the events table." />
+  <Card title="API" href="/docs/api/overview" description="The NestJS on Fastify API, OpenAPI at /api/docs, and the contract-first rules behind it." />
+  <Card title="Security" href="/docs/security/launch-security-checklist" description="Data classification, the launch security checklist and the threat model." />
+  <Card title="Production" href="/docs/production/release-runbook" description="The release runbook for shipping to production." />
+  <Card title="Operations" href="/docs/operations/onboarding" description="Onboarding, dev setup, branching and environments, QA SOP, incident response, observability, governance and release history." />
+  <Card title="Planning" href="/docs/planning/delivery-plan" description="The delivery plan for the MMP across three sprints." />
+  <Card title="ADR" href="/docs/adr/0001-frameworks-and-versions" description="Architecture decision records: frameworks, libraries, the Fastify HTTP layer, and the modular monolith with AI services." />
+  <Card title="Role playbooks" href="/docs/roles/sde" description="Working guides for Product Engineering, AI and Voice, QA, and Management, Product and Ops." />
 </Cards>
 
----
+## Role playbooks
 
-## Developer Onboarding: Quickstart Guide
+| Playbook | For | Page |
+|---|---|---|
+| Product Engineering | Engineers working on `apps/web`, `apps/api`, `apps/workers` and shared packages | [/docs/roles/sde](/docs/roles/sde) |
+| AI and Voice | Engineers working on `services/ai`, `services/voice` and `apps/gateway` | [/docs/roles/ai](/docs/roles/ai) |
+| QA | Test, automation and release sign-off | [/docs/roles/qa](/docs/roles/qa) |
+| Management, Product and Ops | Founders, product, operations and delivery management | [/docs/roles/managing](/docs/roles/managing) |
 
-Follow these steps to get up to speed with the repository and architecture:
+## Quickstart reading path by role
 
-### 1. Understand the End-to-End Hiring Loop
-Read **[The Product in 60 Seconds](/docs/knowledge-base/00-start-here)** and the **[Core Concepts](/docs/knowledge-base/02-core-concepts)**. HelloSmart assesses candidates by having them perform real work with AI tools in sandboxed Sysbox containers, evaluated by independent reviewer agents with human hiring managers in final control.
+<Tabs items={["Product Engineering", "AI and Voice", "QA", "Management"]}>
+  <Tab value="Product Engineering">
+    1. [Start here](/docs/knowledge-base/00-start-here) and [The product](/docs/knowledge-base/01-the-product)
+    2. [System architecture](/docs/architecture/system-architecture) and [Monorepo and packages](/docs/architecture/monorepo-and-packages)
+    3. [Design principles](/docs/architecture/design-principles) and [State machines](/docs/architecture/state-machines)
+    4. [API domain modules](/docs/architecture/api-domain-modules) and [Money and billing engine](/docs/architecture/money-and-billing-engine)
+    5. [Data model](/docs/database/data-model), [RLS and access](/docs/database/rls-and-access), [Audit and events](/docs/database/audit-and-events)
+    6. [Dev setup](/docs/operations/dev-setup), then the [Product Engineering playbook](/docs/roles/sde)
+  </Tab>
+  <Tab value="AI and Voice">
+    1. [The AI entry interview](/docs/knowledge-base/06-the-ai-entry-interview) and [Automatic screening and defense](/docs/knowledge-base/08-automatic-screening-and-defense)
+    2. [AI architecture](/docs/architecture/ai-architecture) and [Voice interviewers](/docs/architecture/voice-interviewers)
+    3. [Work trial and gateway](/docs/architecture/work-trial-and-gateway) and [Scoring and evals](/docs/architecture/scoring-and-evals)
+    4. PRD: [FR-2](/docs/prd/fr2-ai-entry-interview), [FR-3](/docs/prd/fr3-id-check-and-work-trial), [FR-3A](/docs/prd/fr3a-automatic-screening)
+    5. [Threat model](/docs/security/threat-model), then the [AI and Voice playbook](/docs/roles/ai)
+  </Tab>
+  <Tab value="QA">
+    1. [Start here](/docs/knowledge-base/00-start-here), [The candidate journey](/docs/knowledge-base/04-the-candidate-journey) and [Lifecycles at a glance](/docs/knowledge-base/15-lifecycles-at-a-glance)
+    2. [Journey and states](/docs/prd/journey-and-states) and the FR pages, which hold every acceptance criterion
+    3. [Non-functional requirements](/docs/prd/non-functional-requirements)
+    4. [QA SOP](/docs/operations/qa-sop) and [Release runbook](/docs/production/release-runbook)
+    5. [Requirement map](/docs/knowledge-base/22-appendix-a-requirement-map), then the [QA playbook](/docs/roles/qa)
+  </Tab>
+  <Tab value="Management">
+    1. [Start here](/docs/knowledge-base/00-start-here), [The product](/docs/knowledge-base/01-the-product) and [Core concepts](/docs/knowledge-base/02-core-concepts)
+    2. [PRD overview](/docs/prd/overview), [Scope and launch config](/docs/prd/scope-and-launch-config) and [Release plan and decisions](/docs/prd/release-plan-and-decisions)
+    3. [The Ops console](/docs/knowledge-base/14-the-ops-console) and [Metrics and events](/docs/prd/metrics-and-events)
+    4. [Delivery plan](/docs/planning/delivery-plan) and [Knowledge base governance](/docs/operations/knowledge-base-governance)
+    5. The [Management playbook](/docs/roles/managing)
+  </Tab>
+</Tabs>
 
-### 2. Review the 33 Inviolable Business Rules
-Read the **[33 Business Invariants (BR-01 to BR-33)](/docs/roles/managing#4-the-33-inviolable-business-rules-br-01-to-br-33)**. Non-negotiable architectural invariants include:
-- **BR-01 Strict Multi-Tenancy**: Every database query, cache key, and file path is scoped by `org_id`. Cross-tenant reads return 404.
-- **BR-02 Private Templates**: Templates are strictly private to each customer company. No public catalog or cross-company leakage.
-- **BR-10 Fullscreen Enforcement**: Cloud VM assessments require fullscreen; exiting fullscreen disconnects the session immediately.
-- **BR-11 Continuous Autosave**: State is continuously persisted with an RPO of 30 seconds or less.
-- **BR-13 AI Proxy is the Only Path**: Workspaces hold only short-lived session tokens—never real provider API keys.
-- **BR-18 & BR-20 Human in the Loop**: AI scores are evidence citations for a human reviewer. No auto-rejections.
+## The ten design principles
 
-### 3. Review Sprint 2 System Architecture & Contracts
-- **[Task Template Sector Taxonomy](/docs/architecture/template-taxonomy)**: Multi-industry blueprint matrix combining technical disciplines with commercial verticals.
-- **[Candidate Autosave & State Restoration](/docs/architecture/candidate-autosave)**: 30-second RPO persistence engine, Git diff capture, and fullscreen disconnect handling.
-- **[AI Proxy Gateway Architecture](/docs/architecture/ai-proxy-gateway)**: Standalone Fastify gateway on port 4000, sliding-window RPM, and spend cap policies.
-- **[Autonomous Reviewer Agent Pipeline](/docs/architecture/reviewer-pipeline)**: Independent reviewer personas (Archie, Logic, Synergy, Shield, Omni) and mandatory evidence citations (BR-19).
-- **[AWS Staging Infrastructure](/docs/architecture/aws-staging-infrastructure)**: ECS Fargate cluster, ALB SSL routing, Amazon RDS Multi-AZ, and S3 evidence vaults.
-- **[Autonomous Testing Protocols (DAT & QAT)](/docs/operations/qa-sop)**: Decoupled testing tracks for developers and QA automation engineers.
+Full text and rationale: [Design principles](/docs/architecture/design-principles).
 
-### 4. Review Your Role Playbook
-Select your team perspective using the top navigation switcher or the links below:
-- **[Software Development Engineer (SDE) Playbook](/docs/roles/sde)**: Fastify API, Next.js portals, container runtime, and definition of done.
-- **[AI & Evaluator Engineering Playbook](/docs/roles/ai)**: Reviewer agent pipelines, rubric evaluation, token quotas, and AI Proxy firewalls.
-- **[QA & Test Automation Playbook](/docs/roles/qa)**: Multi-tenant RLS test suites, cross-tenant 404 assertions, and E2E testing.
-- **[Product & Engineering Management Playbook](/docs/roles/managing)**: Product roadmap, commercial pricing, quote builder, and team governance.
+| # | Principle | Rule |
+|---|---|---|
+| P1 | No automated rejection | AI only recommends (Proceed, Human review, Not now). Every harmful outcome goes to a human queue with a reason and an appeal path. |
+| P2 | Code computes every amount | Integer paise and basis points. No API accepts a typed fee, GST or refund amount. |
+| P3 | Immutable audit | An append-only, hash-chained `audit_log` records scores, flags, verdicts, overrides, fee changes, ID and recording views, shortlist views, exports, sign-ins and device sign-outs. |
+| P4 | Config is data | Thresholds, fees, weights and taxonomy are versioned settings. Each decision stores the settings version it used. |
+| P5 | Provider isolation | Every provider sits behind an adapter with a mock. On an outage the system pauses safely, tells the user and alerts Ops. |
+| P6 | Fairness by construction | Institution, gender, age, religion, caste, origin and photo are never used in scoring or ranking. Education stays hidden from interviewers and clients until booking. |
+| P7 | Least privilege | Only Ops and Admin see ID images and recordings, and every access is logged. |
+| P8 | Trial isolation | Candidate code runs only in GitHub Codespaces, never on SmartDude servers. |
+| P9 | Contracts first | Change the Zod contract first, then the mocks, then the consumers. Contracts are frozen per iteration. |
+| P10 | Event log | All analytics go through one `track()` call into an events table. |
 
----
+## Key numbers cheat sheet
 
-## Role Perspectives
+| Topic | Number |
+|---|---|
+| Shortlist delivery | 3 candidates per opening within 72 hours of Ops approval; target within 72 hours for 80% of jobs |
+| Ops approval of a Job Profile | Within 1 working day; the 72-hour clock starts at approval |
+| Match invites | Top 10 candidates, 24 hours to opt in, then a 10-15 minute job-fit AI interview within 24 hours |
+| Shortlist link | Expires after 14 days; up to 9 profiles per link (3 per opening) |
+| Offer answer | Candidate has 72 hours to accept or decline |
+| Placement fee | Fee percentage times first-year CTC, never below the minimum. Proposed default 10%, minimum Rs 50,000, plus GST 18% |
+| Fee example | CTC Rs 12,00,000 gives fee Rs 1,20,000 plus GST Rs 21,600, invoice Rs 1,41,600 |
+| Invoice and payment | Invoice within 1 hour of joining confirmation; due in 7 days; reminders at 3 and 7 days overdue; Ops alerted at 10 days |
+| Guarantee | 90 days from joining (proposed default); refund 75% (days 1-30), 50% (31-60), 25% (61-90) |
+| Non-circumvention | 12 months after the last introduction |
+| Sign-in code | Valid 5 minutes, 3 attempts, resend after 30 seconds, at most 5 per hour |
+| CV reading | Under 15 seconds for 95% of CVs; PDF or DOCX up to 5 MB |
+| AI entry interview | 20-30 minutes, six communication dimensions scored 1-5 |
+| Work trial | 3-4 hours of work inside a 48-hour window; AI budget proposed at 5 to 8 USD |
+| Session Q&A | 10 minutes, taken within 72 hours |
+| Live defense | 35-minute script; slots from the next 14 days; rubric submitted within 2 hours |
+| AI grader gate | Cohen's kappa of 0.6 or more against human grading |
+| Voice turn latency | 2 seconds or less, 95% of the time |
+| Availability | 99.5% monthly, measured 8 am to 11 pm IST |
+| Capacity (first 12 months) | 5,000 sign-ups, 1,500 AI interviews, 600 trials and 100 defenses per month; 50 concurrent AI interviews |
+| Page speed | 2 seconds or less on 4G; WCAG 2.1 AA |
+| Quiet hours | No non-urgent messages from 9 pm to 8 am IST |
+| Data requests | Completed within 30 days |
 
-<Cards>
-  <Card
-    title="Software Development Engineer (SDE)"
-    href="/docs/roles/sde"
-    description="Backend Fastify API, Next.js web portals, Sysbox workspace orchestration, Docker-in-Docker, and Kysely."
-  />
-  <Card
-    title="AI & Evaluator Engineering"
-    href="/docs/roles/ai"
-    description="Reviewer agent pipelines, rubric evaluation, AI Proxy egress firewalls, model allowlists, and spend cap enforcement."
-  />
-  <Card
-    title="QA & Test Automation"
-    href="/docs/roles/qa"
-    description="PostgreSQL Row-Level Security verification, cross-tenant 404 tests (BR-01), Playwright E2E suites, and SOC 2 audits."
-  />
-  <Card
-    title="Product & Engineering Management"
-    href="/docs/roles/managing"
-    description="Product roadmap, commercial pricing, quote builder, Razorpay billing, and the 33 Inviolable Business Rules (BR-01 to BR-33)."
-  />
-</Cards>
+## Version note
 
----
+This is **Knowledge Base v1.0.0 (SmartDude rebase, 2026-12-09)**. The documentation was rebuilt around the SmartDude PRD (7 December 2026) and the SmartDude architecture knowledge base. The one engineering change against architecture v1.0 is that the NestJS API runs on Fastify instead of Express.
 
-## Core Documentation Sections
+- What changed and when: [Release history](/docs/operations/release-history)
+- How the knowledge base is owned and changed: [Knowledge base governance](/docs/operations/knowledge-base-governance)
 
-<Cards>
-  <Card
-    title="Knowledge Base Governance & PR Workflow"
-    href="/docs/operations/knowledge-base-governance"
-    description="Ownership matrix for Tino, Vishal V, and Prithivi, PR contribution guidelines, review SLA, and version release lifecycle."
-  />
-  <Card
-    title="Version Release History (v0.3.0)"
-    href="/docs/operations/release-history"
-    description="Official milestone changelogs, architecture evolution records, and sprint-by-sprint release notes."
-  />
-  <Card
-    title="Product Knowledge Base"
-    href="/docs/knowledge-base/00-start-here"
-    description="The complete 20-chapter product and business specification: user journeys, AI controls, workspaces, and lifecycles."
-  />
-  <Card
-    title="Business Requirements Document (BRD)"
-    href="/docs/brd/overview"
-    description="Official 150-requirement BRD: full acceptance criteria, 39-step user flow, state models, edge cases, and traceability."
-  />
-  <Card
-    title="Task Template Taxonomy"
-    href="/docs/architecture/template-taxonomy"
-    description="Blueprint matrix across 5 technical sectors and 6 commercial industries with environment slot definitions."
-  />
-  <Card
-    title="Candidate Workspace Autosave"
-    href="/docs/architecture/candidate-autosave"
-    description="Continuous 30-second RPO persistence, Git diff tracking, fullscreen exit anti-cheat, and state restoration."
-  />
-  <Card
-    title="AI Proxy Gateway (:4000)"
-    href="/docs/architecture/ai-proxy-gateway"
-    description="Zero-knowledge AI proxy gateway, OpenRouter relay, sliding-window rate limiting, and spend cap policies."
-  />
-  <Card
-    title="Reviewer Agent Pipeline"
-    href="/docs/architecture/reviewer-pipeline"
-    description="Independent evaluator personas (Archie, Logic, Synergy, Shield, Omni) and mandatory evidence citation schemas."
-  />
-  <Card
-    title="AWS Staging Infrastructure"
-    href="/docs/architecture/aws-staging-infrastructure"
-    description="Terraform-managed ECS Fargate cluster, ALB routing, Amazon RDS Multi-AZ, and ElastiCache Redis topology."
-  />
-  <Card
-    title="Autonomous Testing SOPs"
-    href="/docs/operations/qa-sop"
-    description="Developer Autonomous Testing (DAT) and QA Autonomous Testing (QAT) decoupled testing workflows."
-  />
-</Cards>
+### Who owns what
 
----
+| Person | Role |
+|---|---|
+| Tino | Primary Owner: System Architect, Platform and QA Automation Lead |
+| Vishal V | Backend Lead |
+| Prithivi | AI Systems Lead |
+| Thiganth and Raja | QA Team, under Tino's QA leadership |
 
-## AI-DLC Documentation Governance Protocol
-
-> [!IMPORTANT]
-> HelloSmart operates under the **AI Developer Life Cycle (AIDLC) Documentation Rule**:
->
-> Whenever a developer or AI coding agent modifies database schemas (`packages/contracts/db/`), changes API schemas (`packages/contracts/openapi/`), or alters service architecture, the team lead **must update these docs via PR to `docs-hellosmart`**.
->
-> Primary Owner **Tino** reviews and merges all documentation changes, ensuring the Knowledge Base remains the immutable Single Source of Truth.
+Any other ownership shown in these docs is proposed, not confirmed. See [Team](/docs/operations/team).

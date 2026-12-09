@@ -1,0 +1,115 @@
+---
+title: "FR-6 Client onboarding, matching and shortlist"
+description: "Spec: hire by skill or role, which vetted skills count, two-step matching with default weights, shortlist and offers, FR-6.1 to FR-6.12 and AC-6.1 to AC-6.19."
+---
+
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+
+# FR-6 Client onboarding, hire by skill or role, matching and shortlist
+
+A client asks for a hire by skill or by role; matching first keeps only candidates who meet every hard requirement, then ranks them by a weighted score. The top matches opt in and take a short job-fit interview, and the client receives 3 profiles per opening within 72 hours of approval.
+
+## User stories
+
+- As a client, I ask for "a React developer, Mid level" or "a Back-End developer, Senior" and get 3 vetted candidates within 72 hours.
+- As a client, I see which of each candidate's skills are vetted and which are only claimed.
+- As a candidate with several skills, I am considered for every job my vetted skills and role fit.
+- As Ops, I approve each Job Profile and pick the final 3 from a ranked list.
+
+## Defining a job
+
+| Hire type | Client chooses | Optional |
+|---|---|---|
+| By skill | 1-3 skills from React, Node.js, JavaScript, Next.js, Java, each marked Must-have or Nice-to-have; level | Minimum hands-on years per skill |
+| By role | One role from Full-Stack, Front-End, Back-End; level; the client's stack (required) | Preferred skills as Nice-to-have |
+
+Both types also set: CTC budget range, city or work mode, maximum notice period, number of openings, target joining date, and the weights on skill dimensions (preset by Ops, adjustable).
+
+**Stack rule.** A by-role request must name the client's stack, JavaScript (Node.js, React or Next.js) or Java. The stack is a hard filter, so a Java team never receives Node.js candidates for a Back-End role.
+
+## Which vetted skills and roles count
+
+| Requested | Candidates who qualify |
+|---|---|
+| Skill: React | Vetted on Front-End (React), Front-End (Next.js) or Full-Stack |
+| Skill: Next.js | Vetted on Front-End (Next.js) or Full-Stack |
+| Skill: Node.js | Vetted on Back-End (Node.js) or Full-Stack |
+| Skill: Java | Vetted on Back-End (Java) |
+| Skill: JavaScript | Vetted on any JavaScript track (not Java) |
+| Role: Front-End | Vetted Front-End or Full-Stack |
+| Role: Back-End | Vetted Back-End on the client's stack (Node.js or Java), or Full-Stack when the stack is JavaScript |
+| Role: Full-Stack | Vetted Full-Stack only |
+
+## Matching rules
+
+### Step 1: eligibility
+
+A candidate is considered only if all of these hold:
+
+1. Status is Available, or In process on fewer than 3 jobs.
+2. Vetted level equals the job's level (one level either side only if the client allows it).
+3. By role: the candidate's vetted role qualifies per the table above and their track matches the client's stack. By skill: every Must-have skill qualifies per the table above and meets any minimum years.
+4. Expected CTC is within the budget; up to 10% above is allowed and shown to Ops.
+5. Notice period is within the client's maximum, and city or work mode is compatible.
+
+### Step 2: ranking
+
+Each eligible candidate gets a score out of 100. Admin sets the weights; defaults:
+
+| Factor | Default weight | How it is scored |
+|---|---|---|
+| Skill fit | 40 | Full points per Vetted Must-have skill; Nice-to-have skills add points, Vetted more than Claimed |
+| Work quality | 35 | Trial and defense rubric, weighted toward evidence for the requested skills |
+| Relevant experience | 15 | Hands-on years and recency in the requested skills or role |
+| Communication | 10 | AI interview communication scores |
+
+Ties go to the shorter notice period, then to the candidate who was shortlisted least recently.
+
+If fewer than 10 candidates are eligible for a by-skill job, Ops may include candidates whose Must-have skill is Claimed with at least the minimum years; they are labelled "skill claimed, not vetted" on the shortlist.
+
+## Requirements
+
+| ID | Requirement |
+|---|---|
+| FR-6.1 | Client onboarding: company details, business verification, users with a company email domain, acceptance of the client agreement ([FR-7](/docs/prd/fr7-placement-fee-and-guarantee)), and a billing contact with GST details. |
+| FR-6.2 | Job intake: the client picks the hire type and fills the fields under "Defining a job", or pastes a job description that the product turns into those fields for the client to confirm. |
+| FR-6.3 | Ops approves the Job Profile within 1 working day. The 72-hour shortlist clock starts at approval. |
+| FR-6.4 | Requirements based on gender, age, religion, caste, marital status, disability or any other protected attribute are removed and the client is told why. |
+| FR-6.5 | Matching follows the two tables and steps above. The top 10 receive an invite showing skills or role, level and CTC range; the company name is shown once they opt in. Candidates have 24 hours to opt in. |
+| FR-6.6 | Each candidate who opts in takes a 10-15 minute job-fit AI interview within 24 hours: interest in the domain, motivation, notice period and expected CTC. Identity is checked by face match. |
+| FR-6.7 | Ops sees the ranked list with every score and its evidence, and picks 3 per opening. |
+| FR-6.8 | The shortlist is a secure link: opens only for signed-in users from the client's company email domain, expires after 14 days, and logs every view. Each profile opened counts as an introduction (see FR-7). |
+| FR-6.9 | For each profile the client chooses Book interview or Not a fit, with a reason from a short list. |
+| FR-6.10 | Book interview shows slots that suit the candidate and the client's calendar, creates the session and sends reminders to both. The client may run further rounds of its own. |
+| FR-6.11 | To hire, the client records the offer in the product: offered first-year CTC, joining date and job title. The candidate accepts or declines in the product within 72 hours. |
+| FR-6.12 | Clients and candidates message only through the product until the offer is accepted; contact details are shared at acceptance. |
+
+## Acceptance criteria
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| AC-6.1 | Job approved with at least 3 suitable opt-ins | Shortlist link sent within 72 hours |
+| AC-6.2 | By-skill job for Next.js; a Full-Stack candidate is vetted on Next.js | Candidate is eligible and ranked |
+| AC-6.3 | By-role job for Full-Stack; a candidate is vetted on Front-End (React) with Node.js Claimed | Candidate is not eligible |
+| AC-6.4 | By-skill job with React and Node.js as Must-have | Only candidates with both vetted (Full-Stack track) are eligible, unless Ops widens to Claimed skills |
+| AC-6.5 | Fewer than 10 candidates are eligible | All eligible are invited; Ops sees the gap at approval and may widen per the matching rules |
+| AC-6.6 | Fewer than 3 pass the job-fit interview within 48 hours | Client gets those ready and a new expected date for the rest |
+| AC-6.7 | Budget is below the expected CTC of every eligible candidate | Ops is warned at approval; client is told before the clock starts |
+| AC-6.8 | Job description is too vague to fill the fields | Client is asked up to 3 specific questions; the clock waits for the answers |
+| AC-6.9 | Job description contains a discriminatory requirement | That requirement is removed and recorded; client is told |
+| AC-6.10 | Client marks all 3 profiles Not a fit | One free replacement shortlist within 72 hours, using the reasons |
+| AC-6.11 | A shortlisted candidate withdraws | Replacement profile added within 48 hours |
+| AC-6.12 | Two clients make offers to the same candidate | The candidate chooses; the other client is told and offered a replacement within 48 hours |
+| AC-6.13 | Shortlist link opened by someone outside the client's email domain | Access denied; a client admin can approve access |
+| AC-6.14 | Client does not attend a booked interview | Candidate notified; one rebooking allowed; a second no-show is flagged to Ops |
+| AC-6.15 | Candidate does not answer an offer within 72 hours | Offer lapses; client offered the next candidate |
+| AC-6.16 | Job paused or cancelled | Candidates in process notified within 1 hour and returned to Available |
+| AC-6.17 | Job has several openings | 3 profiles per opening, up to 9 per link |
+| AC-6.18 | By-role Back-End job with Java as the client's stack | Only Back-End (Java) candidates are eligible; Node.js and Full-Stack candidates are excluded |
+| AC-6.19 | By-role job submitted without a stack | Client is asked for the stack before the Job Profile can be confirmed |
+
+## Related
+
+- Knowledge base: [How a client hires](/docs/knowledge-base/10-how-a-client-hires), [Matching and shortlists](/docs/knowledge-base/11-matching-and-shortlists)
+- Architecture: [API domain modules](/docs/architecture/api-domain-modules), [State machines](/docs/architecture/state-machines), [Scoring and evals](/docs/architecture/scoring-and-evals), [Notifications and workers](/docs/architecture/notifications-and-workers)
+- Next spec: [FR-7 Placement fee and guarantee](/docs/prd/fr7-placement-fee-and-guarantee)

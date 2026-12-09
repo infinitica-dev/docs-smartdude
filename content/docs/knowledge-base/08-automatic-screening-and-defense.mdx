@@ -1,0 +1,138 @@
+---
+title: "Automatic screening and the live defense"
+description: "How SmartDude decides who earns a live defense, and how the defense catches proxies and confirms authorship of the work."
+---
+
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+
+After the work trial, a candidate meets two automatic checks (FR-3A) and then one human interview, the live defense (FR-4). The checks exist so that interviewer time is spent only on likely passes. The defense exists to catch proxies and to confirm that the candidate really wrote and understands the work. Spec pages: [FR-3A](/docs/prd/fr3a-automatic-screening) and [FR-4](/docs/prd/fr4-live-defense).
+
+```mermaid
+flowchart LR
+  T["Work trial scored"] --> Q["Session Q and A<br/>10 min AI"]
+  Q --> C["Consistency score"]
+  C --> R{"Invite rule met?"}
+  R -->|"yes, capacity"| D["Defense invite<br/>slots in next 14 days"]
+  R -->|"flag unresolved"| H["Human review"]
+  R -->|"no capacity"| E["Eligible, waits up to 60 days"]
+  D --> L["Live defense<br/>35-minute script, one human"]
+  L --> V["Vetted Profile"]
+```
+
+## Part 1: automatic screening (FR-3A)
+
+Target: a defense pass rate of 60-70%.
+
+### Session Q&A
+
+A 10-minute AI interview about the candidate's own trial session.
+
+| Rule | Detail |
+|---|---|
+| Invite | Sent automatically when the trial meets its threshold (FR-3A.1) |
+| Deadline | The candidate takes it within 72 hours |
+| Identity | Face match against the verified ID photo at the start and at 2 random points |
+| Questions | 3 about specific moments in the candidate's session (for example "At 1:12 the agent added a cache and you reverted it. Why?"), 1 about a seeded trap, 1 about what they would change next |
+| Scoring | Accuracy against the session record, depth of reasoning and clarity, each 1-5 with quotes |
+| Fairness against sharing | Questions are generated per candidate, so answers cannot be passed around |
+
+### Consistency score
+
+Calculated automatically, with no effort from the candidate, from four sources: CV claims, AI interview answers, trial behaviour and the session Q&A.
+
+- It flags mismatches, for example years claimed in a skill against the skill shown in the trial, or written English in the pull request far stronger than in spoken answers.
+- Each flag shows the evidence from both sides.
+- A flag goes to the defense interviewer as a topic to probe, or to Human review if severe.
+
+### The defense invite rule
+
+A defense invite is sent only when all three hold (FR-3A.9):
+
+1. The trial meets its threshold.
+2. The session Q&A meets its threshold.
+3. No integrity or consistency flag is unresolved.
+
+Invites go out in order of combined score, limited to interviewer capacity in the next 14 days (FR-3A.10). Candidates who qualify but do not fit stay Eligible for 60 days.
+
+### Screening: key acceptance criteria
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| AC-3A.1 | Q&A and consistency checks pass | Defense invite sent automatically |
+| AC-3A.2 | Answers contradict the session record | Low accuracy score; Human review, never auto-rejected |
+| AC-3A.3 | Face does not match during the Q&A | Q&A stops, integrity flag, account goes to Ops review |
+| AC-3A.4 | Q&A not taken within 72 hours | One reminder; after 7 days the trial result lapses, new trial after 30 days |
+| AC-3A.5 | Connection drops during the Q&A | Rejoin within 15 minutes to continue; otherwise one fresh restart with new questions |
+| AC-3A.6 | Severe consistency flag | Defense held until Human review clears it within 3 working days |
+| AC-3A.7 | Q&A below threshold | Feedback summary sent; new trial after 90 days |
+| AC-3A.8 | More candidates qualify than interviewers can see in 14 days | Highest combined scores first; others stay Eligible for 60 days |
+
+## Part 2: the live defense (FR-4)
+
+A recorded video session where a human interviewer has the candidate explain and change their own trial work. It is the only human interview in the whole candidate journey. The interviewer judges the work, not the background.
+
+### Identity at the defense
+
+The government ID was already verified through Persona before the trial. At the defense the face is matched live against that verified ID photo; no new document is collected (FR-4.1). If the live face match fails, the interviewer ends the session (FR-4.2). ID images are visible only to Ops and Admin; interviewers see only "ID verified" and the verified photo (FR-4.3).
+
+### Automatic scheduling
+
+Ops never schedules a defense by hand.
+
+| Rule | Detail |
+|---|---|
+| Trigger | Passing automatic screening (FR-3A.9) sends the invite with slots from the next 14 days (FR-4.4) |
+| Slot source | Live availability of interviewers qualified for the candidate's track and level; assignment balances load (FR-4.5) |
+| Conflicts | Interviewers declare conflicts (same institution, personal relationship, prior contact) and are never assigned to them; one who finds a conflict at the session recuses and it is rebooked (FR-4.6) |
+| Booking | Creates the video link and calendar entries for both sides (FR-4.7) |
+| Reminders | Candidate by WhatsApp and email at 24 hours and 1 hour before; interviewer by email at 24 hours (FR-4.8) |
+| Reschedule | Once, free of charge, up to 12 hours before the slot (FR-4.9) |
+| Prep pack | Available to the interviewer 24 hours before the slot (FR-4.10) |
+
+### The interviewer console
+
+| Stage | What the interviewer sees or does |
+|---|---|
+| Before (prep, 5 minutes) | ID-checked photo and "ID verified" status; track, claimed level and claimed skills with years; trial repository and pull request; AI score report with rubric scores and evidence; flagged commits and code areas; session timeline with key moments and seeded-trap results; resume consistency results from FR-2; the 5 suggested questions and the live change request |
+| Hidden on purpose | College or institution name, grades, resume prestige signals, the candidate's photo from social profiles |
+| During (35-minute script) | Live identity indicator; a timer per part: 10 minutes walking through their own code including specific session moments; 15 minutes making the live change with the workspace's AI tools while sharing their screen; 5 minutes on "where did the AI get it wrong?"; 5 minutes for the candidate's questions; private notes |
+| After (within 2 hours) | Rubric 1-5 on: owns the code, depth of reasoning, live change, AI judgment, communication. Vetted level. Integrity verdict: Pass, Suspected proxy or Fail. A written reason for any verdict other than Pass |
+
+### Outcome rules
+
+| Outcome | What happens |
+|---|---|
+| Integrity Pass and rubric average at or above the Admin threshold | Vetted Profile created ([FR-5](/docs/knowledge-base/09-the-vetted-profile)) (FR-4.11) |
+| Suspected proxy | A second interviewer reviews the recording within 3 working days; both must agree before a Fail for integrity (FR-4.12) |
+| Fail | Feedback summary; reapply after 6 months. Integrity fails state only "we could not verify the work as yours" (FR-4.13) |
+| Calibration | 10% of defenses are scored again by a second interviewer; interviewers whose scores drift are flagged to Admin (FR-4.14) |
+| Defense log | The product logs every defense: interviewer, candidate, date, duration and whether the rubric was submitted. It calculates no pay; interviewers are paid manually from a monthly export (FR-4.15) |
+
+### Defense: key acceptance criteria
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| AC-4.1 | Candidate books a slot | Both calendars updated, link created, reminders scheduled, prep pack ready 24 hours before |
+| AC-4.2 | Candidate's ID was cleared by Ops review, not automatically | Interviewer is told and confirms identity carefully at the start |
+| AC-4.3 | Booking selfie does not match the verified ID photo | Booking blocked; account goes to Ops review |
+| AC-4.4 | Face at the defense does not match | Interviewer ends the session; verdict Suspected proxy; second review triggered |
+| AC-4.5 | Candidate does not join within 10 minutes | No-show; first time one new booking allowed, second time a 30-day wait |
+| AC-4.6 | Interviewer does not join within 10 minutes or cancels | Candidate offered priority slots within 48 hours with an apology; interviewer no-show recorded |
+| AC-4.7 | No interviewer slots in the next 14 days | Candidate told and placed on a priority list; Ops alerted |
+| AC-4.8 | Connection fails mid-defense | Continue within 30 minutes; otherwise free rebooking with the same interviewer if possible |
+| AC-4.9 | Recording fails | Defense rerun free of charge; candidate told why |
+| AC-4.10 | Candidate declines recording | Defense cannot take place; candidate told recording is required |
+| AC-4.11 | Someone else seen or heard helping during the live change | Timestamps noted; verdict Suspected proxy; second review |
+| AC-4.12 | Rubric not submitted after 24 hours | Reminder; after 48 hours Ops alerted and the defense is marked incomplete in the log |
+| AC-4.13 | Interviewer recognises the candidate personally | Recuses; rebooked with another interviewer within 72 hours |
+| AC-4.14 | Interviewer and AI trial scores differ by 2 points or more on average | Goes to the calibration queue; result not delayed unless integrity is in question |
+| AC-4.15 | Candidate appeals a Fail | A different interviewer reviews the recording within 5 working days; decision is final and recorded |
+| AC-4.16 | Candidate reschedules a second time | Allowed only if more than 12 hours ahead and counts as a no-show for the AC-4.5 rules |
+
+## Why it is built this way
+
+- No automated rejection: the AI never fails a candidate alone. Low accuracy, severe flags and face mismatches all route to a person.
+- Two people must agree before an integrity Fail, because it is the most damaging outcome a candidate can receive.
+- Hiding institution names keeps interviewers judging the work.
+
+Next: [the Vetted Profile](/docs/knowledge-base/09-the-vetted-profile).

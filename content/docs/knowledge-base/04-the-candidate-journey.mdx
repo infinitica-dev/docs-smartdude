@@ -1,0 +1,131 @@
+---
+title: "The candidate journey"
+description: "The whole candidate journey in 3 phases and 13 steps: stages, what moves a candidate forward, waits and other outcomes."
+---
+
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+
+Full requirements: [Journey and states](/docs/prd/journey-and-states). State machines: [State machines](/docs/architecture/state-machines).
+
+## The idea in one paragraph
+
+A candidate passes four stages **once**, ending at the live defense where proxies are caught. After that, each job only adds a short opt-in and job-fit check before the shortlist. The live defense is the **only human interview**. Outcome data from each hire flows back into scoring.
+
+## The 13 steps in 3 phases
+
+| Phase | Steps |
+|---|---|
+| 1. Get vetted (once) | 1 Sign up and light ID check; 2 AI entry interview; 3 Government ID check; 4 Work trial; 5 Automatic screening (session Q&A and consistency score); 6 Live defense; 7 Vetted Profile created |
+| 2. Get matched (per job) | 8 Match invite and opt-in; 9 Job-fit AI interview; 10 Shortlisted; 11 Client interview and offer |
+| 3. Get placed | 12 Joining and identity on joining day; 13 Guarantee period, then 30/60/90-day check-ins |
+
+```mermaid
+flowchart LR
+  subgraph P1["Phase 1: Get vetted (once)"]
+    A["1 Sign up and light ID"] --> B["2 AI entry interview"]
+    B --> C["3 Government ID check"]
+    C --> D["4 Work trial"]
+    D --> E["5 Automatic screening"]
+    E --> F["6 Live defense"]
+    F --> G["7 Vetted Profile"]
+  end
+  subgraph P2["Phase 2: Get matched (per job)"]
+    H["8 Opt in"] --> I["9 Job-fit interview"]
+    I --> J["10 Shortlisted"]
+    J --> K["11 Interview and offer"]
+  end
+  subgraph P3["Phase 3: Get placed"]
+    L["12 Joins"] --> M["13 Guarantee and ratings"]
+  end
+  G --> H
+  K --> L
+  M -.->|"outcome data"| D
+```
+
+## Candidate stages
+
+Business stage names come from the PRD. The Outcomes column lists what happens when a candidate does not simply move forward.
+
+| Stage | Moves forward when | Other outcomes |
+|---|---|---|
+| Signed up | Light ID checks pass and CV details confirmed | Ops review (duplicate or mismatch flags) |
+| Ready for AI interview | Recommendation is Proceed | Human review; Not now (retry after 90 days) |
+| ID check | Persona government ID check passes | Second ID or Ops video check; Ops review on mismatch |
+| Ready for work trial | Trial score meets threshold | Not submitted (retry after 30 days); Below threshold (retry after 90 days) |
+| Automatic screening | Session Q&A meets threshold, consistency score has no unresolved flags, and capacity exists | Below threshold (retry after 90 days); Flagged (Human review); Eligible, waiting (up to 60 days) |
+| Defense booked | Integrity Pass and rubric meets threshold | Suspected proxy (second review); Fail (reapply after 6 months); no-show rules in FR-4 |
+| Vetted | Opts in to a matched job | Paused; Re-vetting due; Closed |
+| In process | Accepts an offer | Returns to Vetted if not chosen |
+| Offer accepted | Client confirms the joining date has passed and the candidate joined | Did not join: returns to Vetted; client gets a replacement |
+| Placed | Guarantee period ends | Left in the guarantee period: returns to Vetted; client gets a replacement |
+
+## Waits and windows to remember
+
+| Window | Length | Where |
+|---|---|---|
+| Invite to start the AI interview | 7 days; renewable once | [FR-2](/docs/prd/fr2-ai-entry-interview) |
+| Pause and resume an unclear interview | Within 24 hours | FR-2 |
+| Not now, or Below threshold, retry | After 90 days | FR-2, FR-3 |
+| Trial window | 48 hours for 3-4 hours of work | [FR-3](/docs/prd/fr3-id-check-and-work-trial) |
+| Not submitted, retry | After 30 days, with a different variant | FR-3 |
+| Session Q&A to be taken | Within 72 hours | [FR-3A](/docs/prd/fr3a-automatic-screening) |
+| Defense slots offered | Next 14 days | [FR-4](/docs/prd/fr4-live-defense) |
+| Eligible, waiting for capacity | Up to 60 days | FR-3A |
+| Defense Fail, reapply | After 6 months | FR-4 |
+| Re-vetting | After 12 months | [FR-5](/docs/prd/fr5-vetted-profile) |
+
+## What each stage means in plain words
+
+### Stage by stage
+
+1. **Signed up.** The candidate accepts consent terms, enters details, uploads a CV, confirms what was read, chooses a track, verifies email and mobile and takes a selfie. See [Sign-up and sign-in](/docs/knowledge-base/05-sign-up-and-sign-in).
+2. **Ready for AI interview.** An invite goes out within 5 minutes. The candidate takes a 20-30 minute voice interview within 7 days. See [The AI entry interview](/docs/knowledge-base/06-the-ai-entry-interview).
+3. **ID check.** One Persona government ID check opens the work trial. See [ID check and work trial](/docs/knowledge-base/07-id-check-and-work-trial).
+4. **Ready for work trial.** The candidate starts a 3-4 hour task on their track in a hosted workspace.
+5. **Automatic screening.** A 10-minute AI session Q&A and a consistency score decide whether a defense invite is sent. See [Automatic screening and defense](/docs/knowledge-base/08-automatic-screening-and-defense).
+6. **Defense booked.** The candidate books two clicks from real slots; a human interviewer runs a 35-minute defense.
+7. **Vetted.** A Vetted Profile is created. See [The Vetted Profile](/docs/knowledge-base/09-the-vetted-profile).
+8. **In process, Offer accepted, Placed.** The per-job path: opt-in, job-fit interview, shortlist, offer, joining, guarantee. See [Matching and shortlists](/docs/knowledge-base/11-matching-and-shortlists) and [After the hire](/docs/knowledge-base/13-after-the-hire-and-outcomes).
+
+## Job stages (for the client side)
+
+| Stage | Moves forward when | Other outcomes |
+|---|---|---|
+| Draft | Client confirms the Job Profile | Abandoned after 30 days |
+| Awaiting approval | Ops approves (starts the 72-hour clock) | Returned to client with questions |
+| Matching | 3 candidates per opening pass the job-fit check | Partial shortlist with a new expected date |
+| Shortlist sent | Client books at least one interview | Free replacement shortlist if all are Not a fit |
+| Interviewing | Client makes an offer and the candidate accepts | Next candidate, or a new shortlist |
+| Awaiting joining | Candidate joins on the agreed date | Did not join: replacement shortlist |
+| Filled | Placement fee paid and guarantee period ends | Replacement during the guarantee period |
+| Paused or Cancelled | Client resumes | Candidates in process are released |
+
+## Engineering state ids
+
+The architecture defines the candidate state machine as: `signed_up` to `cv_confirmed` to `light_id_passed` to `ready_for_ai_interview` to `interviewed` to `idv_passed` to `in_trial` to `trial_scored` to `screened` to `defense_booked` to `vetted`. The mapping to business names is in [Core concepts](/docs/knowledge-base/02-core-concepts#business-names-versus-engineering-names). Consolidated lifecycles: [Lifecycles at a glance](/docs/knowledge-base/15-lifecycles-at-a-glance).
+
+```mermaid
+stateDiagram-v2
+  [*] --> signed_up
+  signed_up --> cv_confirmed
+  cv_confirmed --> light_id_passed
+  light_id_passed --> ready_for_ai_interview
+  ready_for_ai_interview --> interviewed
+  interviewed --> idv_passed
+  idv_passed --> in_trial
+  in_trial --> trial_scored
+  trial_scored --> screened
+  screened --> defense_booked
+  defense_booked --> vetted
+  vetted --> [*]
+```
+
+## Principles that apply at every stage
+
+| Principle | What it means for the candidate |
+|---|---|
+| No automated rejection | Low and borderline results go to a person; every rejection names a reason category and offers an appeal |
+| Flags are not verdicts | Signs of outside help are flagged for review, never auto-rejected |
+| Feedback whatever the result | The candidate gets a written summary or feedback report at the AI interview and trial stages |
+| Always free | No fee at any stage |
+| Progress is saved | Sign-up saves after every step; the trial workspace saves continuously |

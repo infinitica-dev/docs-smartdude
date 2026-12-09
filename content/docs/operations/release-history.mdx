@@ -1,108 +1,38 @@
 ---
 title: "Knowledge Base Release History"
-description: "Chronological log of versioned Knowledge Base releases, milestone change summaries, and architectural evolution."
+description: "Versioned releases of the SmartDude knowledge base, starting with v1.0.0."
 ---
 
 <RoleBadge roles={["mgmt", "sde", "ai", "qa"]} />
 
-# Knowledge Base Version Release History
+# Knowledge base release history
 
-This document chronicles the official versioned releases of the **HelloSmart Product & Engineering Knowledge Base**. Every release represents a consolidated, verified snapshot of the platform's architecture, functional specifications, and implementation guidelines published by **Tino**.
+Every release is a verified snapshot of the SmartDude knowledge base, published by Tino (Primary KB Owner) following the [release process](/docs/operations/knowledge-base-governance#8-version-release-process).
 
----
+| Version | Date | Focus | Status |
+|---|---|---|---|
+| `v1.0.0` | 2026-12-09 | First SmartDude knowledge base, written from the PRD and architecture v1.0 | Current |
 
-## Release Milestones at a Glance
+## v1.0.0 (2026-12-09)
 
-| Version | Release Date | Milestone Focus | Primary Lead Authors | Status |
-|---|---|---|---|---|
-| **`v0.4.0`** | **November 25, 2026** | **Cloud Infra Optimization, Workspace Strategy & Exora Integration** | Tino, Vishal V, Prithivi, Allen | **Current Published** |
-| **`v0.3.0`** | November 18, 2026 | Sprint 2: Architecture & Governance Consolidation | Tino, Vishal V, Prithivi, QA Team | Archived |
-| **`v0.2.0`** | November 11, 2026 | Sprint 1: Multi-Tenancy, RLS & Sysbox Sandboxing | Tino, Vishal V | Archived |
-| **`v0.1.0`** | October 25, 2026 | Sprint 0: Foundation Product Architecture & BRD | Tino | Archived |
+**Theme**: the first release of the SmartDude (smartdude.ai) knowledge base, written from two sources: the PRD "Smartdude, Talent-as-a-Service Platform (MMP)" dated Dec 7, 2026, and the SmartDude architecture knowledge base (ARCHITECTURE.md v1.0).
 
----
+### Architecture note
 
-## Version 0.4.0 (Cloud & Team Scaling Milestone) — November 25, 2026
+No new architecture was decided in this release. The only change in code is that the NestJS API runs on **Fastify instead of Express**: same modules, a faster HTTP layer. See [ADR 0003](/docs/adr/0003-fastify-http-layer) and [Frameworks and versions](/docs/architecture/frameworks-and-versions).
 
-**Theme**: Cloud Infrastructure Cost Optimization, Simplified 2-Environment Topology, Candidate Workspace Execution Strategy, External Engineering Partner (Exora) Integration, and Core Team Ownership Matrix.
+### New sections
 
-### 1. Cloud Infrastructure & Cost Optimization
-- **Simplified 2-Environment Topology**: Eliminated the redundant 24/7 AWS Dev environment in favor of **QA (Staging)** and **Production** environments, plus a single on-demand start/stop EC2 instance for developer cloud testing.
-- **Networking Cost Reduction**: Consolidated from 3 multi-AZ NAT Gateways down to a single NAT Gateway (or `fck-nat` instance) for non-production environments, cutting over $100/month in idle networking fees.
-- **API Runtime Architecture**: Evaluated AWS ECS Fargate for core REST APIs and orchestration containers to eliminate static VM management overhead.
-
-### 2. Candidate Workspace Execution Strategy
-- **Option 2 (On-Demand EC2) with Pre-Baked AMI**: Documented the scale-to-zero on-demand EC2 execution model for candidate assessments. Mandated pre-baked AMIs (via Packer) containing OpenVSCode, Node.js, Python, and Docker CLI to drop cold boot latency from 2.5 minutes to under 45 seconds.
-- **Inactivity Watchdog & Auto-Termination**: Architected EventBridge and Lambda watchdogs to terminate abandoned or idle candidate EC2 instances after 15 minutes of inactivity, saving state to S3.
-- **Dynamic Routing**: Defined reverse proxy routing patterns (wildcard subdomain / Traefik) to dynamically connect candidate WebSocket sessions to newly provisioned private EC2 instances.
-
-### 3. External Engineering Partner (Exora) Integration
-- **Exora Deliverable Matrix**: Integrated a 5-member external engineering team with defined deliverables across Product Engineering (hiring flow, admin analytics, billing/plans), AI pipeline integration, E2E QA automation (Playwright), and DevOps CI/CD pipelines.
-- **PR Review & Quality Gates**: Mandated that all Exora contributions follow the central pull request review workflow under Tino and internal domain leads.
-
-### 4. Core Team Internal Ownership Matrix
-- **Tino Britty**: Platform Architecture, DevOps & Cloud Infrastructure oversight, and QA Automation Lead (E2E quality gates, tenancy RLS testing, DAT/QAT governance).
-- **Vishal V**: Product Engineering Lead (Portals, hiring workflows, billing, subscription logic).
-- **Prithivi**: AI Systems & Proxy Lead (AI proxy gateway, evaluator personas, rubric grading).
-- **Joshua Allen**: Product Management & Delivery Lead (Sprint planning, commercial agreements, invoices, vendor coordination).
-
----
-
-## Version 0.3.0 (Sprint 2 Milestone) — November 18, 2026
-
-**Theme**: Collaborative Documentation Governance, Task Template Sector Taxonomy, Candidate 30s Autosave Engine, Standalone AI Proxy Gateway, and Multi-Agent Evaluator Pipeline.
-
-### 1. Collaborative Governance & Workflows
-- **Knowledge Base Governance Framework**: Established the centralized documentation governance model designating **Tino** as Primary Owner and Release Coordinator, with **Vishal V** (Backend/DB) and **Prithivi** (AI Systems/Proxy) owning domain-specific content.
-- **Collaborative PR Workflow**: Introduced contributor guidelines (`CONTRIBUTING.md`), structured PR templates (`.github/pull_request_template.md`), branch naming standards (`docs/<lead>-<topic>`), and a 4-hour review SLA.
-- **Documentation Drift Protection**: Formalized the requirement to update documentation concurrently with code changes in the monorepo (`infinitica-org/hellosmart`).
-
-### 2. Task Template Sector Taxonomy
-- **Multi-Industry Blueprint System**: Documented the two-dimensional taxonomy model combining **Technical Sectors** (Software Development, DevOps, Data Science, QA Automation, Cybersecurity) across **Target Industries** (IT & Cloud Services, FinTech, Healthcare, E-Commerce, Manufacturing, Telecommunications).
-- **Template Manifest Architecture**: Detailed the structure of immutable template blueprints (`TemplateVersion`), environment slots, seed repositories, and privacy boundaries ensuring templates are strictly company-private (BR-02).
-
-### 3. Candidate 30s Autosave & State Restoration Engine
-- **30-Second RPO Autosave**: Documented the continuous state persistence engine (`packages/contracts/src/autosave.ts`) capturing dirty editor files, Git working tree diffs, terminal history buffers, and chat transcripts.
-- **Fullscreen Anti-Cheat Disconnect (BR-10)**: Documented the client-side Fullscreen API detection that transitions sessions to `disconnected` upon ESC exit, logging telemetry events and preventing blind cheating.
-- **Disconnect Countdown Continuation (BR-09)**: Detailed the server-enforced countdown timer that continues ticking during candidate disconnects (`pause_timer_on_disconnect` defaults to `false`).
-- **Snapshot State Restoration (BR-11)**: Documented seamless candidate session resumption from S3-backed workspace snapshots.
-
-### 4. Standalone AI Proxy Gateway (:4000)
-- **Zero-Knowledge Architecture**: Documented the standalone Fastify gateway operating on port 4000 (`services/ai-proxy`), mediating all LLM traffic for candidate workspaces.
-- **Token Quotas & Dollar Caps (BR-15)**: Documented sliding-window rate limiting in Redis and the two-tier spend cap policy (`AiProxySpendCapPolicy`): candidate warning at 80% and hard block with RFC 7807 `429 Too Many Requests` at 100%.
-- **OpenRouter & BYOK Integration**: Documented decrypted provider key resolution from AWS KMS (`ProviderKey`, BR-16) and platform key allocation tracking (BR-17).
-
-### 5. Multi-Agent Reviewer Pipeline
-- **Specialized Evaluator Personas**: Documented the 5 autonomous scoring agents in `services/reviewer`:
-  1. **Archie**: Architecture, system design, and modularity.
-  2. **Logic**: Core implementation, algorithm correctness, and edge cases.
-  3. **Synergy**: Version control discipline, Git hygiene, and commit structure.
-  4. **Shield**: Security invariants, dependency vulnerabilities, and input sanitization.
-  5. **Omni**: Aggregator arbiter synthesizing dimensional scores and detecting evaluator variance.
-- **Mandatory Evidence Citations (BR-19)**: Enforced that every score must cite concrete code evidence (`filePath`, `startLine`, `endLine`, `codeSnippet`, and `rationale`).
-- **Human-in-the-Loop Overrides (BR-20, BR-21)**: Documented immutable review versioning (`ReviewVersion`) and company-controlled result release toggles.
-
-### 6. AWS Staging & Testing Infrastructure
-- **ECS Fargate Deployment**: Documented the multi-tier staging infrastructure deployed via Terraform in AWS `eu-west-1`, hosting `hs-api`, `hs-web`, and `hs-ai-proxy` behind an Application Load Balancer (`staging.hellosmart.ai`).
-- **Autonomous Testing Protocols**: Published Developer Autonomous Testing (DAT) and QA Autonomous Testing (QAT) SOPs enabling decoupled, self-sufficient testing using zero-wait Prism mock servers.
-
----
-
-## Version 0.2.0 (Sprint 1 Milestone) — November 11, 2026
-
-**Theme**: Multi-Tenancy Architecture, PostgreSQL Row-Level Security, and Sandboxed Container Orchestration.
-
-- **Strict Multi-Tenancy (BR-01)**: Documented database isolation via PostgreSQL 16 Row-Level Security (RLS) policies enforcing `app.current_org_id()`.
-- **Sysbox Workspace Orchestration**: Published architecture specs for sandboxed Docker-in-Docker container runtimes isolating candidate development environments.
-- **33 Inviolable Business Rules**: Codified the core platform invariants (BR-01 through BR-33) governing access, security, AI controls, and candidate privacy.
-- **OpenAPI 3.1 Contract Suite**: Published REST API endpoints for candidate management, assessments, and workspace lifecycle.
-
----
-
-## Version 0.1.0 (Sprint 0 Baseline) — October 25, 2026
-
-**Theme**: Platform Inception, Business Requirements Document, and Engineering Standards.
-
-- **BRD Baseline**: Formatted and indexed all 150 business requirements across 6 functional pillars (Company, Candidate, Admin, Platform, Non-Functional, Expansion).
-- **Core Product Architecture**: Documented the modular monolith paradigm, technology stack selections, and initial domain models.
-- **Role-Oriented Playbooks**: Established foundational engineering playbooks for SDE, AI Engineer, QA, and Management roles.
+| Section | What it covers |
+|---|---|
+| [Knowledge base](/docs/knowledge-base/00-start-here) | 24 plain-language chapters on the product, journeys, hiring, fees, the Ops console, FAQ, glossary and requirement map |
+| [PRD](/docs/prd/overview) | The product requirements by area (FR-1 to FR-11), non-functional requirements, metrics and events, release plan and decisions, contract drafts |
+| [Roles](/docs/roles/sde) | Playbooks for SDE, AI, QA and management readers |
+| [Architecture](/docs/architecture/system-architecture) | Modular monolith plus AI services, monorepo and packages, API modules, principles P1-P10, state machines, auth, AI, voice, work trial gateway, scoring and evals, money engine, workers, AWS, providers |
+| [Database](/docs/database/data-model) | Data model, row-level security, audit and events |
+| [API](/docs/api/overview) | API overview |
+| [Security](/docs/security/data-classification) | Data classification, launch security checklist, threat model |
+| [Production](/docs/production/release-runbook) | Release runbook |
+| [Operations](/docs/operations/knowledge-base-governance) | Governance, branching and environments, onboarding, dev setup, team, QA SOP, incident response, observability |
+| [Planning](/docs/planning/delivery-plan) | The MMP delivery plan (Dec 9-26, 2026) and decisions D1-D11 |
+| [ADR](/docs/adr/0001-frameworks-and-versions) | Four decision records |

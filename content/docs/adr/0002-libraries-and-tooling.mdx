@@ -1,0 +1,37 @@
+---
+title: "ADR 0002: Libraries and tooling"
+description: "Decision to use Effect 4 only at the edges, Zod 4 for contracts, and Biome for lint and format."
+---
+
+<RoleBadge roles={["sde", "mgmt"]} />
+
+## Status
+
+Accepted. Records library and tooling choices of the architecture baseline v1.0.
+
+## Context
+
+Every provider (Claude, LiveKit, Persona, AWS Rekognition, GitHub App, Razorpay, SES, WhatsApp BSP, calendar) can fail, time out or change. Principle P5 requires each to sit behind an adapter with a mock. Separately, principle P9 requires one source of truth for shapes shared between teams, and the monorepo needs one fast lint and format tool. See [design principles](/docs/architecture/design-principles).
+
+## Decision
+
+- **Effect 4 only at the edges.** Effect is used in `packages/adapters`, where provider calls need typed errors, retries and timeouts. It is not used in domain modules or in `apps/web`.
+- **Zod 4 for contracts.** `packages/contracts` holds Zod 4 schemas and inferred types for every entity, DTO and event. Forms use React Hook Form with these schemas.
+- **Biome for lint and format.** Configured once in `packages/config` and run with `pnpm lint`.
+
+## Consequences
+
+- Most engineers write plain TypeScript; the Effect learning curve is confined to adapter code.
+- Adapter interfaces expose ordinary types to the rest of the codebase, so mocks in `packages/adapters` and fixtures in `packages/testing` stay simple.
+- Contract changes follow P9: Zod schema first, then mocks, then consumers.
+- A single tool handles lint and format, with shared config.
+- Using Effect outside `packages/adapters` would need a new ADR.
+
+## Alternatives
+
+- **Effect throughout the codebase.** Not chosen: it would raise the cost for every contributor. Effect is applied only where failure handling matters most.
+- **Plain promises and try/catch at the edges.** Not chosen for adapters, where typed failure handling is the main value.
+- **Other schema libraries or hand-written types.** Not chosen: Zod gives runtime validation and static types from one definition.
+- **Separate lint and format tools.** Not chosen in favour of one tool.
+
+The architecture knowledge base records the decision but not a formal evaluation; the alternatives above are the reasonable options implied by the stated choices.

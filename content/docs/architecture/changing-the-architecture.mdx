@@ -1,0 +1,59 @@
+---
+title: "Changing the architecture"
+description: "ARCHITECTURE.md is frozen at v1.0. How to propose a change with an ADR, the decisions recorded so far, an ADR template, and the one change since v1.0."
+---
+
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+
+## The rule
+
+`ARCHITECTURE.md` is **frozen at v1.0**. It is not edited to reflect new decisions. Any change to the architecture needs an Architecture Decision Record (ADR) in `docs/architecture/adr/`. The ADR is the change; the baseline stays as the reference point.
+
+## Process
+
+1. **Open the question.** Describe the problem and why the current architecture does not fit.
+2. **Write an ADR.** Copy the template below into `docs/architecture/adr/` as the next numbered file. Fill in Status, Context, Decision, Consequences and Alternatives.
+3. **Review.** The ADR is reviewed like code, in a pull request. Link the affected components, packages and principles (P1 to P10, see [design principles](/docs/architecture/design-principles)).
+4. **Contracts first.** If the decision touches a shape or state machine, change `packages/contracts` first, then mocks, then consumers (P9).
+5. **Merge.** Set the status to Accepted when merged. Supersede an older ADR by marking it Superseded and linking the new one; do not delete it.
+
+## Recorded decisions
+
+| ADR | Decision | Status |
+|---|---|---|
+| [0001](/docs/adr/0001-frameworks-and-versions) | Frameworks: Next.js 16, NestJS 12 (on Fastify), TypeScript 5.9 | Accepted |
+| [0002](/docs/adr/0002-libraries-and-tooling) | Libraries and tooling: Effect 4 only at the edges, Zod 4 contracts, Biome | Accepted |
+| [0003](/docs/adr/0003-fastify-http-layer) | NestJS runs on Fastify instead of Express | Accepted |
+| [0004](/docs/adr/0004-modular-monolith-and-ai-services) | Modular monolith plus separate AI services (baseline v1.0 decision documented retroactively) | Accepted |
+
+## The one change since v1.0
+
+The only change made since v1.0 is that the NestJS API now runs on **Fastify instead of Express**. The modules are the same; the HTTP layer is faster. No other architecture was decided. See [ADR 0003](/docs/adr/0003-fastify-http-layer).
+
+## ADR template
+
+```markdown
+# ADR NNNN: Title
+
+- Status: Proposed | Accepted | Superseded by ADR MMMM
+- Date: YYYY-MM-DD
+- Deciders: names
+
+## Context
+What forces, constraints and requirements led to this decision?
+
+## Decision
+What we will do, stated plainly.
+
+## Consequences
+What becomes easier, what becomes harder, what must change
+(packages, modules, tooling, docs).
+
+## Alternatives
+Options considered and why they were not chosen.
+```
+
+## Related
+
+- [System architecture](/docs/architecture/system-architecture)
+- [Frameworks and versions](/docs/architecture/frameworks-and-versions)

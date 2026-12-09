@@ -1,0 +1,110 @@
+---
+title: "AI architecture"
+description: "The CV reader pipeline, what Claude may and may not do, services/ai responsibilities, prompt-injection resistance and fairness rules."
+---
+
+<RoleBadge roles={["ai", "sde", "qa"]} />
+
+# AI architecture
+
+SmartDude is a modular monolith plus separate AI services. Business logic stays in the TypeScript API; AI work runs in Python services (`services/ai` on FastAPI, `services/voice` on LiveKit Agents) that call Claude (Anthropic API). Workers handle anything time-based.
+
+> [!NOTE]
+> Sketches on this page are **illustrative**.
+
+## Where AI is used
+
+| Step | AI component | Output |
+|---|---|---|
+| CV reading (FR-1) | `services/ai` | Structured CV fields with confidence per field, then computed experience, gaps and flags |
+| AI entry interview (FR-2) | `services/voice` plus scoring in `services/ai` | Transcript, six communication scores with quotes, resume consistency, flags, recommendation |
+| Work trial (FR-3) | `apps/gateway` capture plus grader in `services/ai` | Per-parameter scores with evidence, timeline, defense questions, feedback report |
+| Automatic screening (FR-3A) | `services/ai` and `services/voice` | Per-candidate questions, session Q&A scores, consistency score |
+| Job description to job profile (FR-6) | `services/ai` | Job Profile in the same fields as a Vetted Profile |
+| Job-fit interview | `services/voice` | Interest, motivation, notice period, expected CTC |
+| Summaries | `services/ai` | Candidate written summary, vetted profile summaries |
+| Evals | `services/ai` with Promptfoo | Suites and golden datasets; see [Scoring and evals](/docs/architecture/scoring-and-evals) |
+
+## Automatic screening flow
+
+The trial session timeline drives per-candidate questions, then a voice Q&A runs, then a two-sided consistency check compares what the candidate claimed with what the session shows. Details are in [Scoring and evals](/docs/architecture/scoring-and-evals).
+
+## services/ai responsibilities
+
+- CV parsing and extraction
+- Trial grading
+- The consistency engine
+- Question generation (per candidate)
+- Job description to job profile
+- Summaries
+- Evals
+
+## CV reader pipeline
+
+```mermaid
+flowchart LR
+    A["Upload: PDF or DOCX, up to 5 MB"] --> B["Parse document to text and layout"]
+    B --> C["Claude extracts structured fields"]
+    C --> D["Per-field confidence score"]
+    D --> E["Code computes experience, gaps, flags"]
+    E --> F["Candidate reviews, edits, confirms"]
+    F --> G["Every edit recorded"]
+```
+
+1. **Parse.** The document is parsed first. Scanned, password-protected, corrupted, multi-column or oversized files take the fallback path (AC-1.9): the candidate is asked to retry or fill manually; sign-up is never blocked.
+2. **Extract.** Claude returns structured fields: for each job the employer, title, start and end month, type (full-time, internship, contract, freelance), location, responsibilities and technologies; education; projects with technologies and links; certifications. Each field has a **confidence score**; low-confidence fields are highlighted to the candidate.
+3. **Compute in code.** Claude does not do arithmetic or judgement here. Code calculates total full-time experience (internships separate, overlapping months counted once), hands-on years per skill from the jobs and projects that use it, career gaps over 6 months, a claimed level and a suggested track.
+4. **Flag, never reject.** Code raises consistency flags: overlapping full-time jobs, future dates, a stated total differing from the calculated one by more than 12 months, skills with no job or project behind them, and a CV name that differs from the account name. Flags never reject a candidate (AC-1.10 to AC-1.13).
+5. **Confirm.** The candidate reviews every field, edits any, confirms; every edit is recorded.
+
+Speed target: results within 15 seconds for 95% of CVs; if slower the candidate keeps filling other fields and results arrive within 60 seconds (AC-1.8).
+
+Public GitHub data (repositories, languages, activity in the last 12 months, original versus forked) is fetched only with consent and shown to reviewers as a signal; it never raises or lowers eligibility (AC-1.16: no public activity means no penalty).
+
+## Claude usage boundaries
+
+| Claude does | Code does |
+|---|---|
+| Extract structured fields from text | Compute experience, gaps, overlaps, levels, flags |
+| Conduct a scripted interview turn by turn | Enforce the script, timing, face-match checkpoints and session rules |
+| Score rubric dimensions and cite quotes | Apply the pass rule from versioned settings and choose Proceed, Human review or Not now |
+| Grade trial parameters with linked evidence | Take fixed measurements from the session record; compare grader and measurements |
+| Draft summaries and questions | Decide state transitions through the state engine |
+| Never calculates money | The money calculator in `packages/contracts` (P2) |
+
+Claude output crosses service boundaries only as data validated against Zod contracts in `packages/contracts`. Output that fails validation is retried or routed to Human review, never accepted silently.
+
+## Never auto-reject (P1)
+
+AI only recommends: **Proceed**, **Human review** or **Not now**. Every harmful outcome goes to a human queue with a reason category and an appeal path. Integrity signals (second voice, face leaving frame, silences followed by recited answers, matches to known generated text, similar submissions) raise flags that route to Human review; none rejects automatically. See [State machines](/docs/architecture/state-machines).
+
+## Prompt-injection and instruction-change resistance
+
+Candidates control text that reaches the model (CV content, spoken answers, code, prompts). Defences:
+
+- **Instruction hierarchy.** Interviewer and grader system prompts fix the script and refuse to reveal the rubric, thresholds or other candidates' information whatever the candidate says (FR-2.10, AC-2.6).
+- **Untrusted content is data.** CV text, transcripts and session logs are passed as quoted data blocks, never as instructions; embedded instructions in a CV are ignored by extraction and may be flagged.
+- **Structured output only.** Models return schema-validated JSON; free text cannot trigger an action.
+- **No tools with side effects** in interview and grading calls; the model cannot change settings, scores or states.
+- **Decisions in code.** A manipulated score still passes through the pass rule and flag routing, and borderline or flagged results go to a human.
+- **Evals.** Prompt-injection cases are part of the golden datasets and run in CI; see [Scoring and evals](/docs/architecture/scoring-and-evals).
+
+## Fairness exclusion list (P6)
+
+No feature uses these to score or rank candidates: institution, gender, age, religion, caste, location of origin, photo appearance. Education stays hidden from interviewers and clients until booking. Implementation expectations:
+
+- These fields are excluded from model prompts used for scoring and from ranking inputs.
+- Accent, grammar slips that do not affect meaning, and pace are never scored.
+- A monthly fairness report shows pass rates per stage by region and institution group; a group more than 20% below the overall rate alerts Admin (AC-11.4). Any self-reported demographic data is optional and used only for that report.
+
+## Settings and versioning
+
+Thresholds, weights and taxonomy are versioned settings (P4). Each AI decision stores the settings version it used, so a result can be re-explained later. Changes apply only to new decisions.
+
+## Related pages
+
+- [Voice interviewers](/docs/architecture/voice-interviewers)
+- [Work trial and gateway](/docs/architecture/work-trial-and-gateway)
+- [Scoring and evals](/docs/architecture/scoring-and-evals)
+- [Providers and adapters](/docs/architecture/providers-and-adapters)
+- [FR-1](/docs/prd/fr1-sign-in-and-sign-up) and [FR-2](/docs/prd/fr2-ai-entry-interview)

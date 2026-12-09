@@ -1,67 +1,151 @@
 ---
 title: "Core concepts"
-description: "HelloSmart MMP Knowledge Base — Chapter 2: Core concepts"
+description: "The vocabulary of SmartDude: Vetted Profile, Job Profile, skill versus role, tracks, levels, skill states, shortlist, guarantee, integrity verdict and more."
 ---
 
 <RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
 
-Learn these eight ideas and the rest of the product follows.
+This chapter explains the ideas everything else is built on. Short definitions are also in the [Glossary](/docs/knowledge-base/21-glossary); the formal list is in [Roles and glossary](/docs/prd/roles-and-glossary).
 
-### 2.1 Template, assessment, assignment, workspace
+## The two records: Vetted Profile and Job Profile
 
-```mermaid
-flowchart TB
-  T["Template: built by HelloSmart, private to one company"] --> A["Assessment: the company's configured copy"]
-  A --> S1["Assignment and workspace: Candidate 1"]
-  A --> S2["Assignment and workspace: Candidate 2"]
-  A --> S3["Assignment and workspace: Candidate N"]
-```
+| Concept | Meaning |
+|---|---|
+| **Vetted Profile** | The candidate record that matching runs on. It is created once, automatically, after a passed live defense, and is the only candidate record matching uses |
+| **Job Profile** | A client's job turned into the same fields as a Vetted Profile, so a job and a candidate can be compared directly |
 
-| Concept | What it is | Who owns it |
+Because both records use the same fields, one candidate can be matched to many jobs, and one job can be matched across the whole pool.
+
+## Skill versus role
+
+Clients hire in one of two ways.
+
+| Hire type | A job defined by | Launch values |
 |---|---|---|
-| **Template** | A versioned, reusable blueprint of a task: scenario, resources, environment, environment-variable slots, AI defaults, reviewer agents, timing. | HelloSmart builds it, then assigns it to one company. |
-| **Assessment** | A company's configured copy of a template: its name, AI policy, caps, timing and rubric. It is called a "task" in the product screens. It is pinned to one template version, so later fixes to the template never change a live assessment. | The company. |
-| **Assignment** | One candidate assigned to one assessment. | The company. |
-| **Workspace (session)** | One candidate's provisioned run of an assignment: a Cloud VM or a Chat workspace. | The system, per candidate. |
+| **Hire by skill** | One to three skills, each Must-have or Nice-to-have | React, Node.js, JavaScript, Next.js, Java |
+| **Hire by role** | A role, plus the client's stack (JavaScript or Java) | Full-Stack, Front-End, Back-End |
 
-**Example template.** "System Design: design and build rate limiting and a real-time token usage dashboard for a multi-tenant API gateway", tagged Go, Redis, Terraform and AWS. The template holds the scenario and brief, the starter codebase, seed data, the services needed (such as Redis), the environment spec and the default rubric.
+A by-role request must name the client's stack. The stack is a hard filter, so a Java team never receives Node.js candidates for a Back-End role.
 
-### 2.2 Private templates
+## Tracks
 
-Templates prepared for a company are for that company alone. There is no public catalog and no marketplace. A company only ever sees the templates assigned to it.
+A **track** is the role and main skill a candidate is tested on, for example Front-End · React. Trials are built per track, never per role or per skill alone.
+
+| Track | Role vetted | Skills vetted |
+|---|---|---|
+| Front-End · React | Front-End | React, JavaScript |
+| Front-End · Next.js | Front-End | Next.js, React, JavaScript |
+| Back-End · Node.js | Back-End | Node.js, JavaScript |
+| Back-End · Java (Spring Boot) | Back-End | Java |
+| Full-Stack · Next.js + Node.js | Full-Stack | Next.js, React, Node.js, JavaScript |
+
+One passed track trial vets the role and every skill the track uses, so it serves both hire-by-role and hire-by-skill requests. Java is a separate stack from JavaScript, with its own scenario, codebase, hidden tests and workspace tools.
+
+## Levels
+
+A **level** is an experience band: Junior (0-2 years), Mid (3-5), Senior (6+). Two different levels matter.
+
+| Term | Meaning | Who sets it |
+|---|---|---|
+| Claimed level | The level suggested by the CV, before vetting | The product, from the CV |
+| Vetted level | The level set by the interviewer at the live defense | The interviewer |
+
+A vetted level changes only through a new defense, a re-vetting, or an Ops override with a written reason.
+
+## Skill states: Vetted and Claimed
+
+Every skill on a Vetted Profile carries a state.
+
+| State | Meaning | How a client sees it |
+|---|---|---|
+| **Vetted** | Proven in a passed trial and defense that used the skill | Shown as vetted, with evidence |
+| **Claimed** | Taken from the CV, with the candidate's hands-on years | Labelled "not vetted" |
+
+A skill becomes Vetted only through a passed trial and defense that use it. A skill the candidate adds later always shows as Claimed.
+
+Worked example (illustrative): a candidate passes the Full-Stack · Next.js + Node.js track. Their profile shows Full-Stack, Next.js, React, Node.js and JavaScript as Vetted, and any other CV skills, such as Docker, as Claimed.
+
+## From shortlist to placement
+
+| Concept | Meaning |
+|---|---|
+| **Shortlist** | The 3 candidates sent to a client for one opening (up to 9 per link for a job with several openings) |
+| **Introduction** | A candidate whose profile a client user opened through a shortlist link. It starts the 12-month non-circumvention window |
+| **Placement** | A candidate who accepted the client's offer and joined its payroll |
+| **Placement fee** | The client's fee for a placement, calculated from the first-year CTC |
+| **Guarantee period** | The days after joining during which a free replacement is offered (proposed default: 90 days) |
 
 ```mermaid
 flowchart LR
-  HS["HelloSmart template builder"] --> TA["Template for Company A"]
-  HS --> TB["Template for Company B"]
-  TA --> CA["Visible to Company A only"]
-  TB --> CB["Visible to Company B only"]
+  A["Vetted Profile"] --> B["Matched to a Job Profile"]
+  B --> C["Shortlist of 3"]
+  C --> D["Introduction (profile opened)"]
+  D --> E["Offer accepted"]
+  E --> F["Placement (joined)"]
+  F --> G["Guarantee period ends: Hired"]
 ```
 
-### 2.3 Rubrics and reviewer agents
+## Checking identity and authorship
 
-A **rubric** is a set of scoring dimensions. In HelloSmart each rubric item runs as an independent **reviewer agent** that reads the candidate's work and scores it, citing evidence for every score. Examples of rubric items: "Latency management and perceived performance", "Architectural research", "Communication with the coding agent".
+| Concept | Meaning |
+|---|---|
+| **Light ID check** | The automatic identity checks at sign-up: email and mobile codes, a selfie, a duplicate check and a name comparison. See [Sign-up and sign-in](/docs/knowledge-base/05-sign-up-and-sign-in) |
+| **Full ID check** | The government ID check through Persona after the AI interview and before the work trial. The verified ID photo becomes the face reference for every later step. See [ID check and work trial](/docs/knowledge-base/07-id-check-and-work-trial) |
+| **Integrity verdict** | The defense outcome on identity and authorship: Pass, Suspected proxy, or Fail |
+| **Face match** | A comparison of the live face against a reference photo (sign-up selfie first, then the verified ID photo) |
 
-### 2.4 The AI proxy
+## The assessments
 
-Every AI request a candidate makes goes through the **AI proxy**. The workspace holds only a short-lived session token and never sees a real provider key. The proxy checks the rules (AI on or off, allowed models, caps, rate limits), forwards the request, and logs the conversation for the reviewers.
+| Concept | Meaning |
+|---|---|
+| **Work trial** | A 3-4 hour unpaid coding task in a private GitHub repository, on the candidate's track, with AI tools expected |
+| **Session Q&A** | A 10-minute AI interview about moments in the candidate's own trial session |
+| **Consistency score** | An automatic comparison of CV, AI interview, trial and session Q&A that flags mismatches |
+| **Live defense** | A recorded video session where a human interviewer has the candidate explain and change their own trial work. It is the only human interview in the candidate journey |
+| **Communication rubric** | Six dimensions scored 1-5 in the AI entry interview: Clarity, Comprehension, Technical explanation, Intelligibility, Conciseness, Listening |
 
-### 2.5 Entitlements
+## Outcomes: Human review, Not now, and no automated rejection
 
-**Entitlements** are the limits and feature switches of a company: how many templates, how many candidates, how many days (the trial's X, Y and Z), plus switches for paid extras such as white label or own domain.
+SmartDude's most important safety rule is that **no candidate is rejected or removed by an automated decision alone**. Every rejection names a reason category and offers an appeal.
 
-### 2.6 Time-bound and window-bound
+| Outcome | Meaning |
+|---|---|
+| **Proceed** | The AI recommends the candidate moves forward (AI entry interview result) |
+| **Human review** | A person decides. Used for borderline results, any flag raised, and anything severe. Ops decides within the stated time (for example 2 working days for an AI interview) |
+| **Not now** | A low result that is not a permanent rejection; the candidate gets a summary and can retry after 90 days |
+| **Flag** | A signal for a human, never a rejection (for example a second voice, a face leaving the frame, a CV mismatch) |
 
-- **Time-bound:** the candidate gets a set amount of time from the moment they first connect.
-- **Window-bound:** the candidate can start only between two dates.
-- **Combined:** for example, "start any time within 7 days, then you have 4 hours."
+## Candidate statuses
 
-### 2.7 Add-ons
+Once vetted, a profile has a status that decides whether it can be matched.
 
-Extras sold on top of the base plan: own-domain routing, white label and branding, custom templates built for a company, and AI credits.
+| Status | Meaning | Eligible for matching |
+|---|---|---|
+| Available | Vetted and looking | Yes |
+| In process | Opted in to a job still open | Yes, up to 3 open jobs at once |
+| Offer accepted | Waiting to join a client | No |
+| Placed | Joined; within the guarantee period | No |
+| Hired | Guarantee period over | No |
+| Paused | Candidate paused, or no response to 2 match invites in a row | No, until the candidate marks themselves available again |
+| Re-vetting due | More than 12 months since vetting | No |
+| Closed | Account closed or removed | No |
 
-### 2.8 Human in the loop
+## Business names versus engineering names
 
-Agent scores are **evidence**, not decisions. People score, override and finalize. The product never auto-rejects a candidate based on an agent score or an integrity event.
+The PRD names stages for the business (Signed up, Ready for AI interview, ...). The architecture uses state identifiers in code. Both refer to the same stages.
 
----
+| Business name | Engineering id (architecture) |
+|---|---|
+| Signed up | `signed_up` |
+| CV details confirmed | `cv_confirmed` |
+| Light ID passed | `light_id_passed` |
+| Ready for AI interview | `ready_for_ai_interview` |
+| AI interview done | `interviewed` |
+| Full ID check passed | `idv_passed` |
+| Work trial in progress | `in_trial` |
+| Trial scored | `trial_scored` |
+| Screened (session Q&A and consistency) | `screened` |
+| Defense booked | `defense_booked` |
+| Vetted | `vetted` |
+
+The full state machines are in [State machines](/docs/architecture/state-machines).

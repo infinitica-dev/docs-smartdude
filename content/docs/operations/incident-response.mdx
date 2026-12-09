@@ -1,35 +1,86 @@
 ---
-title: "Incident Response Runbook"
-description: "P1 through P3 severity classification, on-call paging, and escalation"
+title: "Incident Response"
+description: "Severity levels, the provider-outage playbook, recovery targets and data-loss prevention for SmartDude."
 ---
 
-<RoleBadge roles={["sde","mgmt"]} />
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
 
 # Incident response
 
-## Severity
-| Sev | Examples | Response |
+## 1. The rule
+
+From the PRD (section 14, provider resilience): when an outside provider fails, the affected step **pauses safely, the user is told, and Ops sees the outage. No step is silently skipped.** Architecture principle P5 implements this: every provider sits behind an adapter with a mock, and on an outage the system pauses safely, tells the user and alerts Ops.
+
+Recovery and durability targets:
+
+| Target | Value |
+|---|---|
+| Recovery after an outage | Service returns within 4 hours |
+| Data loss | No submitted trial, recording, score or signed agreement is ever lost |
+| Availability | 99.5% monthly for candidate, client and interviewer flows, measured 8 am to 11 pm IST |
+
+## 2. Severity levels (proposed)
+
+The PRD does not define incident severities. The levels below are a proposed working scheme, to be confirmed.
+
+| Level | Definition | Response target (proposed) |
 |---|---|---|
-| **SEV1** | Cross-tenant data exposure, key leak, slot escape, prod down | Page immediately, 15-min ack, all hands |
-| **SEV2** | Workspaces failing to launch, review pipeline stalled, payments failing | 30-min ack, owning department |
-| **SEV3** | Degraded feature, single-org issue | Next business hour |
+| Sev 1 | Platform down, or risk of losing submitted data, or a security or privacy exposure (for example ID images or recordings reachable by the wrong role) | Immediate, all hands. Recovery within the 4-hour target |
+| Sev 2 | A core flow is broken for many users: sign-in, interviews, trial start, payments, shortlist delivery | Same day, restore inside the 4-hour target |
+| Sev 3 | Degraded or partial: a single provider outage with safe pause working, slow pages, delayed notifications | Within the working day |
+| Sev 4 | Minor defect with a workaround | Normal backlog |
 
-## Roles
-Incident commander: on-call from Architecture & Platform. Comms: Product Delivery. Fixer: owning department.
+## 3. Incident flow
 
-## SEV1 security playbook
-1. **Contain** (first 15 min)
-   - Key leak → rotate in Secrets Manager, revoke at provider, invalidate proxy cache, revoke workspace tokens.
-   - Slot escape → drain and terminate affected host(s); set ASG to fresh AMI; block template if it was the vector.
-   - Cross-tenant exposure → feature-flag off the endpoint; preserve logs.
-   - Account takeover → suspend user, kill sessions (Redis), force reset.
-2. **Preserve evidence**: snapshot volumes, export CloudTrail/app/audit logs to the security account (Object Lock).
-3. **Eradicate + recover** via normal CI/CD (no hand edits in prod).
-4. **Notify**: affected orgs within 24 h of confirmation; regulator notifications per DPDP (India, CERT-In within 6 hours for reportable incidents) and GDPR (72 h) with counsel.
-5. **Post-mortem** within 5 working days: blameless, ADR/test added so it can't recur.
+```mermaid
+flowchart TD
+    Detect["Alarm or report"] --> Triage["Triage: severity and affected step"]
+    Triage --> Contain["Contain: pause step, protect data"]
+    Contain --> Notify["Tell affected users and Ops"]
+    Notify --> Fix["Fix or fail over"]
+    Fix --> Verify["Verify and resume paused steps"]
+    Verify --> Review["Post-incident review"]
+```
 
-## Useful switches
-- Global maintenance mode flag (web + api).
-- Per-org suspend (admin console).
-- Workspace launch kill switch (orchestrator flag).
-- AI proxy kill switch per provider.
+Steps:
+
+1. Detect from alarms (see [Observability](/docs/operations/observability)) or a report.
+2. Declare a severity and name an incident lead.
+3. Contain: pause the affected step, never skip it. Preserve data first.
+4. Communicate: users are told in-product, by email or WhatsApp. Ops sees the outage on the console.
+5. Fix or fail over, then verify.
+6. Resume paused steps and compensate affected candidates where the PRD says so.
+7. Review: record cause, impact, timeline and follow-ups. If an architecture change is needed, write an ADR.
+
+## 4. Provider-outage playbook
+
+| Provider | Used for | What the product does (from the PRD) | Operator actions |
+|---|---|---|---|
+| Persona | Government ID check | Candidate is told to retry later. The AI interview result stays valid for 30 days (AC-3.0.8). Trial stays locked until the check passes. | Confirm outage with Persona status, keep the retry path open, and watch the 30-day validity window for candidates blocked longer |
+| Razorpay | Invoices, payments, refunds | Payment status must show within 15 minutes of payment. A failed or abandoned payment leaves the invoice Unpaid with a valid link (AC-7.3). A failed refund is retried automatically and Ops is alerted after the second failure (AC-7.15). | Reconcile through webhooks once service returns, do not mark Paid without confirmation, no typed amounts are ever entered by hand (P2) |
+| LiveKit | Voice interviews, session Q&A, job-fit interview | A dropped connection lets the candidate rejoin within 15 minutes during the AI interview (AC-2.2). Scoring unavailable at the end: recording and transcript are saved, results may take up to 48 hours (AC-2.13). | Pause starting new interviews, protect recordings, resume when healthy, grant another attempt through Ops if needed |
+| GitHub Codespaces and the AI gateway | Work trial workspace and AI capture | Starting new trials pauses. Sessions in progress save their work. Affected candidates get extra time equal to the outage (AC-3.17). | Pause new trial starts, confirm workspaces save, extend windows by the outage length, check `apps/gateway` and its virtual keys and budgets |
+| Claude (Anthropic API) | CV extraction, interviewing, grading, summaries | If scoring is unavailable the recording and transcript are saved and scores are produced when service returns (AC-2.13). The AI never rejects on its own, so a delay never becomes a rejection. | Queue grading work, retry with backoff, tell candidates results may be delayed, never fall back to automatic rejection |
+| WhatsApp BSP | Candidate notifications | A failed WhatsApp delivery falls back to email within 15 minutes (AC-10.1). | Confirm the email fallback is sending, keep the non-urgent quiet hours rule (9 pm to 8 am IST) |
+| SES | Email, one-time codes, notices | Every sign-in needs a one-time code by email or SMS, so if email is down the user can switch to the other channel at once (AC-1.3). | Point users to the alternate channel, watch queue depth, retry deliveries |
+| AWS Rekognition | Selfie and face match | Face-match steps pause with an integrity-safe outcome: a failed match never auto-rejects, it goes to Human review. | Hold affected steps, route to Ops review, resume when healthy |
+| Calendar provider | Defense booking | Booking and reminders pause. If no slots can be offered, the candidate is told and placed on a priority list, and Ops is alerted (AC-4.7). | Offer slots manually only through Ops queues, keep the 14-day window in mind |
+
+The PRD names Persona, Razorpay and GitHub; other providers are chosen by engineering. Where the PRD gives no specific outage behavior, the generic rule applies: pause safely, tell the user, show Ops, skip nothing.
+
+## 5. Data-loss prevention
+
+- Submitted trials, recordings, scores and signed agreements are never lost (PRD section 14).
+- The trial workspace saves continuously and can be reopened (PRD 7.4).
+- Store durable data in RDS Postgres and S3 with KMS. Keep audit records append-only and hash-chained (P3).
+- Take database backups and test restore. The backup schedule is not specified in the PRD or architecture, so confirm it before launch.
+- Never run destructive migrations without a tested rollback and a recent backup.
+- Retention deletions follow the proposed defaults in the PRD (section 13.3) and are executed by `apps/workers`, never ad hoc during an incident.
+
+## 6. Security incidents
+
+Any suspected exposure of ID images, recordings, personal data or payment data is Sev 1. Contain access first (only Ops and Admin may view ID images and recordings, every access is logged), preserve audit records, and involve legal counsel on notification obligations. See [Threat model](/docs/security/threat-model) and [Data classification](/docs/security/data-classification).
+
+## 7. After the incident
+
+Write a short review within a few working days: timeline, cause, impact on candidates and clients, what worked, and follow-up tasks. Update this playbook, the alarms and the tests that should have caught it ([QA SOP](/docs/operations/qa-sop)).

@@ -1,0 +1,141 @@
+---
+title: "The AI entry interview"
+description: "FR-2 in plain words: structure, the six-dimension communication rubric, face match, outside-help signals, the pass rule, outcomes and acceptance criteria."
+---
+
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+
+Full requirements: FR-2 in [FR-2 AI entry interview](/docs/prd/fr2-ai-entry-interview). Engineering: [AI architecture](/docs/architecture/ai-architecture) and [Voice interviewers](/docs/architecture/voice-interviewers).
+
+Each candidate takes one **20-30 minute AI voice interview** that confirms track, level and claimed skills, scores communication on six named dimensions, and checks resume claims. **The AI never rejects a candidate on its own**: low and borderline results go to a person.
+
+## What the candidate experiences
+
+| Promise | Detail |
+|---|---|
+| Take it when you choose | Any time within 7 days of the invite, without waiting for a person |
+| A short written summary | Strengths, one area to improve and the next step, within 24 hours |
+| Fair scoring | Every score cites the candidate's own words |
+
+The invite is sent after sign-up (FR-1) completes. The link expires after 7 days and can be renewed once; after a second expiry the application closes and can reopen after 30 days.
+
+## Interview structure
+
+| Part | Minutes | Purpose |
+|---|---|---|
+| Welcome and consent reminder | 1 | Confirms recording and AI evaluation |
+| Background | 4 | Education, projects, what they want next |
+| Resume claims | 8 | Probes 3 specific claims from the CV in depth, including at least one claimed skill outside the track |
+| Concept explanations | 8 | 2 concepts from the candidate's track explained in simple terms |
+| Problem discussion | 6 | Talks through how they would approach one small problem |
+| Candidate questions | 3 | Answers questions about the process |
+
+```mermaid
+flowchart LR
+  A["Welcome 1 min"] --> B["Background 4 min"]
+  B --> C["Resume claims 8 min"]
+  C --> D["Concepts 8 min"]
+  D --> E["Problem 6 min"]
+  E --> F["Questions 3 min"]
+  F --> G["Scores, flags, recommendation"]
+```
+
+Questions adapt to the candidate's track, claimed skills and CV.
+
+## The six-dimension communication rubric
+
+Each dimension is scored 1 to 5, and every score cites the candidate's own words from the transcript.
+
+| Dimension | What a 5 looks like | What a 1 looks like |
+|---|---|---|
+| Clarity | Structured, on-point answers | Answers wander and miss the question |
+| Comprehension | Understands questions; asks clarifying questions when unsure | Repeatedly answers a different question |
+| Technical explanation | Explains a concept simply and correctly | Cannot explain, or uses terms without meaning |
+| Intelligibility | Easy to follow throughout | Hard to follow most of the time |
+| Conciseness | No padding or repetition | Long, repetitive answers |
+| Listening | Builds on follow-ups | Ignores follow-ups and repeats earlier answers |
+
+> [!NOTE]
+> Accent, grammar slips that do not affect meaning, and pace are **never scored**.
+
+## Identity and outside-help checks
+
+| Check | Rule |
+|---|---|
+| Face match | Against the sign-up selfie at the start and at 2 random points. A mismatch ends the interview and raises an integrity flag |
+| Outside-help signals | A second voice, the face leaving the frame, long silences followed by fluent recited answers, or answers matching known generated text. These are flagged, never auto-rejected |
+| Script discipline | The AI interviewer stays on its script whatever the candidate says, and never reveals the rubric, thresholds or other candidates' information |
+| Resume consistency | For each of the 3 probed claims, the result is Consistent, Unclear or Inconsistent, with quotes |
+
+An Inconsistent claim is shown to the trial reviewer and defense interviewer as a topic to probe. It does not on its own stop the candidate.
+
+## What the interview produces
+
+| Output | Who sees it |
+|---|---|
+| Recording and transcript | Ops and Admin |
+| Six communication scores with quotes | Ops (the candidate does not see raw scores) |
+| Resume consistency results | Ops, later the trial reviewer and defense interviewer |
+| Flags | Ops (the candidate does not see raw flags) |
+| Confirmed track and level | Product |
+| Recommendation: Proceed, Human review or Not now | Product and Ops |
+| Written summary | The candidate, within 24 hours |
+
+## The pass rule
+
+| Condition | Result |
+|---|---|
+| Communication average at or above the Admin threshold and no dimension is 1 | **Proceed** |
+| Within 0.5 of the threshold, or any flag raised | **Human review** |
+| Below the threshold | **Not now**: summary sent, retake after 90 days |
+
+Until thresholds are set after the first 50 candidates are graded by hand, Ops reviews every result (decision D3 in [Release plan and decisions](/docs/prd/release-plan-and-decisions)).
+
+```mermaid
+flowchart TD
+  A["Interview complete"] --> B{"Any flag or within 0.5 of threshold?"}
+  B -->|"Yes"| C["Human review: Ops decides within 2 working days"]
+  B -->|"No"| D{"Average at or above threshold and no dimension is 1?"}
+  D -->|"Yes"| E["Proceed: Ready for work trial"]
+  D -->|"No"| F["Not now: retry after 90 days"]
+```
+
+After Proceed, the next step is the government ID check, then the work trial invite within 5 minutes of a passed ID check. See [ID check and work trial](/docs/knowledge-base/07-id-check-and-work-trial).
+
+## Accessibility
+
+A text-based interview is available on request for candidates with a speech or hearing impairment. It uses the same rubric without Intelligibility. This is also part of the product-wide accessibility commitment (WCAG 2.1 AA).
+
+## Acceptance criteria in plain words
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| AC-2.1 | Candidate completes the interview and meets the threshold | Status becomes "Ready for work trial" and the trial invite is sent within 1 hour (after the ID check passes, see FR-3 section 7.0) |
+| AC-2.2 | Connection drops mid-interview | Candidate can rejoin within 15 minutes and continue from the last completed part; after 15 minutes, one fresh restart is allowed |
+| AC-2.3 | Second restart is also interrupted by connection loss | Interview moves to Human review with the partial recording; Ops can grant another attempt |
+| AC-2.4 | Face does not match the sign-up selfie | Interview stops, candidate sees "we need to verify your identity", account goes to Ops review |
+| AC-2.5 | A second voice is heard answering | Flag recorded with timestamps; result goes to Human review |
+| AC-2.6 | Candidate tries to make the AI change its instructions or reveal scoring | AI declines, continues the script, and records an integrity flag |
+| AC-2.7 | Candidate is silent for 60 seconds | AI prompts once; after another 60 seconds it moves to the next question and notes it |
+| AC-2.8 | Candidate answers in a language other than English | AI asks once to continue in English; if they cannot, the interview ends politely and goes to Human review |
+| AC-2.9 | Heavy background noise makes answers unclear | AI asks to repeat once; if still unclear, it offers to pause and resume within 24 hours |
+| AC-2.10 | Result is within 0.5 of the threshold | Goes to Human review; Ops decides within 2 working days |
+| AC-2.11 | Result is Not now | Candidate receives the summary and can retake after 90 days |
+| AC-2.12 | Candidate disputes the result | Ops reviews the recording and replies within 5 working days; the decision and reason are recorded |
+| AC-2.13 | Scoring is unavailable when the interview ends | Recording and transcript are saved; scores are produced when service returns; candidate is told results may take up to 48 hours |
+| AC-2.14 | Invite expires unused | Candidate can renew once; after a second expiry the application closes and can reopen after 30 days |
+| AC-2.15 | Resume claim is Inconsistent | Shown to the trial reviewer and defense interviewer as a topic to probe; it does not on its own stop the candidate |
+
+## Why it works this way
+
+| Design choice | Reason |
+|---|---|
+| Voice, scored on named dimensions with quotes | Ops can audit each score against the candidate's own words |
+| Never score accent or pace | Fairness: the rubric measures communication, not background |
+| Flags go to people | Signs of outside help are signals, not proof |
+| No auto-rejection | A person always checks a decision that harms a candidate |
+| Resume claims probed | Gives the later trial and defense stages specific topics to check |
+
+Performance target: the AI replies within 2 seconds of the candidate finishing a sentence, 95% of the time, on a connection of 1 Mbps. See [Non-functional requirements](/docs/prd/non-functional-requirements).
+
+Next: [ID check and work trial](/docs/knowledge-base/07-id-check-and-work-trial).

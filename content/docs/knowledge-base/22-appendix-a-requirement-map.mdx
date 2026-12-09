@@ -1,0 +1,64 @@
+---
+title: "Appendix A: requirement map"
+description: "Every SmartDude functional requirement mapped to its spec page, knowledge-base chapter, owning API modules and acceptance criteria."
+---
+
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+
+Use this table to jump from a requirement ID to the page that specifies it, the chapter that explains it, the API modules that implement it, and the acceptance criteria (AC) that test it. The owner modules are the modules of `apps/api/src/modules` that match each topic in the architecture module table. They show where the work sits and are a navigational aid, not a statement of every code path.
+
+## The map
+
+| FR range | Topic | Spec page | KB chapter | Owner modules in apps/api | Acceptance criteria |
+|---|---|---|---|---|---|
+| FR-1.1 to FR-1.5 | Sign-in, one-time code, one active device | [FR-1](/docs/prd/fr1-sign-in-and-sign-up) | [05](/docs/knowledge-base/05-sign-up-and-sign-in) | auth, rate-limit, audit | AC-1.2 to AC-1.7 |
+| FR-1.6 to FR-1.20 | Sign-up consent, CV reading, GitHub data, light ID check | [FR-1](/docs/prd/fr1-sign-in-and-sign-up) | [05](/docs/knowledge-base/05-sign-up-and-sign-in) | candidates, cv, light-id, consent | AC-1.1, AC-1.8 to AC-1.22 |
+| FR-2.1 to FR-2.10 | AI entry interview and communication scoring | [FR-2](/docs/prd/fr2-ai-entry-interview) | [06](/docs/knowledge-base/06-the-ai-entry-interview) | interviews, proctoring, scoring | AC-2.1 to AC-2.15 |
+| FR-3.0 (3.0a to 3.0e) | Government ID check before the trial | [FR-3](/docs/prd/fr3-id-check-and-work-trial) | [07](/docs/knowledge-base/07-id-check-and-work-trial) | idv | AC-3.0.1 to AC-3.0.8 |
+| FR-3.1 to FR-3.10 | Work trial, AI gateway, scoring, feedback, isolation | [FR-3](/docs/prd/fr3-id-check-and-work-trial) | [07](/docs/knowledge-base/07-id-check-and-work-trial) | trials, proctoring, scoring | AC-3.1 to AC-3.17 |
+| FR-3A.1 to FR-3A.10 | Session Q and A, consistency score, defense invite rule | [FR-3A](/docs/prd/fr3a-automatic-screening) | [08](/docs/knowledge-base/08-automatic-screening-and-defense) | screening, scoring, interviews | AC-3A.1 to AC-3A.8 |
+| FR-4.1 to FR-4.15 | Defense identity, scheduling, interviewer console, outcomes, defense log | [FR-4](/docs/prd/fr4-live-defense) | [08](/docs/knowledge-base/08-automatic-screening-and-defense) | defenses, interviewers, proctoring | AC-4.1 to AC-4.16 |
+| FR-5.1 to FR-5.6 | Vetted Profile, skills, levels, statuses | [FR-5](/docs/prd/fr5-vetted-profile) | [09](/docs/knowledge-base/09-the-vetted-profile) | profiles, candidates | AC-5.1 to AC-5.9 |
+| FR-6.1 to FR-6.12 | Client onboarding, job intake, matching, shortlist, offers | [FR-6](/docs/prd/fr6-matching-and-shortlist) | [10](/docs/knowledge-base/10-how-a-client-hires), [11](/docs/knowledge-base/11-matching-and-shortlists) | clients, jobs, matching, shortlists, offers | AC-6.1 to AC-6.19 |
+| FR-7.1 to FR-7.9 | Placement fee, invoice, payments, guarantee, non-circumvention, agreements | [FR-7](/docs/prd/fr7-placement-fee-and-guarantee) | [12](/docs/knowledge-base/12-placement-fee-payments-and-guarantee) | placements, billing, consent | AC-7.1 to AC-7.15 |
+| FR-8.1 to FR-8.7 | Joining face match, check-ins, outcomes, alumni (P1) | [FR-8](/docs/prd/fr8-after-the-hire) | [13](/docs/knowledge-base/13-after-the-hire-and-outcomes) | outcomes, placements | AC-8.1 to AC-8.7 |
+| FR-9.1 to FR-9.7 | Ops console: board, queues, overrides, pool, settings, search | [FR-9 to FR-11](/docs/prd/fr9-11-ops-notifications-consent) | [14](/docs/knowledge-base/14-the-ops-console) | ops, admin-settings, interviewers | AC-9.1 to AC-9.3 |
+| FR-10 | Notifications and quiet hours | [FR-9 to FR-11](/docs/prd/fr9-11-ops-notifications-consent) | [14](/docs/knowledge-base/14-the-ops-console) | notifications | AC-10.1, AC-10.2 |
+| FR-11.1 to FR-11.7 | Consent, privacy, audit, fairness report, retention | [FR-9 to FR-11](/docs/prd/fr9-11-ops-notifications-consent) | [17](/docs/knowledge-base/17-security-privacy-and-compliance) | consent, privacy, audit | AC-11.1 to AC-11.4 |
+
+FR-10 has no numbered rows in the PRD: it is a table of recipients, channels and rules, plus the quiet-hours and WhatsApp fallback rules.
+
+## Cross-cutting modules
+
+| Module | Used by |
+|---|---|
+| analytics | Every FR. All events go through one `track()` call |
+| integrations | Every FR that touches a provider: Persona (FR-3.0), Razorpay (FR-7), GitHub (FR-3), email and WhatsApp (FR-10), calendar (FR-4, FR-6) |
+| audit | Every write path writes an audit entry |
+| consent | Every place data is collected |
+
+## Quick lookup by acceptance-criteria prefix
+
+| Prefix | Belongs to |
+|---|---|
+| AC-1.x | FR-1 sign-in and sign-up |
+| AC-2.x | FR-2 AI entry interview |
+| AC-3.0.x | FR-3.0 ID check |
+| AC-3.x | FR-3 work trial |
+| AC-3A.x | FR-3A automatic screening |
+| AC-4.x | FR-4 defense |
+| AC-5.x | FR-5 Vetted Profile |
+| AC-6.x | FR-6 matching and shortlist |
+| AC-7.x | FR-7 fee and guarantee |
+| AC-8.x | FR-8 after the hire |
+| AC-9.x, AC-10.x, AC-11.x | FR-9 Ops, FR-10 notifications, FR-11 consent and audit |
+
+## Where each requirement family is explained for different readers
+
+| If you want to | Go to |
+|---|---|
+| Understand a failure case | [When things go wrong](/docs/knowledge-base/16-when-things-go-wrong) |
+| See states and stages | [Lifecycles at a glance](/docs/knowledge-base/15-lifecycles-at-a-glance), [Journey and states](/docs/prd/journey-and-states) |
+| Check non-functional targets | [Non-functional requirements](/docs/prd/non-functional-requirements) |
+| See modules in code | [API domain modules](/docs/architecture/api-domain-modules) |
+| See events | [Appendix B](/docs/knowledge-base/23-appendix-b-analytics-events) |

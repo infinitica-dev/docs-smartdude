@@ -1,0 +1,94 @@
+---
+title: "API domain modules"
+description: "Every module in apps/api/src/modules by area, what each is responsible for, which PRD requirements it serves, and the rules every write path follows."
+---
+
+<RoleBadge roles={["sde", "qa"]} />
+
+`apps/api` is a NestJS 12 application on Fastify. Each business domain is one module under `apps/api/src/modules`. The OpenAPI document is served at `/api/docs`; see the [API overview](/docs/api/overview).
+
+## Module table
+
+The responsibility lines below are derived from the PRD functional requirements. The FR column shows the main requirements each module serves; it is a navigation aid, not a code-level guarantee.
+
+### Identity and access
+
+| Module | Responsibility | Serves |
+|---|---|---|
+| `auth` | Email and password (Argon2id, breached-password check) or Google sign-in; one-time code on every sign-in; password reset; one active device per account. See [auth and sessions](/docs/architecture/auth-and-sessions). | FR-1.1 to FR-1.5 ([FR-1](/docs/prd/fr1-sign-in-and-sign-up)) |
+| `rate-limit` | Limits on one-time-code resends and attempts and other throttled actions, backed by Redis. | FR-1.5 |
+| `consent` | Records consent versions and timestamps, supports withdrawal, and is checked wherever data is collected. | FR-1.6 to FR-1.8, FR-11.1 to FR-11.4 ([FR-9 to FR-11](/docs/prd/fr9-11-ops-notifications-consent)) |
+| `privacy` | Candidate view, download, correction and deletion requests, completed within 30 days. | FR-11.5 to FR-11.7 |
+| `audit` | Append-only, hash-chained `audit_log`. See [audit and events](/docs/database/audit-and-events). | FR-9.4 to FR-9.6, FR-11 |
+
+### Candidate journey
+
+| Module | Responsibility | Serves |
+|---|---|---|
+| `candidates` | Candidate record, profile links, stage state machine. | FR-1, [journey and states](/docs/prd/journey-and-states) |
+| `cv` | CV upload (PDF or DOCX, up to 5 MB), in-depth parsing via `services/ai`, per-field confidence, calculated experience, gaps and flags. Flags never reject a candidate. | FR-1.9 to FR-1.16 |
+| `light-id` | Light identity checks at sign-up: email and mobile one-time-code verification, selfie capture. | FR-1.17 to FR-1.20 |
+| `idv` | Government ID check through Persona, and the live face match against the verified photo at the defense. | FR-3.0a to FR-3.0e, FR-4.1 to FR-4.3 ([FR-3](/docs/prd/fr3-id-check-and-work-trial)) |
+| `interviews` | AI voice entry interview lifecycle and recommendation (Proceed, Human review, Not now). | FR-2 ([FR-2](/docs/prd/fr2-ai-entry-interview)) |
+| `proctoring` | Face match at interview start and at 2 random points, integrity flags. | FR-2.3 to FR-2.5, FR-3A.2 |
+| `trials` | Work trial invite, scheduling within 7 days, Codespaces workspace and repository provisioning, trial events. See [work trial and gateway](/docs/architecture/work-trial-and-gateway). | FR-3.1 to FR-3.5 |
+| `screening` | Session Q&A and the consistency score; the defense invite rule. | FR-3A ([FR-3A](/docs/prd/fr3a-automatic-screening)) |
+| `scoring` | Rubric scores with quotes, pass rules from settings, routing of near-threshold or flagged results to Human review. See [scoring and evals](/docs/architecture/scoring-and-evals). | FR-2.x, FR-3.6 to FR-3.10, FR-3A.3 to FR-3A.5 |
+
+### Defense
+
+| Module | Responsibility | Serves |
+|---|---|---|
+| `defenses` | Automatic scheduling from interviewer availability, booking, reminders, prep pack release 24 hours before, rubric and integrity verdict, second review. | FR-4.4 to FR-4.15 ([FR-4](/docs/prd/fr4-live-defense)) |
+| `interviewers` | Interviewer pool, qualification by track and level, availability, declared conflicts, defense log. | FR-4.6, FR-4.15 |
+
+### Client side
+
+| Module | Responsibility | Serves |
+|---|---|---|
+| `profiles` | The Vetted Profile, created automatically after a passed defense; level and skill states. | FR-5 ([FR-5](/docs/prd/fr5-vetted-profile)) |
+| `clients` | Client onboarding: company details, business verification, users, client agreement, billing contact with GST details. | FR-6.1 to FR-6.6 ([FR-6](/docs/prd/fr6-matching-and-shortlist)) |
+| `jobs` | Job intake by skill or role, job description to Job Profile, job stage machine, the 72-hour approval clock. | FR-6.7 to FR-6.9 |
+| `matching` | Ranking, opt-in, and the AI job-fit interview. | FR-6 |
+| `shortlists` | Ops-picked shortlist of 3 per opening, client shortlist links. | FR-6 |
+| `offers` | Interview booking with the client's calendar, offers, acceptance. | FR-6.10 to FR-6.12 |
+
+### Money and outcomes
+
+| Module | Responsibility | Serves |
+|---|---|---|
+| `placements` | Placement record and state machine, guarantee period, replacements. | FR-7 ([FR-7](/docs/prd/fr7-placement-fee-and-guarantee)) |
+| `billing` | Fee, GST and refund calculations in integer paise, invoicing and Razorpay payment links, reminders at 3 and 7 days overdue, Ops alert at 10 days. See [money and billing engine](/docs/architecture/money-and-billing-engine). | FR-7.1 to FR-7.8 |
+| `outcomes` | Identity on joining, 30, 60 and 90 day ratings, outcome data fed back into scoring. | FR-8 ([FR-8](/docs/prd/fr8-after-the-hire)) |
+
+### Platform
+
+| Module | Responsibility | Serves |
+|---|---|---|
+| `ops` | Ops console: pipeline board, review queues, overrides with a written reason. | FR-9 |
+| `admin-settings` | Versioned settings: thresholds, fees, weights, taxonomy, guarantee terms, interviewer pool. | FR-9, principle P4 |
+| `notifications` | Email and WhatsApp notifications (WhatsApp falls back to email after 15 minutes); quiet hours of 9 pm to 8 am IST. See [notifications and workers](/docs/architecture/notifications-and-workers). | FR-10 |
+| `analytics` | The single `track()` entry point into the events table. See [metrics and events](/docs/prd/metrics-and-events). | Principle P10 |
+| `integrations` | Webhook endpoints and glue to providers through `packages/adapters`. See [providers and adapters](/docs/architecture/providers-and-adapters). | Principle P5 |
+
+## Cross-cutting rules for every write path
+
+Every write path in every module must:
+
+1. **Write an audit entry** to the append-only `audit_log` (principle P3).
+2. **Call `track()`** so the event reaches the single events table (principle P10).
+3. **Check consent** wherever data is collected (FR-11).
+
+State transitions additionally go through the state engine, which performs the audit and `track()` steps for you. See [state machines](/docs/architecture/state-machines).
+
+Further rules that apply everywhere:
+
+- Amounts are computed by code from `packages/contracts`; no endpoint accepts a typed fee, GST or refund amount (P2).
+- Thresholds, fees and weights are read from versioned settings, and the settings version used is stored with each decision (P4).
+- Provider calls go through adapters (P5).
+- Access to ID images, recordings and shortlist views is logged (P3, P7).
+- Request and response shapes come from `packages/contracts` (P9).
+
+## OpenAPI
+
+The API publishes its OpenAPI description at `/api/docs`. Because schemas originate in `packages/contracts`, the documentation and the implementation share one source. See the [API overview](/docs/api/overview).

@@ -1,0 +1,32 @@
+---
+title: "ADR 0003: NestJS on Fastify"
+description: "Decision to run the NestJS API on Fastify instead of Express, keeping the same modules with a faster HTTP layer."
+---
+
+<RoleBadge roles={["sde", "mgmt"]} />
+
+## Status
+
+Accepted. This is the only change made since the architecture baseline v1.0.
+
+## Context
+
+The v1.0 baseline specified NestJS 12 for `apps/api` ([ADR 0001](/docs/adr/0001-frameworks-and-versions)). NestJS can run on more than one HTTP platform. The AI proxy `apps/gateway` already runs on Fastify, so the team uses Fastify elsewhere in the repo. The aim of this change is a faster HTTP layer with no change to the domain structure.
+
+## Decision
+
+The NestJS API runs on **Fastify instead of Express**. The modules, contracts, routes and OpenAPI document at `/api/docs` stay the same. Only the HTTP platform adapter changes.
+
+## Consequences
+
+- Use the NestJS Fastify platform adapter when bootstrapping `apps/api`.
+- Plugins and middleware must be Fastify-compatible. Do not add Express-specific middleware.
+- Code that touches the raw request or response must use the Fastify types, not Express types.
+- Domain modules, DTOs and the contract-first workflow ([principle P9](/docs/architecture/design-principles)) are unaffected.
+- Documentation and onboarding refer to Fastify. `ARCHITECTURE.md` stays frozen at v1.0, and this ADR is the record of the change ([changing the architecture](/docs/architecture/changing-the-architecture)).
+- No benchmark figures are recorded here. The expected benefit is a faster HTTP layer, stated qualitatively.
+
+## Alternatives
+
+- **Stay on Express.** Rejected: the goal was a faster HTTP layer.
+- **Run `apps/api` as a plain Fastify app without NestJS.** Not chosen: it would discard the module structure that the modular monolith relies on.

@@ -1,156 +1,142 @@
 ---
-title: "SDE Team Playbook"
-description: "Core technical workflow, architecture boundaries, container workspaces, and definition of done for Software Development Engineers."
+title: "Product Engineering playbook"
+description: "How to work on SmartDude's web, API, workers and shared packages: contract-first workflow, write-path checklist, state engine, money rules and definition of done."
 ---
 
-<RoleBadge role="sde" />
+<RoleBadge roles={["sde"]} />
 
-This playbook is the hands-on engineering manual for Software Development Engineers (SDEs) on HelloSmart.
+# Product Engineering playbook
 
-As an SDE, you build and maintain the core platform foundation: the **modular monolith backend API**, the **Sysbox container workspace orchestrator**, the **real-time terminal streaming gateway**, and the **Next.js web portals**.
+This playbook is for engineers working in `apps/web`, `apps/api`, `apps/workers` and the shared packages. AI and voice work has its own guide: [AI and Voice playbook](/docs/roles/ai).
 
----
+## Read these first
 
-## 1. System Architecture and Component Boundaries
+1. [System architecture](/docs/architecture/system-architecture) and [Monorepo and packages](/docs/architecture/monorepo-and-packages)
+2. [Design principles](/docs/architecture/design-principles) (P1 to P10)
+3. [State machines](/docs/architecture/state-machines) and [API domain modules](/docs/architecture/api-domain-modules)
+4. [Money and billing engine](/docs/architecture/money-and-billing-engine) and [Notifications and workers](/docs/architecture/notifications-and-workers)
+5. [Data model](/docs/database/data-model), [RLS and access](/docs/database/rls-and-access), [Audit and events](/docs/database/audit-and-events)
+6. [Dev setup](/docs/operations/dev-setup) and [Branching and environments](/docs/operations/branching-and-environments)
+7. The PRD page for the feature you touch (see the [PRD overview](/docs/prd/overview)); acceptance criteria (AC-x.y) are your test list.
 
-HelloSmart is designed as a **modular monolith** backed by PostgreSQL 16, Redis 7 (BullMQ), and isolated Linux worker nodes. This architecture delivers low operational complexity during MMP while maintaining strict domain separation:
+## Where code lives
 
-```mermaid
-flowchart TD
-    Client["Browser / Candidate Portal (Next.js 15)"]
-    Admin["Company & Platform Portals (Next.js 15)"]
-    
-    API["Core API (@hs/api - NestJS + Fastify)"]
-    WS["WebSocket Gateway (PTY Terminal Streaming)"]
-    DB[("PostgreSQL 16 + Citext + Row-Level Security")]
-    Redis[("Redis 7 (BullMQ & Cache)")]
-    
-    Sysbox["Sysbox Container Host (Ubuntu EC2)"]
-    Workspaces["Candidate Isolated Workspaces (Docker-in-Docker)"]
-    AIProxy["AI Egress Proxy (Token Metering & Spend Caps)"]
+| Area | Tech | What you do there |
+|---|---|---|
+| `apps/web` | Next.js 16 App Router, React 19, Tailwind v4, shadcn/ui, TanStack Query, React Hook Form + Zod | Four portals as route groups: `(candidate)`, `(client)`, `(interviewer)`, `(ops)`. The `(ops)` group serves both Ops and Admin. |
+| `apps/api` | NestJS 12 on Fastify, Drizzle ORM | All business logic, one module per domain under `apps/api/src/modules`. OpenAPI at `/api/docs`. |
+| `apps/workers` | BullMQ on Redis | Clocks (72-hour approval, 7-day invite windows), reminders, quiet hours (9 pm to 8 am IST), webhooks, data retention. |
+| `packages/contracts` | Zod 4 | Schemas and types for every entity, DTO and event; state machines; the money calculator. The single source of truth between teams. |
+| `packages/db` | Drizzle | Schema, migrations, RLS policies. |
+| `packages/adapters` | Interface plus mock per provider | Effect is used at these edges only. |
+| `packages/ui` | shadcn-based | Design system. |
+| `packages/config` | | Shared TypeScript, Biome and env config. |
+| `packages/testing` | | Factories, fixtures, MSW handlers. |
 
-    Client -->|REST API Requests| API
-    Client -->|WSS Terminal & Telemetry| WS
-    Admin -->|REST API Requests| API
-    
-    API --> DB
-    API --> Redis
-    API -->|Provision & Snapshot Jobs| Sysbox
-    Sysbox --> Workspaces
-    Workspaces -->|Short-lived Token Only| AIProxy
-```
+### API modules by area
 
-### Monorepo Directory Map
+| Area | Modules |
+|---|---|
+| Identity and access | auth, rate-limit, consent, privacy, audit |
+| Candidate journey | candidates, cv, light-id, idv, interviews, proctoring, trials, screening, scoring |
+| Defense | defenses, interviewers |
+| Client side | profiles, clients, jobs, matching, shortlists, offers |
+| Money and outcomes | placements, billing, outcomes |
+| Platform | ops, admin-settings, notifications, analytics, integrations |
 
-| Path | Package Name | Responsibility | Tech Stack |
-|---|---|---|---|
-| `apps/api` | `@hs/api` | Tenancy, authentication, assessment orchestration, timing engine, and billing | NestJS 10, Fastify, Kysely |
-| `apps/web` | `@hs/web` | Master login, Company portal, Candidate portal, and Platform Admin console | Next.js 15 (App Router), React 19, Tailwind CSS |
-| `apps/docs` | `@hs/docs` | Internal developer documentation, architecture specs, and BRD index | Next.js 16, Fumadocs, Mermaid |
-| `apps/worker` | `@hs/worker` | Auto-submit scheduler, snapshot persistence, and container cleanup jobs | BullMQ, Node.js (`>= 22.11.0`) |
-| `services/ws-gateway` | `@hs/ws-gateway` | Candidate terminal PTY streaming and full-screen telemetry events | Fastify WebSocket, node-pty |
-| `services/ai-proxy` | `@hs/ai-proxy` | Egress control, model allowlists, and per-candidate token metering | Fastify, undici, AWS Secrets Manager |
-| `packages/contracts` | `@hs/contracts` | Shared OpenAPI 3.1 contracts, Zod validation schemas, and database migrations | Zod, TypeScript, SQL migrations |
+## Contract-first workflow (P9)
 
----
+Contracts are frozen per iteration. Any change goes in this order:
 
-## 2. Daily Development Workflow
+1. Change the Zod schema or type in `packages/contracts`.
+2. Update the mocks (`packages/adapters`, `packages/testing`) so consumers can build against the new shape.
+3. Update the consumers: API module, then web and workers.
+4. Run `pnpm typecheck` and `pnpm test`; the compiler should point at every consumer you missed.
 
-### Prerequisites
-- Node.js `>= 22.11.0` (`.nvmrc`: `22.11.0`)
-- pnpm 9.x (`corepack enable pnpm`)
-- Docker Desktop or a local Linux Docker daemon
+Never hand-write a DTO type in an app. If the shape is not in `packages/contracts`, it does not exist yet. See [Changing the architecture](/docs/architecture/changing-the-architecture) for anything that goes beyond a contract change.
 
-### Step-by-Step Local Setup
+## Write-path checklist
 
-```bash
-# 1. Clone the repository and install workspace dependencies
-pnpm install
+Every code path that writes data must do all three:
 
-# 2. Start local infrastructure dependencies (PostgreSQL 16, Redis 7, LocalStack)
-pnpm infra:up
+- [ ] **Audit:** write an entry to the append-only, hash-chained `audit_log` (who, what, when, why) for anything in the P3 list: scores, flags, verdicts, overrides, fee changes, ID or recording views, shortlist views, exports, sign-ins, device sign-outs.
+- [ ] **Event:** call `track()` once. All analytics go through this single call into the events table (P10). Event names are listed in [Metrics and events](/docs/prd/metrics-and-events).
+- [ ] **Consent:** check consent wherever personal data is collected. Consent is per purpose (identity check, recording, AI evaluation, sharing with clients, outcome data use) with version and time (FR-11.1).
 
-# 3. Apply database migrations and seed sample tenants and fixtures
-pnpm db:migrate
-pnpm db:seed
+## The state engine
 
-# 4. Start all applications in parallel development mode
-pnpm dev
-```
+Every transition of the candidate, defense, job and placement machines goes through the state engine. Do not update a status column directly. Each transition writes an audit entry and a `track()` event.
 
-The services run on the following default local ports:
-- **Web Portal**: `http://localhost:3000` (Company, Candidate, and Admin portals)
-- **API Server**: `http://localhost:4000` (Swagger docs at `/docs`)
-- **Docs Portal**: `http://localhost:3001` (Internal engineering documentation)
-- **Prism Mock Server**: `http://localhost:4010` (Contract-driven mock API)
+| Machine | States (engineering ids) |
+|---|---|
+| Candidate | signed_up, cv_confirmed, light_id_passed, ready_for_ai_interview, interviewed, idv_passed, in_trial, trial_scored, screened, defense_booked, vetted (a Human review state can sit beside every AI step; Not now carries a retake date) |
+| Defense | invited, booked, prep_released (24 hours before), live, verdict, then second review or appeal |
+| Job | submitted, ops_approved (starts the 72-hour clock), matching, opt_in, job_fit, shortlisted, interviewing, offer, placed |
+| Placement | offer_accepted, invoiced, paid, in_guarantee (90 days), closed, or refund or credit |
 
-### Essential Pre-Commit Verification Commands
+The PRD uses business names for the same stages ("Signed up", "Ready for AI interview", "Vetted"). The mapping is in [Journey and states](/docs/prd/journey-and-states) and [State machines](/docs/architecture/state-machines).
 
-Before pushing any code or opening a pull request, run these validation suites:
+## Money rule (P2)
 
-```bash
-# Type check all monorepo packages
-pnpm typecheck
+- Amounts are integer paise and basis points, computed only by the calculator in `packages/contracts`.
+- No API accepts a typed fee, GST, credit or refund amount. Ops can apply a credit or refund only through the rules, with a reason.
+- Fee = max(fee percentage times first-year CTC, minimum fee), plus 18% GST: CGST and SGST when the client is in the same state, IGST otherwise. Proposed defaults: 10% and Rs 50,000. These are Admin settings (P4), not constants.
+- Worked check: CTC Rs 12,00,000 gives fee Rs 1,20,000, GST Rs 21,600, invoice Rs 1,41,600. Keep this as a unit test.
+- Tax deducted at source: the client pays the net and uploads a certificate; the deducted amount is tracked until it arrives.
 
-# Run unit and integration test suites
-pnpm test
+## Data access: Drizzle and RLS
 
-# Run multi-tenant Row-Level Security verification (BR-01)
-pnpm test:tenancy
+- Schema, migrations and policies live in `packages/db`. Queries use Drizzle ORM.
+- Each of the five roles (Candidate, Client, Interviewer, Ops, Admin) has its data access enforced with Postgres row-level security, not only in service code. A new table needs its policy in the same migration.
+- Only Ops and Admin may read ID images and recordings, and every access is logged (P7).
+- Time is stored in UTC and shown in IST, plus the user's local zone when it differs.
 
-# Verify zero documentation drift (AIDLC rule)
-pnpm docs:sync-check
-```
+## Provider rules (P5)
 
----
+Call providers only through `packages/adapters`. Every adapter has a mock, and `pnpm dev` runs the full local stack on mocks. On a provider outage the step pauses safely, the user is told and Ops is alerted; never skip a step silently. See [Providers and adapters](/docs/architecture/providers-and-adapters).
 
-## 3. Core Architectural Patterns and Rules
+## Fairness and privacy in code
 
-### BR-01: Multi-Tenancy and Row-Level Security (RLS)
-HelloSmart enforces strict tenant isolation at the database layer using PostgreSQL Row-Level Security:
-- Every tenant-owned table includes an `org_id` column.
-- Database connections run inside transactions where tenant context is set before queries execute:
-  ```sql
-  SELECT set_config('app.org_id', $1, true);
-  ```
-- **Cross-tenant requests must return HTTP 404 Not Found, never HTTP 403 Forbidden**. Returning a 403 leaks whether an ID exists in another tenant's account.
-- Every new API endpoint must have a corresponding test in `tests/tenancy/` asserting that querying another organization's ID returns 404.
+- Never use institution, gender, age, religion, caste, origin or photo in scoring or ranking (P6). Education is hidden from interviewers and clients until a client books an interview.
+- Expected and current CTC are never shown to clients as numbers; they are used only to filter by budget.
+- No candidate is rejected or removed by an automated decision alone (P1). Build the human queue and appeal path with the feature, not after.
 
-### BR-13: Short-Lived Workspace Tokens
-- **Never inject production cloud credentials or LLM provider API keys into candidate containers.**
-- When a candidate launches a workspace, the orchestrator generates a short-lived, cryptographically signed session token scoped to that specific workspace.
-- The candidate container directs all AI requests to `services/ai-proxy`, which verifies the session token, validates spend caps, fetches the real API key from AWS Secrets Manager, and streams the response back.
+## Daily commands
 
-### BR-10 and BR-11: Fullscreen Discipline and Zero Work Loss
-- The Candidate Cloud VM workspace operates in browser fullscreen.
-- Exiting fullscreen disconnects the WebSocket stream, logs a `fullscreen_exit` telemetry event, and presents a resume dialog. It does **not** destroy the container.
-- Candidate files, terminal buffers, and git state are saved continuously with an **RPO &le; 30 seconds**. When the candidate resumes, their workspace is restored without loss.
+| Command | Purpose |
+|---|---|
+| `pnpm dev` | Local stack with all mocks |
+| `pnpm lint` | Biome |
+| `pnpm typecheck` | TypeScript 5 strict |
+| `pnpm test` | Vitest, Supertest |
+| `pnpm build` | Production build |
 
-### Database Migrations (Expand-and-Contract)
-Because HelloSmart targets zero-downtime releases:
-1. **Never rename or drop a column in a single migration.**
-2. Follow the expand-and-contract pattern:
-   - **Phase 1 (Expand)**: Add the new column as nullable. Deploy API code that writes to both columns and reads from the old column.
-   - **Phase 2 (Migrate)**: Run a backfill script to populate historical rows.
-   - **Phase 3 (Contract)**: Deploy code reading from the new column. In the following release, drop the old column.
+## Definition of done
 
----
+- [ ] The change starts from a contract change in `packages/contracts` where a shape changed (P9).
+- [ ] Every write path audits, calls `track()` and checks consent.
+- [ ] Transitions use the state engine.
+- [ ] No amount is typed anywhere; money tests cover the Rs 12,00,000 example and the Rs 50,000 minimum.
+- [ ] New tables have RLS policies and RLS tests per role.
+- [ ] Thresholds, fees and weights are read from versioned settings, and the decision stores the settings version (P4).
+- [ ] Every PRD acceptance criterion for the feature is covered by a test.
+- [ ] Pages meet WCAG 2.1 AA and load in 2 seconds or less on 4G; Playwright with axe passes.
+- [ ] Time shown in IST; copy in English; money in INR.
+- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass; OpenAPI at `/api/docs` is current.
+- [ ] No secrets in the repo (Secrets Manager only).
+- [ ] Docs updated, per [Knowledge base governance](/docs/operations/knowledge-base-governance).
 
-## 4. Sysbox Container Workspace Runtime
+## Common pitfalls
 
-HelloSmart uses **Sysbox** (`sysbox-runc`) on unprivileged Ubuntu worker instances to power candidate cloud VMs:
-
-1. **Why Sysbox instead of privileged Docker?** Running Docker inside unprivileged containers normally requires `--privileged`, which exposes host devices and kernel capabilities. Sysbox virtualizes system resources (procfs, sysfs) inside isolated user namespaces, providing true virtualization security without VM overhead.
-2. **Warm Container Pool**: Cold starting a container workspace with full toolchains can take 40+ seconds. The orchestrator maintains a pool of pre-warmed, generic Ubuntu containers with Node, Python, Go, and Git pre-installed, reducing candidate launch times to under 15 seconds.
-3. **Egress Firewalling**: Containers are connected to a software bridge with an egress proxy that whitelists required package registries (npm, PyPI) while blocking AWS metadata endpoints (`169.254.169.254`) and unauthorized AI APIs.
-
----
-
-## 5. Software Engineer Definition of Done (DoD)
-
-A pull request is ready for review and merge only when:
-1. All TypeScript compiler checks pass across all workspace packages (`pnpm typecheck`).
-2. Unit and integration tests pass with 100% success rate (`pnpm test`).
-3. Multi-tenant isolation is verified with a dedicated cross-tenant test (`pnpm test:tenancy`).
-4. Any schema, API, or architecture changes are documented in `apps/docs/content/docs/`.
-5. `pnpm docs:sync-check` passes with zero documentation drift.
+| Pitfall | Do this instead |
+|---|---|
+| Editing a status column directly | Go through the state engine so audit and `track()` happen |
+| Accepting a fee or refund amount in a DTO | Accept the reason and rule only; compute in code |
+| Hard-coding 10%, Rs 50,000, 90 days, thresholds | Read versioned settings; store the settings version on the decision |
+| Skipping `track()` on "internal" writes | Every write path calls it |
+| Exposing an auto-reject | Route to Human review with a reason category and an appeal |
+| Showing education or photo to an interviewer | Hide until booking; interviewers see only "ID verified" and the verified photo |
+| Calling Persona, Razorpay or Claude directly | Use the adapter; test against the mock |
+| Writing a new type in the app | Add it to `packages/contracts` first |
+| Letting a live session be cut by the one-device rule | A live session keeps its device until it ends, then that device is signed out |
+| Using a local time zone in storage | Store UTC, display IST |

@@ -1,45 +1,25 @@
-# docs
+# SmartDude Documentation
 
-This is a Next.js application generated with
-[Create Fumadocs](https://github.com/fuma-nama/fumadocs).
+The Product & Engineering Knowledge Base for **SmartDude** (smartdude.ai), a Talent-as-a-Service platform that supplies Indian companies with vetted, AI-native engineers on demand. Built with [Fumadocs](https://fumadocs.dev) on Next.js.
 
-Run development server:
+## What is documented
+
+| Section | Path | Contents |
+|---|---|---|
+| Knowledge Base | `content/docs/knowledge-base` | Plain-language manual: product, journeys, matching, fees, ops, compliance, FAQ, glossary |
+| Product Requirements | `content/docs/prd` | The MMP PRD as spec pages: FR-1 to FR-11, acceptance criteria, NFRs, metrics, decisions, contract drafts |
+| Architecture | `content/docs/architecture` | Architecture v1.0: modular monolith plus AI services, principles P1-P10, state machines, infrastructure |
+| Database, API, Security, Production | `content/docs/{database,api,security,production}` | Logical data model and RLS, API conventions, threat model, release runbook |
+| Operations, Planning, Roles, ADR | `content/docs/{operations,planning,roles,adr}` | Governance, release history, QA SOP, delivery plan, team playbooks, decisions |
+
+## Run locally
 
 ```bash
-npm run dev
-# or
-pnpm dev
-# or
-yarn dev
+pnpm install
+pnpm dev      # http://localhost:3002
+pnpm build    # production build; verifies every MDX page compiles
 ```
 
-Open http://localhost:3000 with your browser to see the result.
+## Contributing
 
-## Explore
-
-In the project, you can see:
-
-- `lib/source.ts`: Code for content source adapter, [`loader()`](https://fumadocs.dev/docs/headless/source-api) provides the interface to access your content.
-- `lib/layout.shared.tsx`: Shared options for layouts, optional but preferred to keep.
-
-| Route                     | Description                                            |
-| ------------------------- | ------------------------------------------------------ |
-| `app/(home)`              | The route group for your landing page and other pages. |
-| `app/docs`                | The documentation layout and pages.                    |
-| `app/api/search/route.ts` | The Route Handler for search.                          |
-
-### Fumadocs MDX
-
-Collections are defined with the [Macro API](https://fumadocs.dev/docs/mdx/macro) in `lib/source.ts`.
-
-Read the [Introduction](https://fumadocs.dev/docs/mdx) for further details.
-
-## Learn More
-
-To learn more about Next.js and Fumadocs, take a look at the following
-resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js
-  features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-- [Fumadocs](https://fumadocs.dev) - learn about Fumadocs
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the governance page at `/docs/operations/knowledge-base-governance`. Releases are recorded in [CHANGELOG.md](CHANGELOG.md).

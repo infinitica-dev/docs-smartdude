@@ -1,0 +1,166 @@
+---
+title: "Audit log and events"
+description: "The append-only hash-chained audit log, the single track() call into the events table, trial events, override records and settings versioning."
+---
+
+<RoleBadge roles={["sde", "qa", "mgmt"]} />
+
+SmartDude keeps three kinds of record about what happened, and they have different jobs.
+
+| Record | Purpose | Written by | Mutable |
+|---|---|---|---|
+| `audit_log` | Unchangeable proof of who did what, when and why | Every write path and every state transition | Append-only, hash-chained |
+| `events` | Analytics (funnel, speed, quality, fraud) | One call, `track()` (principle P10) | Insert only |
+| `trial_events` | Raw capture of everything inside a work trial | The gateway (`apps/gateway`) | Insert only |
+
+Two cross-cutting rules apply to **every write path**: it writes an audit entry, and it calls `track()`. Wherever data is collected it also checks consent. Every state transition goes through the state engine, and each one writes an audit entry and a `track()` event (see [State machines](/docs/architecture/state-machines)).
+
+## The audit log
+
+**P3 Immutable audit.** The `audit_log` is an append-only, hash-chained table. The PRD requirement (FR-11) is an audit record, kept unchangeable, that answers four questions for each entry: **who, what, when and why**.
+
+### Entry shape (logical)
+
+| Field | Meaning |
+|---|---|
+| who | The actor: a user id and role, or a named system actor (for example a worker or the state engine) |
+| what | The action and its object, including old and new values where a value changed |
+| when | UTC timestamp |
+| why | The reason: a written reason for overrides, the rule or settings version for automated decisions |
+| previous hash and own hash | Each entry's hash covers its content and the previous entry's hash, so any edit or deletion breaks the chain and is detectable |
+
+The exact column names are in `packages/db`; this table is the logical shape.
+
+### Audited actions
+
+FR-11 requires an audit record for each of the following.
+
+| Action | Notes |
+|---|---|
+| Every score | Interview, trial, session Q&A, consistency and defense rubric scores, each with the settings version used |
+| Every flag | Integrity, consistency and CV flags; raising and resolving |
+| Every verdict | Integrity verdict (Pass, Suspected proxy, Fail), recommendations (Proceed, Human review, Not now) |
+| Every override | Of any score, level, status or fee; requires a written reason (see below) |
+| Every fee change | Fee percentage, minimum fee, revised offers recalculating a fee |
+| Every view of ID images or recordings | By Ops or Admin; denied attempts are also recorded (AC-11.3) |
+| Every shortlist view | Viewer, profile, time; each profile opened counts as an introduction |
+| Every data export | Candidate data copies and the monthly defense-log export |
+| Every sign-in | Method, code channel |
+| Every device sign-out | Including the reason shown to the user |
+
+The same architecture list also names scores, flags, verdicts, overrides, fee changes, ID and recording views, shortlist views, exports, sign-ins and device sign-outs (P3), so the two sources agree.
+
+### Why Ops and Admin cannot change it
+
+The roles table states that neither Ops nor Admin can delete audit records. Database policy gives no role an update or delete on `audit_log` (see [RLS and access](/docs/database/rls-and-access)), and the hash chain makes tampering by anyone with raw database access detectable. A verification job can recompute the chain and alert when it breaks.
+
+> [!NOTE]
+> The chain-verification job is a recommended control that follows from the hash chain; the PRD and architecture specify the hash-chained append-only log but do not name a specific verification schedule.
+
+### Admin setting changes are audited too
+
+Every Admin settings change is recorded and takes effect only for new decisions (FR-9, AC-10.1). The change appears in the audit record; past decisions are unchanged.
+
+## Override records
+
+Overrides are how humans change an automated or recorded outcome, and they are the only way to change a score, level, status or fee.
+
+| Rule | Source |
+|---|---|
+| Overrides of any score, level, status or fee require a **written reason** and show who made them and when | FR-9 |
+| An override without a reason cannot be saved | AC-9.2 |
+| Ops cannot change a score or amount without an override record | Roles table |
+| An Ops override of a level or skill state takes effect with reason, author and time recorded, and the candidate is notified | AC-5.6 |
+| An override stores old value, new value, reason and author (also the `override_made` event) | PRD 15.2 |
+| Credits and refunds are applied only through the guarantee rules, with a reason; nobody types an amount | FR-7 |
+
+An override therefore produces three things in one transaction: the override record, an audit entry (who, what, when, why) and a `track()` event.
+
+## The single track() call and the events table
+
+**P10 Event log.** All analytics go through one `track()` call into one events table. No service writes analytics anywhere else. The PRD records the events from launch so funnel conversion, speed, quality and fraud can be measured from week one (PRD 15).
+
+### Events to record (PRD 15.2)
+
+| Event | Records |
+|---|---|
+| `signup_completed` | Sign-in method, track, claimed level, claimed skills |
+| `signin_completed`, `device_signed_out` | Method, code channel, devices affected |
+| `cv_read` | Seconds taken, fields read, flags |
+| `light_id_result` | Pass, flagged or review, with reason |
+| `ai_interview_completed` | Duration, six scores, recommendation, flags |
+| `trial_started`, `trial_submitted` | Track, level, variant, time used, valid or not |
+| `trial_scored` | Total, rubric and per-skill scores, flags, defense invite or not |
+| `full_id_result` | Pass, fail or review |
+| `defense_booked`, `defense_completed` | Interviewer, lead time, rubric, verdict, level |
+| `job_approved` | Hire type, skills or role, level, openings, budget band |
+| `match_invite_sent`, `match_opt_in` | Job, candidate, rank, score, response time |
+| `shortlist_sent`, `shortlist_viewed` | Job, profiles included, viewer, time |
+| `client_interview_booked`, `client_decision` | Job, candidate, outcome, reason |
+| `offer_recorded`, `offer_answered` | Offered CTC band, joining date, answer |
+| `joining_confirmed` | Who confirmed, date, face match result |
+| `invoice_issued`, `payment_received`, `refund_issued` | Amounts calculated, days to pay, reason for refund |
+| `rating_submitted` | Party, day 30, 60 or 90, ratings |
+| `override_made` | Object, old and new value, reason, author |
+
+The event definitions are Zod schemas in `packages/contracts` (the contracts package covers every entity, DTO and event). The matching list with plain-language descriptions is in [Metrics and events](/docs/prd/metrics-and-events).
+
+### Dashboard metrics these events feed
+
+Stage conversion, time in stage (median and 90th percentile), supply by skill and role, shortlist speed (job approval to shortlist sent), shortlist acceptance, hire rate, guarantee outcome (still employed at 30, 60 and 90 days, replacements and refunds), integrity, score validity (correlation of trial and defense scores with later client ratings), candidate experience, and revenue.
+
+### Audit versus events
+
+An action can produce both, but they are not interchangeable.
+
+| Question | Use |
+|---|---|
+| Can we prove who viewed this ID image, and why? | `audit_log` |
+| What fraction of candidates move from trial submitted to session Q&A? | `events` |
+| What exactly did the candidate prompt at minute 42 of the trial? | `trial_events` |
+| Who overrode this level and why? | Override record, `audit_log`, and the `override_made` event |
+
+## trial_events
+
+`trial_events` is the capture log for work trials. The gateway records every prompt, response, tool call, file read, command, token count and timestamp, plus terminal commands, test runs, files opened, edits, diffs accepted or rejected, and commits, all time-stamped (PRD 7.4). It is the raw material for:
+
+- the fixed measurements (tests, timings, traps caught, diff review time, tokens) used in scoring;
+- the AI grader's evidence linked to moments in the session;
+- the session timeline with key moments that the defense interviewer sees;
+- the per-candidate session Q&A questions;
+- integrity checks, such as code that appears without matching history (AC-3.4).
+
+No AI tool inside the workspace bypasses the gateway (FR-3.4), so the capture is complete by construction. See [Work trial and gateway](/docs/architecture/work-trial-and-gateway).
+
+## Settings versioning
+
+**P4 Config is data.** Thresholds, fees, weights and taxonomy are versioned settings. They are not constants in code and not environment variables.
+
+| Rule | Detail |
+|---|---|
+| What is versioned | Pass thresholds, fee percentage and minimum fee, guarantee days and refund scale, matching weights, skills, roles, tracks, levels, trial template rotation |
+| Who changes them | Admin, without engineering help |
+| When a change applies | Only to new decisions; past decisions are unchanged |
+| Decision stamping | Every decision (score, recommendation, match score, invoice) stores the settings version it used |
+| Audit | Every change is recorded in the audit log with who, what, when and why |
+| Feature flags | Because configuration is versioned data, release toggles follow the same mechanism (see [Release runbook](/docs/production/release-runbook)) |
+
+Initial values are the PRD proposed defaults, for example fee 10% of first-year CTC with a minimum of Rs 50,000, guarantee 90 days, and refund scale 75, 50 and 25 percent by exit period. Pass thresholds are set after the first 50 candidates are graded by hand; until then Ops reviews every result (decision D3).
+
+## Developer checklist for a new write path
+
+1. Define or extend the Zod contract in `packages/contracts` first (P9).
+2. Check consent if the path collects data.
+3. Go through the state engine if a state changes.
+4. Write the audit entry (who, what, when, why) in the same transaction.
+5. Call `track()` with a defined event.
+6. Stamp the settings version for any automated decision.
+7. If a human changes a score, level, status or fee, require a reason and create an override record.
+8. Add an RLS test and an audit-coverage test (see [RLS and access](/docs/database/rls-and-access)).
+
+## Related
+
+- [Logical data model](/docs/database/data-model)
+- [State machines](/docs/architecture/state-machines)
+- [Metrics and events (PRD)](/docs/prd/metrics-and-events)
+- [Design principles](/docs/architecture/design-principles)

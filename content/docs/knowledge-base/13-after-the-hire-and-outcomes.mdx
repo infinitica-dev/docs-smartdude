@@ -1,0 +1,78 @@
+---
+title: "After the hire and outcomes"
+description: "Joining-day identity check, 30/60/90-day ratings, outcome records and the alumni programme."
+---
+
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+
+During the guarantee period SmartDude confirms that the verified person is the one who joined, and collects short ratings from both sides at 30, 60 and 90 days. These ratings become the outcome data that shows whether scoring predicts success. Spec: [FR-8](/docs/prd/fr8-after-the-hire).
+
+```mermaid
+flowchart LR
+  J["Joining date"] --> F["1-minute face match<br/>against verified ID photo"]
+  F --> R30["Day 30 ratings"]
+  R30 --> R60["Day 60 ratings"]
+  R60 --> R90["Day 90 ratings<br/>guarantee ends"]
+  R90 --> R180["Employment check at 180 days"]
+  R30 --> O["Outcome record"]
+  R60 --> O
+  R90 --> O
+  R180 --> O
+  O -.->|"compare with scores"| S["Scoring review"]
+```
+
+## Requirements
+
+| ID | Requirement | Priority |
+|---|---|---|
+| FR-8.1 | On the joining date the candidate completes a 1-minute face match from their account, confirming the verified person has joined | MMP |
+| FR-8.2 | The client is offered a link to show the candidate's verified photo to its own onboarding team | MMP |
+| FR-8.3 | At 30, 60 and 90 days the client rates the hire 1-5 on quality, reliability, communication and growth, plus a comment | MMP |
+| FR-8.4 | At the same points the candidate rates the role 1-5 on clarity of work, support and respect, plus a comment. Clients never see individual candidate responses | MMP |
+| FR-8.5 | Outcome record per placement: still employed at 30, 60, 90 and 180 days, ratings over time, and the reason for any exit | MMP |
+| FR-8.6 | Outcome data is linked to the scores that led to the placement, so scoring accuracy can be reviewed. Only data covered by consent is used | MMP |
+| FR-8.7 | Alumni programme: placed candidates stay in the network, are offered yearly re-vetting, can move up a level, and get first access to matches when they become available again | P1 |
+
+FR-8.7 (the alumni programme) is P1; everything else is MMP.
+
+## What each side rates
+
+| Party | Scale | Dimensions | Visible to |
+|---|---|---|---|
+| Client | 1-5 | Quality, reliability, communication, growth, plus a comment | Feeds the outcome record and scoring review |
+| Candidate | 1-5 | Clarity of work, support, respect, plus a comment | Clients never see individual candidate responses |
+
+## Why it exists
+
+Every quarter, trial scores are compared with the day 30/60/90 client ratings, and parameter weights move toward what predicts success (see [FR-3](/docs/prd/fr3-id-check-and-work-trial)). This is the dashed loop in the journey picture, and it is how the platform turns each hire into evidence about its own vetting. Related metrics: hires still employed at the end of the guarantee period (target 90 percent or more) and proxy or fraud cases found after placement (target 0 confirmed).
+
+## Timeline after joining
+
+| When | What happens | Who acts |
+|---|---|---|
+| Joining date | 1-minute face match; optional link to show the verified photo to the client's onboarding team | Candidate; client |
+| Day 3 after the date | If the face match is not done, Ops contacts both sides within 1 working day and the invoice is held (AC-8.2) | Ops |
+| Day 30 | Client and candidate ratings; still-employed check | Client; candidate |
+| Day 60 | Client and candidate ratings; still-employed check | Client; candidate |
+| Day 90 | Client and candidate ratings; guarantee period (proposed default 90 days) ends | Client; candidate |
+| Day 180 | Still-employed check for the outcome record | Platform |
+
+Missing client ratings get two reminders and are recorded as "no rating", never as positive.
+
+## Key acceptance criteria
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| AC-8.1 | Joining-day face match passes | Recorded; nothing is shown to the client unless a problem is found |
+| AC-8.2 | Joining-day face match fails or is not done within 3 days | Ops contacts the candidate and client within 1 working day; the invoice is held until resolved |
+| AC-8.3 | Client rates the hire 2 or below | Ops speaks with the client within 2 working days and offers support or the guarantee route |
+| AC-8.4 | Client does not submit a rating | Two reminders; recorded as "no rating", never as positive |
+| AC-8.5 | Candidate rates respect 2 or below | Ops contacts the candidate privately within 1 working day |
+| AC-8.6 | Hire leaves within the guarantee period | Reason captured from both sides; [guarantee rules](/docs/knowledge-base/12-placement-fee-payments-and-guarantee) apply |
+| AC-8.7 | Candidate withdraws consent for outcome data | Excluded from scoring reviews from that point; billing records kept |
+
+## How it connects to the rest
+
+- Joining confirmation and the joining-day face match both feed the invoice: AC-8.2 holds the invoice if the identity check fails.
+- If someone other than the verified candidate is found doing the job, the full refund rule applies (AC-7.13).
+- Outcome events (`joining_confirmed`, `rating_submitted`) are listed in [analytics events](/docs/knowledge-base/23-appendix-b-analytics-events).

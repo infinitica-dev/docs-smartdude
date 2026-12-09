@@ -1,0 +1,41 @@
+---
+title: "ADR 0004: Modular monolith plus separate AI services"
+description: "Retroactive record of the baseline decision to hold all business domains in one TypeScript API and keep AI work in separate Python services."
+---
+
+<RoleBadge roles={["sde", "ai", "mgmt"]} />
+
+## Status
+
+Accepted. This is a baseline v1.0 decision documented retroactively; it was in force before this ADR was written.
+
+## Context
+
+SmartDude has many business domains (identity, candidate journey, defense, client side, money, platform) that share one database, one audit log and one state engine. It also has AI work (CV parsing, grading, consistency checks, question generation, voice interviews) that relies on the Python ecosystem and LiveKit Agents, and time-based work (clocks, reminders, retention) that must run independent of web requests. See [system architecture](/docs/architecture/system-architecture).
+
+## Decision
+
+Adopt a **modular monolith plus separate AI services**:
+
+- One TypeScript API (`apps/api`) holds all business domains as modules. See [API domain modules](/docs/architecture/api-domain-modules).
+- Python services hold the AI work: `services/ai` (FastAPI) and `services/voice` (LiveKit Agents).
+- Background workers (`apps/workers`, BullMQ on Redis) handle anything time-based.
+- A separate gateway (`apps/gateway`) proxies AI calls from work trials.
+- Everything lives in one pnpm + Turborepo monorepo.
+
+## Consequences
+
+- Every write path can share one transaction boundary, one audit log and one state engine, which supports principles P3 and P10.
+- Domain boundaries are module boundaries; there is no network hop between domains.
+- AI work scales and deploys on its own, and uses Python libraries without affecting the API.
+- Contracts in `packages/contracts` become the single source of truth across the TypeScript and Python sides (principle P9).
+- Services must be versioned together in one repo; there is more than one runtime to operate, deployed as separate ECS Fargate services (see [infrastructure on AWS](/docs/architecture/infrastructure-aws)).
+- Extracting a domain into its own service later would need a new ADR.
+
+## Alternatives
+
+- **Microservices per domain.** Not chosen: it would add network boundaries and distributed transactions across domains that share data and audit.
+- **A single process including AI work in TypeScript.** Not chosen: the AI stack is Python-based.
+- **Multiple repositories.** Not chosen in favour of one monorepo that keeps contracts first.
+
+The architecture knowledge base records the decision but not a formal evaluation; the alternatives above are the reasonable options implied by the stated style.

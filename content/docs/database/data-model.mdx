@@ -1,0 +1,205 @@
+---
+title: "Logical data model"
+description: "Entity groups, relationships and key fields of the SmartDude system of record, derived from the PRD and the architecture."
+---
+
+<RoleBadge roles={["sde", "ai", "qa"]} />
+
+> [!NOTE]
+> This is a **logical data model**, derived from the PRD and the architecture knowledge base. It is not the literal schema. Entity and field names below are descriptive and illustrative; the real tables live in `packages/db` (Drizzle schema, migrations and RLS policies) and the real shapes are the Zod schemas in `packages/contracts`. When they differ, the code wins.
+
+## Storage rules that apply to every entity
+
+| Rule | Meaning | Source |
+|---|---|---|
+| System of record | Postgres 16 with row-level security (see [RLS and access](/docs/database/rls-and-access)) | Architecture |
+| Schema and migrations | Drizzle ORM in `packages/db`; RLS policies live next to the schema | Architecture |
+| Money | Integer paise; percentages and rates in basis points (10% is 1000 bp, GST 18% is 1800 bp). No float, no typed amounts | P2 |
+| Time | Stored in UTC, shown in IST (plus the user's local zone when it differs) | Architecture, PRD 14 |
+| Configuration | Thresholds, fees, weights and taxonomy are versioned settings; each decision stores the settings version it used | P4 |
+| Files | Binary objects (CVs, selfies, ID images, recordings) live in S3 with KMS; the database stores only a reference and metadata | Architecture |
+| Audit | Every write path writes an audit entry and calls `track()` (see [Audit and events](/docs/database/audit-and-events)) | P3, P10 |
+| Fairness | Institution, gender, age, religion, caste, origin and photo are never stored as scoring or ranking inputs | P6 |
+
+## Entity groups
+
+```mermaid
+flowchart LR
+  A["Identity and consent"] --> B["Candidate journey"]
+  B --> C["Work trials"]
+  C --> D["Defenses"]
+  D --> E["Vetted profile"]
+  E --> F["Clients, jobs, matching, shortlists, offers"]
+  F --> G["Placements, billing, outcomes"]
+  H["Platform: settings, events, audit"] -.-> A
+  H -.-> B
+  H -.-> F
+  H -.-> G
+```
+
+### 1. Identity and access
+
+| Entity | Purpose | Key fields (logical) |
+|---|---|---|
+| user | One account per person; a Google account and a password account with the same email are one account (FR-1.1) | email, mobile, role (Candidate, Client, Interviewer, Ops, Admin), password hash (Argon2id), Google link, status |
+| session / device | One active device per account (PRD 5.2) | device id, last sign-in time, signed-out reason, live-session hold flag |
+| one_time_code | Sign-in code | channel (email or SMS), expiry 5 minutes, attempts (max 3), resend count (max 5 per hour), resend at 30 seconds |
+| consent_record | Consent per purpose, with version and time (FR-1.6, FR-11.1) | user, purpose (identity check, recording, AI evaluation, sharing with clients, outcome data use), consent version, accepted time, withdrawn time |
+| agreement_acceptance | Client agreement, candidate terms, interviewer agreement accepted before the related step | agreement type, version, accepted time |
+
+### 2. Candidate journey
+
+| Entity | Purpose | Key fields (logical) |
+|---|---|---|
+| candidate | The person in the pool | name, mobile, LinkedIn URL, GitHub URL, current city, notice period, stage (engineering ids such as signed_up, cv_confirmed), human-review flag, retake-after date |
+| ctc_info | Current and expected CTC | current CTC and expected CTC in integer paise. **Never shown to clients as numbers**; used only to filter against the client's budget |
+| cv_document | The uploaded CV | S3 object key (PDF or DOCX, up to 5 MB), upload time, parse status |
+| cv_extraction | Structured CV result | per-field value and confidence, jobs, education, projects, certifications, every edit recorded |
+| cv_flag | Consistency flags (never rejections) | type (overlapping full-time jobs, future dates, experience total off by more than 12 months, skill with no backing, name mismatch), evidence |
+| skill_experience | Hands-on years per skill | skill, hands-on years, source jobs and projects |
+| selfie | Sign-up face reference | S3 object key, capture time, retake count (max 3) |
+| light_id_result | Light ID check | email and mobile verified, duplicate check result, name comparison, eligibility (18 or over, India) |
+| github_snapshot | Public GitHub data fetched with consent | repos, languages, last-12-months activity, original versus forked; a reviewer signal only |
+| ai_interview | AI entry interview | invite and expiry (7 days, one renewal), recording S3 key, transcript, six scores (1 to 5) each with quotes, resume-consistency results, recommendation (Proceed, Human review, Not now), settings version used |
+| idv_check | Government ID check through Persona | provider reference, result (pass, fail, review), document type, ID image S3 key (Ops and Admin only), verified photo reference, name-difference note |
+
+### 3. Work trials
+
+| Entity | Purpose | Key fields (logical) |
+|---|---|---|
+| trial | One trial per attempt | track, level, variant, repository reference, start time, 48-hour window, extension (one 24-hour grant with reason), gateway virtual key reference, token budget, status (including Not submitted) |
+| trial_event | Every captured action | timestamp, kind (prompt, response, tool call, file read, command, edit, diff accepted or rejected, commit, test run), token count |
+| trial_score | Grading result | total and per-parameter scores with evidence links, trap results, per-skill evidence, timeline key moments, 5 defense questions (at least 2 about session moments), 1 live change request, settings version used |
+| feedback_report | Report to the candidate | two strengths, two improvements, delivered within 72 hours |
+| screening_qa | Session Q&A | invite, 72-hour window, questions (3 about session moments, 1 seeded trap, 1 next change), scores for accuracy, depth, clarity |
+| consistency_flag | Consistency check output | evidence from both sides, severity (topic to probe or Human review) |
+
+### 4. Defenses
+
+| Entity | Purpose | Key fields (logical) |
+|---|---|---|
+| interviewer | Pool member | qualification by track and level, availability, load, calibration results, no-shows, declared conflicts |
+| defense | One live defense | candidate, interviewer, slot, state (invited, booked, prep_released, live, verdict), recording S3 key, duration, rubric submitted flag |
+| defense_rubric | Rubric and verdict | five rubric scores 1 to 5, vetted level, integrity verdict (Pass, Suspected proxy, Fail), written reason for any verdict other than Pass |
+| second_review | Suspected proxy review and calibration | second interviewer, decision, due time (3 working days), calibration sample (10% of defenses) |
+| appeal | Appeal of a rejection | reason category, reviewer, decision, recorded final result |
+
+### 5. Vetted profile
+
+| Entity | Purpose | Key fields (logical) |
+|---|---|---|
+| vetted_profile | The only candidate record matching uses; created once, after a passed defense (FR-5.1) | status (Available, In process, Offer accepted, Placed, Hired, Paused, Re-vetting due, Closed), vetted level, track and roles, vetted-on date, re-vetting due date (12 months) |
+| profile_skill | Skill on the profile | skill, **state (Vetted or Claimed)**, hands-on years. A skill becomes Vetted only through a passed trial and defense that use it (FR-5.4) |
+| work_sample | Evidence shown to clients | trial repository link, 3-minute defense clip reference chosen by the interviewer |
+| override_record | Ops override of a level or skill state | old value, new value, written reason, author, time (see [Audit and events](/docs/database/audit-and-events)) |
+
+Visibility of each profile field to clients follows PRD section 9.1; see the role by data-class matrix in [RLS and access](/docs/database/rls-and-access).
+
+### 6. Clients, jobs, matching, shortlists, offers
+
+| Entity | Purpose | Key fields (logical) |
+|---|---|---|
+| client_company | Client | company details, business verification status, company email domain, GST details, billing contact, state (for CGST and SGST versus IGST) |
+| client_user | A hiring manager or founder | company, email on the company domain |
+| job | A job request | hire type (by skill or by role), stack (required for by-role: JavaScript or Java), level, openings, CTC budget range (paise), city or work mode, maximum notice period, target joining date, weights, state (submitted, ops_approved, matching, and so on), approved-at time that starts the 72-hour clock |
+| job_requirement | Skills on a job | skill, Must-have or Nice-to-have, minimum hands-on years |
+| job_profile | The job turned into profile-shaped fields | confirmed by client, approved by Ops |
+| match_candidate | One candidate scored for one job | eligibility result, score out of 100 by factor (skill fit, work quality, relevant experience, communication), rank, settings version (weights) used |
+| match_invite | Top-10 invite | sent time, 24-hour opt-in window, response (opt in, ignore), company name revealed only after opt-in |
+| job_fit_interview | 10 to 15 minute interview | recording S3 key, result, face match |
+| shortlist | Secure link | job, expiry (14 days), allowed email domain, profiles included (3 per opening, up to 9 per link) |
+| shortlist_view | Each view | viewer, profile, time. Each profile opened counts as an introduction |
+| client_decision | Per profile choice | Book interview or Not a fit, with a reason from a short list |
+| offer | Offer recorded by the client | offered first-year CTC (paise), joining date, job title, candidate answer within 72 hours |
+
+### 7. Placements, billing, outcomes
+
+| Entity | Purpose | Key fields (logical) |
+|---|---|---|
+| placement | Accepted offer through guarantee | states offer_accepted, invoiced, paid, in_guarantee (90 days), closed, or refund or credit; joining confirmations from both sides |
+| invoice | Calculated by code | fee base (paise), fee percentage (basis points), minimum fee (paise), fee, GST (CGST and SGST or IGST), TDS handling, due date (7 days after joining confirmation), status, settings version used |
+| payment | Razorpay payment | provider reference, amount received (paise), shortfall or excess, net-of-TDS flag |
+| credit_or_refund | Guarantee outcomes | percentage of fee (75, 50, 25 by days 1 to 30, 31 to 60, 61 to 90), computed amount, reason, Ops confirmation |
+| tds_certificate | Certificate tracking | deducted amount, upload state |
+| introduction | Non-circumvention evidence | candidate, client, first introduction time, last introduction time (12-month window) |
+| joining_check | Joining-day face match | result, time |
+| rating | Day 30, 60 and 90 ratings | party (client or candidate), day, scores 1 to 5, comment; clients never see individual candidate responses |
+| outcome_record | Per-placement outcome | still employed at 30, 60, 90 and 180 days, ratings over time, exit reason, link to the scores that led to the placement |
+| defense_log_export | Monthly interviewer log | interviewer, candidate, date, duration, rubric submitted. No pay is calculated |
+
+### 8. Platform: settings, events, audit
+
+| Entity | Purpose | Key fields (logical) |
+|---|---|---|
+| setting_version | Versioned configuration | key, value, version, author, time. Covers thresholds, fee percentage, minimum fee, guarantee days, refund scale, matching weights, skills, roles, tracks, levels, trial template rotation. A change takes effect only for new decisions |
+| audit_log | Append-only, hash-chained record | who, what, when, why, previous hash, own hash |
+| events | Analytics events written only by `track()` | event name, actor, object, properties, time |
+| notification | Outbound message | channel, quiet-hours deferral (9 pm to 8 am IST), fallback to email after 15 minutes for WhatsApp |
+| queue_item | Ops review queue entry | queue type, subject, due time, state |
+| data_request | View, download, correct, delete | request type, received time, completion due within 30 days |
+
+## Main entities and relationships
+
+```mermaid
+erDiagram
+  USER ||--o| CANDIDATE : "is"
+  USER ||--o{ CONSENT_RECORD : "gives"
+  CANDIDATE ||--o{ AI_INTERVIEW : "takes"
+  CANDIDATE ||--o{ IDV_CHECK : "has"
+  CANDIDATE ||--o{ TRIAL : "attempts"
+  TRIAL ||--o{ TRIAL_EVENT : "captures"
+  TRIAL ||--o| TRIAL_SCORE : "scored as"
+  TRIAL ||--o| SCREENING_QA : "followed by"
+  CANDIDATE ||--o{ DEFENSE : "attends"
+  INTERVIEWER ||--o{ DEFENSE : "runs"
+  DEFENSE ||--o| DEFENSE_RUBRIC : "ends in"
+  CANDIDATE ||--o| VETTED_PROFILE : "becomes"
+  VETTED_PROFILE ||--o{ PROFILE_SKILL : "lists"
+  CLIENT_COMPANY ||--o{ CLIENT_USER : "employs"
+  CLIENT_COMPANY ||--o{ JOB : "submits"
+  JOB ||--o{ JOB_REQUIREMENT : "needs"
+  JOB ||--o{ MATCH_CANDIDATE : "ranks"
+  VETTED_PROFILE ||--o{ MATCH_CANDIDATE : "scored in"
+  JOB ||--o{ SHORTLIST : "delivers"
+  SHORTLIST ||--o{ SHORTLIST_VIEW : "logs"
+  JOB ||--o{ OFFER : "produces"
+  OFFER ||--o| PLACEMENT : "accepted as"
+  PLACEMENT ||--o| INVOICE : "billed by"
+  INVOICE ||--o{ PAYMENT : "settled by"
+  PLACEMENT ||--o{ RATING : "rated in"
+  PLACEMENT ||--o| OUTCOME_RECORD : "summarised in"
+```
+
+Engineering state ids on `candidate`, `defense`, `job` and `placement` come from the state engine in `packages/contracts`; see [State machines](/docs/architecture/state-machines). The business stage names (Signed up, Ready for AI interview, and so on) are the PRD names for the same states.
+
+## Where S3 objects are referenced
+
+The database never stores file bytes. These entities hold an object key and metadata only.
+
+| Object | Referenced by | Who may read it |
+|---|---|---|
+| CV (PDF or DOCX, up to 5 MB) | cv_document | Not specified in the PRD beyond the role table; clients see the read experience fields on the profile (PRD 9.1), and the file-level rule is set in RLS policy |
+| Sign-up selfie | selfie | Used as a face reference; image access limited by role |
+| Government ID image | idv_check | **Ops and Admin only**, every access logged |
+| Verified ID photo | idv_check | Everyone sees "ID verified" and the verified photo; interviewers see only that |
+| AI interview, session Q&A, job-fit recordings | ai_interview, screening_qa, job_fit_interview | Ops and Admin; every access logged |
+| Defense recording and 3-minute clip | defense, work_sample | Recording: Ops and Admin only (P7); the 3-minute clip is a client-visible work sample |
+| Check-in (joining) recordings | joining_check | Ops and Admin |
+
+Retention for each class is in [Data classification](/docs/security/data-classification).
+
+## Rules that shape the model
+
+1. **CTC fields are partitioned.** Current and expected CTC exist only to filter by budget. No client-facing read path exposes them; a by-budget filter returns a yes or no, never a number. Up to 10% above budget is allowed and shown to Ops only.
+2. **Skill state is data, not a label.** Every profile skill carries Vetted or Claimed plus hands-on years. Claimed skills added after vetting never become Vetted (AC-5.2).
+3. **Every decision stamps its settings version.** Scores, recommendations, match scores and invoices record the `setting_version` they used, so a later threshold change never rewrites history (AC-10.1).
+4. **Overrides are records, not edits.** A change to a score, level, status or fee creates an override record with reason, author and time; without a reason it cannot be saved (AC-9.2).
+5. **No amount is typed.** Invoice, GST, credit and refund amounts are produced by the money calculator in `packages/contracts` (see [Money and billing engine](/docs/architecture/money-and-billing-engine)).
+6. **Deletion is a state, not a drop.** A deletion request completes within 30 days, except records the law requires (invoices, audit, as set out in [Data classification](/docs/security/data-classification)).
+
+## Related
+
+- [RLS and access](/docs/database/rls-and-access)
+- [Audit and events](/docs/database/audit-and-events)
+- [API domain modules](/docs/architecture/api-domain-modules)
+- [Monorepo and packages](/docs/architecture/monorepo-and-packages)
