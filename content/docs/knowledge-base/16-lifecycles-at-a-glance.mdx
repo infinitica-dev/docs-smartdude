@@ -1,0 +1,126 @@
+---
+title: "Lifecycles at a glance"
+description: "State diagrams for the board, jobs, matches, shortlist links, invoices and leads."
+---
+
+<RoleBadge roles={["sde","ai","qa","mgmt"]} />
+
+This page shows each path in one picture. The candidate journey is the Ops board: cards move only when a Super admin approves, or when a deadline or expiry moves them to Removed. Every transition writes an audit entry and a stage event (FR-12.6).
+
+## Board states (candidate)
+
+```mermaid
+stateDiagram-v2
+    [*] --> IDReview : Sign-up submitted
+    IDReview --> PreScreening : Super admin approves ID
+    IDReview --> IDReview : Ask for new upload
+    IDReview --> NotSelected : Decline
+    IDReview --> Removed : No re-upload in 14 days
+    PreScreening --> PreScreened : Score ready
+    PreScreened --> VoiceInvited : Approve
+    PreScreened --> NotSelected : Decline
+    VoiceInvited --> VoiceDone : Interview completed
+    VoiceInvited --> Removed : Link expired unused
+    VoiceDone --> TrialAssigned : Approve
+    VoiceDone --> NotSelected : Decline
+    TrialAssigned --> TrialSubmitted : Pull request opened
+    TrialAssigned --> Removed : Deadline passed
+    TrialSubmitted --> TechInterview : Approve
+    TrialSubmitted --> NotSelected : Decline
+    TechInterview --> Community : Admit
+    TechInterview --> NotSelected : Decline
+    TechInterview --> Removed : Second no-show
+    Removed --> VoiceInvited : Ops reinstates or resends link
+    NotSelected --> IDReview : Super admin reopens, or reapply after 3 months
+    Community --> [*]
+```
+
+State names are the PRD column names without spaces. The PRD states the return column only for an expired voice interview link (back to Voice interview invited, FR-3.7); the PRD does not name the column for other reinstatements. On hold (Ops or Super admin pause, with a reason) is not drawn; the card is moved back when released. A reapplying Not selected candidate waits in On hold for 3 months, then enters ID review (AC-2.4).
+
+## Job lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> Draft : Ops or Super admin creates job
+    Draft --> Confirmed : Ops confirms read fields
+    Confirmed --> Approved : Super admin approves (48 to 72 h aim starts)
+    Approved --> Matching : Members scored, Ops selects who is invited
+    Matching --> Shortlisted : Ops builds shortlist, Super admin approves
+    Shortlisted --> [*]
+```
+
+The PRD does not name job statuses beyond approval. These state names are illustrative.
+
+## Match status lifecycle (member)
+
+```mermaid
+stateDiagram-v2
+    [*] --> New : Selected by Ops
+    New --> OptedIn : Member opts in
+    New --> Closed : Opts out or no response
+    OptedIn --> FitmentDone : Fitment interview taken
+    OptedIn --> Closed : Not taken within 48 h, or not interested
+    FitmentDone --> SharedWithCompany : Picked, shortlist approved
+    FitmentDone --> Closed : Not picked
+    SharedWithCompany --> InterviewRequested : Company requests interview
+    SharedWithCompany --> Closed : Link expired or candidate withdrew
+    InterviewRequested --> Closed
+```
+
+Statuses in the PRD: New, Opted in, Fitment interview done, Shared with company, Interview requested, Closed. A member who opts out is shown as Opted out to Ops; a member who does not respond shows No response to Ops (AC-7.3, AC-8.2).
+
+## Shortlist link lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> Built : Ops builds and orders shortlist
+    Built --> Approved : Super admin approves
+    Approved --> Sent : Emailed to mapped client contacts
+    Sent --> Viewed : Company opens link (view logged)
+    Sent --> Expired : 14 days (Admin setting)
+    Viewed --> Expired : 14 days
+    Sent --> Revoked : Ops revokes
+    Viewed --> Revoked : Ops revokes
+```
+
+If the client has no contact on record, the link cannot be sent and the Super admin is asked to add one (AC-14.4).
+
+## Invoice lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> Sent : Super admin emails invoice with payment link
+    Sent --> Overdue : Due date passes unpaid
+    Sent --> Paid : Marked Paid
+    Sent --> PartPaid : Marked Part paid
+    Overdue --> Paid
+    Overdue --> PartPaid
+    PartPaid --> Paid
+    Sent --> Cancelled : Marked Cancelled
+    Overdue --> Cancelled
+    PartPaid --> Cancelled
+```
+
+A draft before sending is not described in the PRD. Editing a sent invoice sends the revised invoice and keeps the old version in the audit record (AC-13.3).
+
+## Lead lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> New : I'm Hiring form submitted
+    New --> Contacted
+    Contacted --> Qualified
+    Qualified --> ConvertedToClient : Converted to client
+    New --> Lost : With a reason
+    Contacted --> Lost
+    Qualified --> Lost
+```
+
+The PRD lists the five statuses but not the allowed order; the arrows above show the natural order and are illustrative.
+
+## Related pages
+
+- [The Ops board](/docs/knowledge-base/14-the-ops-board)
+- [State machines (architecture)](/docs/architecture/state-machines)
+
+Source: Ingested from the PRD dated Dec 9, 2026, sections Candidate stages and the Ops board, FR-6 to FR-9, FR-13 and FR-14.

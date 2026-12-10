@@ -1,17 +1,184 @@
 ---
 title: "State machines"
-description: "The candidate, defense, job and placement state machines, how engineering state ids map to PRD stage names, and the state engine rule."
+description: "The Ops board state machine, approval gates, side states, the job, match, invoice and lead machines for the Dec 9, 2026 PRD, plus the baseline v1.0 machines for comparison."
 ---
 
 <RoleBadge roles={["sde", "ai", "qa"]} />
 
-Four state machines drive the product. They are defined in `packages/contracts` and executed by the state engine. Engineering state ids (lowercase, underscores) are mapped here to the business stage names used in the [PRD journey and states](/docs/prd/journey-and-states).
+State machines are defined in `packages/contracts` and executed by the state engine. This page shows the machines for the Dec 9, 2026 PRD first, using PRD names. The baseline v1.0 machines (candidate, defense, job, placement) are shown at the end for comparison; see [release scope vs baseline](/docs/architecture/release-scope-vs-baseline).
+
+> [!NOTE]
+> The PRD names columns and statuses but gives no engineering ids. Where this page shows an id it is labelled **illustrative** and is not a confirmed code name.
 
 ## The state engine rule
 
-Every transition goes through the state engine, and each one writes an **audit entry** and a **`track()` event**. No module changes a state column directly. This keeps the audit log complete (principle P3) and the events table consistent (principle P10). See [design principles](/docs/architecture/design-principles).
+Every transition goes through the state engine, and each one writes an **audit entry** and a **`track()` event** (principles P3 and P10, see [design principles](/docs/architecture/design-principles)). No module changes a state column directly. The event records who, card, from, to, score and time (FR-12.6).
 
-## Candidate
+## Board (candidate journey)
+
+The candidate journey is the Ops board. Every candidate is a card in one column. A card moves forward only when a Super admin approves by button, never by dragging (BD-2). Approving or declining sends the right email automatically.
+
+```mermaid
+stateDiagram-v2
+  [*] --> IDReview
+  IDReview --> Prescreening : approve ID
+  Prescreening --> Prescreened : score ready
+  Prescreened --> VoiceInvited : approve
+  VoiceInvited --> VoiceDone : interview completed
+  VoiceDone --> TrialAssigned : approve
+  TrialAssigned --> TrialSubmitted : pull request in
+  TrialSubmitted --> TechnicalInterview : approve
+  TechnicalInterview --> Community : admit
+  Community --> [*]
+```
+
+| # | Column | Gate | Card is here when | Leaves when |
+|---|---|---|---|---|
+| 1 | ID review | Approval gate | Sign-up complete and ID images uploaded | Super admin approves (to 2), asks for a new upload, or declines |
+| 2 | Pre-screening | - | ID approved and pre-screening running | Pre-screening score is ready |
+| 3 | Pre-screened | Approval gate | Score and reasoning ready | Super admin approves (to 4) or declines |
+| 4 | Voice interview invited | - | Welcome email and interview link sent | Candidate completes the interview |
+| 5 | Voice interview done | Approval gate | Interview score and transcript ready | Super admin approves (to 6) or declines |
+| 6 | Work trial assigned | - | Task, repository and deadline sent | Candidate submits, or the deadline passes |
+| 7 | Trial submitted | Approval gate | Work in and trial report ready | Super admin approves (to 8) or declines |
+| 8 | Technical interview | Approval gate | Interview booked, held and evaluation form submitted | Super admin admits (to 9) or declines |
+| 9 | Community | - | Candidate is a Community member | Member leaves or is removed |
+
+Gate rules (BD-2, BD-3): only a Super admin can approve or decline at columns 1, 3, 5, 7 and 8; a decline needs a reason from a short list plus an optional note; a Super admin can approve or decline several cards at once.
+
+### Side states
+
+| State | Entered when | Leaves when |
+|---|---|---|
+| Not selected | A Super admin declined at any gate; the card shows which gate. The not-selected email is sent no sooner than 24 hours after the last step (FR-11.3). | A Super admin reopens the card |
+| Removed | The candidate missed a deadline or an interview: an expired voice interview link, a missed trial deadline, a second technical interview no-show (D5), or no new ID upload within 14 days (AC-1.8). This is withdrawal, not a quality decision. | Ops reinstates the card |
+| On hold | Ops or a Super admin paused the card with a reason; also a Not selected candidate who applies again within 3 months waits here (AC-2.4, D12). | The card is moved back; after 3 months a reapplication moves to ID review |
+
+Nothing on the board deletes data. Not selected and Removed cards keep every record and score (BD-6, FR-12.1).
+
+### Transitions with notes
+
+| From | Event | To | Source |
+|---|---|---|---|
+| ID review | Super admin approves | Pre-screening (starts automatically) | FR-1.14, FR-2.1 |
+| ID review | Ask for a new upload (reason) | ID review (card stays; candidate emailed a link) | FR-1.14 |
+| ID review | Decline (reason) | Not selected | FR-1.14 |
+| ID review | No new upload within 7 days: one reminder; after 14 days | Removed | AC-1.8 |
+| Pre-screening | Engine unavailable | Stays; runs when service returns; Ops alerted after 24 hours | AC-2.3 |
+| Pre-screening | Score ready | Pre-screened (even when the engine says Do not proceed) | FR-2.5, AC-2.1 |
+| Voice interview invited | Link expires unused | Removed; Ops can send a fresh link and the card returns here | FR-3, AC-3.4 |
+| Work trial assigned | No pull request at the deadline | Removed; repository access ends; not-selected email | FR-4, AC-4.3 |
+| Work trial assigned | Ops extends the deadline once, with a reason | Work trial assigned (new deadline emailed) | FR-4, AC-4.4 |
+| Technical interview | Candidate does not join within 10 minutes: first time one rebooking; second time | Removed | AC-5.2 |
+| Technical interview | Super admin admits | Community; welcome-to-community email | FR-5.7 |
+| Any gate | Super admin declines | Not selected; neutral email | D1, FR-11 |
+
+Illustrative ids for code (not confirmed): `id_review`, `pre_screening`, `pre_screened`, `voice_invited`, `voice_done`, `trial_assigned`, `trial_submitted`, `technical_interview`, `community`, `not_selected`, `removed`, `on_hold`.
+
+## Job
+
+```mermaid
+stateDiagram-v2
+  [*] --> Draft
+  Draft --> Confirmed : Ops confirms fields
+  Confirmed --> Approved : Super admin approves
+  Approved --> Matching
+  Matching --> Invited : Ops selects members
+  Invited --> OptedIn : member opts in
+  OptedIn --> Fitment : fitment interview
+  Fitment --> ShortlistBuilt : Ops picks and orders
+  ShortlistBuilt --> ShortlistApproved : Super admin approves
+  ShortlistApproved --> LinkSent : emailed to contacts
+  LinkSent --> InterviewRequested : company requests
+  InterviewRequested --> [*]
+```
+
+| Job stage (proposed) | What happens | PRD |
+|---|---|---|
+| Draft | Ops or Super admin creates a job for a client and picks contacts; pastes or uploads the job description | FR-7.1 |
+| Confirmed | The product has read the job description into fields; Ops confirms or corrects them | FR-7.2 |
+| Approved | Super admin approves the job; the 48 to 72 hour aim starts | FR-7.3, D9 |
+| Matching | Every available Community member gets a match score; members whose engagement interest or location does not fit are excluded with the reason shown | FR-7.4 |
+| Invited | Ops selects who receives the opportunity; selected members get an email and a new match | FR-7.5, FR-7.6 |
+| Opted in | A member opts in (counts of invited, opted in, opted out, no response, fitment done are visible to Ops) | FR-6.4, FR-7.7 |
+| Fitment | The member takes the fitment interview within 24 hours | FR-8 |
+| Shortlist built | Ops picks members using match and fitment scores side by side, builds and orders the shortlist | FR-8.5, FR-9.1 |
+| Shortlist approved | Super admin approves the shortlist | FR-9.2 |
+| Link sent | The link is emailed to the client contacts mapped to the job and recorded on the client timeline | FR-9.2, FR-14.6 |
+| Interview requested | Company asks to interview a person; the scheduler agent books it | FR-9.5 |
+
+The PRD does not define job states for pausing, cancelling or closing a job; these are Not specified in the PRD. The names above are proposed.
+
+## Match status (member and job)
+
+Match statuses shown to the member (FR-6.5): New, Opted in, Fitment interview done, Shared with company, Interview requested, Closed.
+
+```mermaid
+stateDiagram-v2
+  [*] --> New
+  New --> OptedIn : Opt in
+  New --> Closed : Opt out
+  OptedIn --> FitmentDone : fitment interview taken
+  OptedIn --> Closed : no interview in 48 hours
+  FitmentDone --> Shared : picked and link sent
+  FitmentDone --> Closed : not picked
+  Shared --> InterviewRequested : company requests
+  Shared --> Closed : candidate withdraws
+  InterviewRequested --> Closed
+```
+
+| Rule | Source |
+|---|---|
+| Opting out asks for an optional reason | FR-6.4 |
+| A member who does not respond: one reminder, then the match shows No response to Ops | AC-7.3 |
+| Opted in but no interview in 24 hours: one reminder; after 48 hours the match closes | AC-8.1 |
+| The member says they are no longer interested in the interview: the match closes as Opted out and is noted for Ops | AC-8.2 |
+| Members not picked keep the match as Closed and get no rejection email for the job | FR-8.6 |
+| A candidate withdraws after the link is sent: profile removed from the link, Ops notified | AC-9.5 |
+
+Transition targets such as the exact move from Shared to Closed are shown as the most natural reading of the PRD; the PRD does not draw this diagram.
+
+## Invoice status
+
+Statuses named in the PRD: Sent, Paid, Part paid, Cancelled, and Overdue (highlighted when the due date passes unpaid). The PRD does not name a pre-send state; Draft is proposed.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Draft
+  Draft --> Sent : emailed with payment link
+  Sent --> Overdue : due date passes unpaid
+  Sent --> Paid
+  Sent --> PartPaid
+  Overdue --> Paid
+  Overdue --> PartPaid
+  PartPaid --> Paid
+  Sent --> Cancelled
+  Overdue --> Cancelled
+  Sent --> Sent : edited and re-sent
+```
+
+A Super admin marks Paid, Part paid or Cancelled with date and payment reference (FR-13.4). Editing a sent invoice sends the revised invoice and keeps the old version in the audit record (AC-13.3). Which transitions are allowed beyond these is Not specified in the PRD. See [invoicing and payments](/docs/architecture/invoicing-and-payments).
+
+## Lead status
+
+```mermaid
+stateDiagram-v2
+  [*] --> New
+  New --> Contacted
+  Contacted --> Qualified
+  Qualified --> ConvertedToClient
+  New --> Lost
+  Contacted --> Lost
+  Qualified --> Lost
+```
+
+Lead status values: New, Contacted, Qualified, Converted to client, Lost (with a reason) (FR-14.5). The order shown is the order listed in the PRD; whether a lead may skip a status is Not specified in the PRD. A new enquiry from an email already in the CRM attaches to the existing lead or client (AC-14.2).
+
+## Baseline v1.0 machines (for comparison)
+
+These are the machines in the architecture baseline. They describe the Dec 7 draft scope and are not the release machines above.
+
+### Candidate (baseline)
 
 ```mermaid
 stateDiagram-v2
@@ -31,127 +198,30 @@ stateDiagram-v2
 
 A Human review state can sit beside every AI step. Not now carries a retake date.
 
-| Engineering id | PRD stage name | Moves forward when |
-|---|---|---|
-| `signed_up` | Signed up | Account created |
-| `cv_confirmed` | Signed up | CV details confirmed |
-| `light_id_passed` | Signed up | Light ID checks pass and CV details confirmed; the candidate is then Ready for AI interview |
-| `ready_for_ai_interview` | Ready for AI interview | Entry interview taken; moves forward when the recommendation is Proceed |
-| `interviewed` | Ready for AI interview | Recommendation is Proceed; next PRD stage is ID check |
-| `idv_passed` | ID check, then Ready for work trial | Persona government ID check passes |
-| `in_trial` | Ready for work trial | Trial started; moves forward when the trial score meets the threshold |
-| `trial_scored` | Ready for work trial | Trial score meets threshold; next PRD stage is Automatic screening |
-| `screened` | Automatic screening | Session Q&A meets threshold, consistency score has no unresolved flags, and capacity exists |
-| `defense_booked` | Defense booked | Candidate books a slot |
-| `vetted` | Vetted | Integrity Pass and rubric meets threshold |
+### Defense (baseline)
 
-The engineering ids come from the architecture baseline; the PRD does not name every intermediate state, so several ids map to the PRD stage they sit inside rather than to a separately named PRD stage. After `vetted` the PRD continues with In process, Offer accepted and Placed (see the job and placement machines below).
+`invited`, `booked`, `prep_released` (24 hours before), `live`, `verdict`, then second review or appeal.
 
-### Side states and retake windows (candidate)
+### Job (baseline)
 
-| Situation | Outcome | Window (PRD) |
-|---|---|---|
-| Duplicate or mismatch flags at sign-up | Ops review | Not specified in the PRD |
-| Entry interview recommendation not Proceed | Human review, or Not now | Retry after 90 days |
-| Government ID check fails | Second ID or Ops video check; Ops review on mismatch | Not specified in the PRD |
-| Trial or screening below threshold | Below threshold | Retry after 90 days |
-| Session Q&A not taken within 72 hours | Q&A stops; integrity flag; account goes to Ops review (AC-3A.4) | Not specified in the PRD |
-| Connection drops during the Q&A and the candidate does not return | One reminder; after 7 days the trial result lapses (AC-3A.5) | A new trial is possible after 30 days |
-| Not submitted | Listed in PRD section 4.1 as an outcome of screening | Retry after 30 days |
-| Severe consistency flag | Defense held for Human review | Cleared within 3 working days |
-| Defense integrity Suspected proxy | Second review | Second interviewer reviews the recording within 3 working days |
-| Defense integrity Fail | Feedback summary | Reapply after 6 months |
-| Vetted but no match yet | Eligible, waiting | Up to 60 days |
-| Other terminal or parked states | Paused, Re-vetting due, Closed | Not specified in the PRD |
+`submitted`, `ops_approved` (starts the 72-hour clock), `matching`, `opt_in`, `job_fit`, `shortlisted`, `interviewing`, `offer`, `placed`.
 
-## Defense
+### Placement (baseline)
 
-```mermaid
-stateDiagram-v2
-  [*] --> invited
-  invited --> booked
-  booked --> prep_released
-  prep_released --> live
-  live --> verdict
-  verdict --> second_review
-  verdict --> appeal
-  second_review --> verdict
-  verdict --> [*]
-```
+`offer_accepted`, `invoiced`, `paid`, `in_guarantee` (90 days), `closed`, or refund or credit.
 
-| Engineering id | Meaning | Rule (PRD) |
-|---|---|---|
-| `invited` | Defense invite sent automatically with slots from the next 14 days | FR-4.4, FR-3A.9 |
-| `booked` | Candidate booked a slot; calendar entries and video link created | FR-4.7 |
-| `prep_released` | Prep pack visible to the interviewer, 24 hours before the slot | FR-4.9 |
-| `live` | The 35-minute scripted session | FR-4 section 8.4 |
-| `verdict` | Rubric and integrity verdict (Pass, Suspected proxy, Fail) submitted within 2 hours | FR-4.11 to FR-4.13 |
-| `second_review` | A Suspected proxy is re-reviewed by a second interviewer within 3 working days | FR-4.13 |
-| `appeal` | Appeal path for a harmful outcome | Principle P1; mechanics not specified in the PRD |
+### What changed
 
-Other rules: the candidate can reschedule once free of charge up to 12 hours before the slot; a conflicted interviewer is never assigned and one who discovers a conflict recuses and the session is rebooked; 10% of defenses are scored again by a second interviewer for calibration. No-show rules are in [FR-4](/docs/prd/fr4-live-defense).
-
-## Job
-
-```mermaid
-stateDiagram-v2
-  [*] --> submitted
-  submitted --> ops_approved
-  ops_approved --> matching
-  matching --> opt_in
-  opt_in --> job_fit
-  job_fit --> shortlisted
-  shortlisted --> interviewing
-  interviewing --> offer
-  offer --> placed
-  placed --> [*]
-```
-
-| Engineering id | PRD job stage | Moves forward when |
-|---|---|---|
-| `submitted` | Draft, then Awaiting approval | Client confirms the Job Profile |
-| `ops_approved` | Matching begins | Ops approves; **starts the 72-hour clock** |
-| `matching` | Matching | The matching engine ranks candidates |
-| `opt_in` | Matching | Top candidates opt in |
-| `job_fit` | Matching | Candidates take the short AI job-fit interview; 3 candidates per opening pass |
-| `shortlisted` | Shortlist sent | Ops picks 3 per opening |
-| `interviewing` | Interviewing | Client books at least one interview |
-| `offer` | Interviewing, then Awaiting joining | Client makes an offer and the candidate accepts |
-| `placed` | Filled | Candidate joins on the agreed date; fee paid and guarantee ends close the job |
-
-Side outcomes from the PRD: Draft abandoned after 30 days; Returned to client with questions; Partial shortlist with a new expected date; a free replacement shortlist if all candidates are Not a fit; Next candidate or a new shortlist if the client does not proceed; Did not join leads to a replacement shortlist; Paused or Cancelled releases candidates in process.
-
-## Placement
-
-```mermaid
-stateDiagram-v2
-  [*] --> offer_accepted
-  offer_accepted --> invoiced
-  invoiced --> paid
-  paid --> in_guarantee
-  in_guarantee --> closed
-  in_guarantee --> refund_or_credit
-  refund_or_credit --> closed
-  closed --> [*]
-```
-
-| Engineering id | Meaning | Rule (PRD) |
-|---|---|---|
-| `offer_accepted` | Candidate accepted the client's offer | Candidate stage Offer accepted |
-| `invoiced` | Invoice generated automatically on the client's joining confirmation and sent with a Razorpay payment link | FR-7.3 to FR-7.5 |
-| `paid` | Paid through Razorpay; receipt issued | Payment due in 7 days; reminders at 3 and 7 days overdue; Ops alerted at 10 days |
-| `in_guarantee` | 90-day guarantee period | Left in the guarantee period: candidate returns to Vetted and the client gets a replacement |
-| `closed` | Guarantee period ends | Candidate stage Placed; job Filled |
-| `refund_or_credit` | Refund or credit issued | Refund steps 75, 50 and 25 percent; see [FR-7](/docs/prd/fr7-placement-fee-and-guarantee) |
-
-All amounts in this machine are computed by code, never typed (principle P2). See [money and billing engine](/docs/architecture/money-and-billing-engine).
-
-## Human-review side states
-
-A Human review state can sit beside every AI step, so no model output alone ends a candidate's journey (principle P1). A result goes to Human review when it is near the threshold, carries any flag, or is a severe consistency flag. The reviewing human records a reason, and the transition is audited and tracked like any other.
+| Baseline machine | This release |
+|---|---|
+| Candidate | Replaced by the board columns and side states above |
+| Defense | Not built this release; technical interview is column 8 |
+| Job | Renamed and reshaped: ends at link sent and interview requested; no offer or placed |
+| Placement | Not built this release |
+| (none) | New: match status, invoice status, lead status |
 
 ## Related
 
 - [System architecture](/docs/architecture/system-architecture)
-- [API domain modules](/docs/architecture/api-domain-modules)
-- [Lifecycles at a glance](/docs/knowledge-base/15-lifecycles-at-a-glance)
+- [Ops board and approvals](/docs/architecture/ops-board-and-approvals)
+- [Lifecycles at a glance](/docs/knowledge-base/16-lifecycles-at-a-glance)

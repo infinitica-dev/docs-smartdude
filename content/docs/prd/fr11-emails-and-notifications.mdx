@@ -1,0 +1,55 @@
+---
+title: "FR-11 Emails and notifications"
+description: "The full email trigger table and requirements FR-11.1 to FR-11.5."
+---
+
+<RoleBadge roles={["sde","ai","qa","mgmt"]} />
+
+Every stage move sends one email automatically. Candidates are never told they failed a stage; anyone who does not move forward gets the same neutral message.
+
+## Email triggers
+
+| Trigger | To | Message |
+| --- | --- | --- |
+| Sign-up submitted | Candidate | "Please wait. We'll get back to you on that." |
+| Pre-screening approved | Candidate | "Welcome to Smartdude." Start your voice interview: link and expiry date |
+| Voice interview link about to expire | Candidate | Reminder with the link and expiry date |
+| Voice interview link expired | Candidate | The link has expired; reply to this email for a new one |
+| Voice interview approved | Candidate | Work trial brief, repository link and deadline |
+| Trial deadline approaching | Candidate | Reminder with the deadline |
+| Trial approved | Candidate | Book your technical interview (scheduler link) |
+| Technical interview booked | Candidate, interviewer | Time, call link; interviewer also gets repository access |
+| Admitted to community | Candidate | Welcome to the community; complete your profile |
+| Declined at any gate, or removed | Candidate | "Currently, we don't have any openings or projects for you at the moment. Stay tuned, or you can apply later." |
+| New job match | Member | You are a fit for a new opportunity; opt in or out from your dashboard |
+| Opted in | Member | Fitment interview link, due in 24 hours |
+| Shortlist approved | Company contact | Link to the shortlist |
+| Company requests an interview | Company contact, member, Ops | Booking confirmation |
+| ID needs a new upload | Candidate | We could not verify your ID; the reason and a link to upload it again |
+| Invoice sent | Company contact | Invoice with amount, due date and payment link |
+| I'm Hiring form submitted | Visitor | "Thanks. We will connect with you soon." |
+| New lead | Super admin | Lead name, email, phone and a link to the CRM record |
+
+> [!NOTE]
+> The source PDF interleaves the columns of this table. Rows were reconstructed by order and meaning (18 triggers).
+
+## Requirements
+
+| ID | Requirement |
+| --- | --- |
+| FR-11.1 | Super admin can edit every email's text without engineering work. |
+| FR-11.2 | Replies to any email land in an Ops inbox and attach to the candidate's card. |
+| FR-11.3 | The not-selected email is sent no sooner than 24 hours after the candidate's last step, so it never reads as an instant automatic decision. |
+| FR-11.4 | Every email sent is logged on the card with time and delivery status. |
+| FR-11.5 | Each email also appears as a notification on the candidate's dashboard. |
+
+## Related
+
+- [End-to-end flow and board](/docs/prd/end-to-end-flow-and-board)
+- [FR-9 Shortlist link and company profile](/docs/prd/fr9-shortlist-link-and-company-profile)
+- [FR-14 Company leads and CRM](/docs/prd/fr14-company-leads-and-crm)
+- [Decisions](/docs/prd/decisions)
+- [Notifications and workers](/docs/architecture/notifications-and-workers)
+- [Emails and notifications (knowledge base)](/docs/knowledge-base/13-emails-and-notifications)
+
+Source: Ingested from the PRD dated Dec 9, 2026, section FR-11 Emails and notifications.

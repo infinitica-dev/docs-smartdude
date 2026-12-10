@@ -1,0 +1,35 @@
+---
+title: "Decisions D1 to D18"
+description: "The eighteen product decisions from the PRD dated Dec 9, 2026, with the spec pages where each shows up."
+---
+
+<RoleBadge roles={["sde","ai","qa","mgmt"]} />
+
+| # | Decision | Where it shows up |
+| --- | --- | --- |
+| D1 | A Super admin approves every stage move: ID review, pre-screening, voice interview, work trial, technical interview, shortlist. | [End-to-end flow and board](/docs/prd/end-to-end-flow-and-board), [FR-9](/docs/prd/fr9-shortlist-link-and-company-profile) |
+| D2 | No candidate is rejected automatically. AI produces scores and recommendations only. | [FR-2](/docs/prd/fr2-pre-screening), [FR-10](/docs/prd/fr10-rubrics-and-research-tickets) |
+| D3 | Nothing is deleted when a candidate does not move forward. | [FR-12](/docs/prd/fr12-data-audit-and-privacy) |
+| D4 | Candidates and companies never see scores, rubrics or evaluation notes. | [FR-9](/docs/prd/fr9-shortlist-link-and-company-profile), [FR-12](/docs/prd/fr12-data-audit-and-privacy) |
+| D5 | An expired interview link, a missed trial deadline or a second interview no-show moves the card to Removed automatically. This is withdrawal, not a quality decision, and Ops can reinstate the card. | [End-to-end flow and board](/docs/prd/end-to-end-flow-and-board), [FR-3](/docs/prd/fr3-screening-voice-interview), [FR-4](/docs/prd/fr4-work-trial), [FR-5](/docs/prd/fr5-technical-interview) |
+| D6 | Every rubric is researched by the team and signed off by the founders before use. | [FR-10](/docs/prd/fr10-rubrics-and-research-tickets) |
+| D7 | The work trial runs in the candidate's own editor and AI tools, handed in as a pull request. We build no workspace or AI gateway. | [FR-4](/docs/prd/fr4-work-trial) |
+| D8 | Companies see shortlists through a private link, with no account. | [FR-9](/docs/prd/fr9-shortlist-link-and-company-profile), [FR-14](/docs/prd/fr14-company-leads-and-crm) |
+| D9 | We aim to share profiles within 48 to 72 hours of an approved job and never promise a number of candidates. | [FR-7](/docs/prd/fr7-job-intake-and-matching), [Overview](/docs/prd/overview) |
+| D10 | Government IDs are checked by hand by a Super admin, with no third-party service. Invoices are built by hand by a Super admin and paid through a payment link; nothing is calculated automatically. | [FR-1](/docs/prd/fr1-sign-up-and-government-id), [FR-13](/docs/prd/fr13-invoicing-and-payment) |
+| D11 | Candidates may use any AI tool in the work trial, at their own cost, and disclose it in the pull request. Scoring rewards judgment, not the tool. | [FR-4](/docs/prd/fr4-work-trial), [FR-10](/docs/prd/fr10-rubrics-and-research-tickets) |
+| D12 | A Not selected candidate can apply again after 3 months. The waiting period is never shown to candidates. | [End-to-end flow and board](/docs/prd/end-to-end-flow-and-board), [FR-11](/docs/prd/fr11-emails-and-notifications) |
+| D13 | Companies do not see nationality. It is used only to filter jobs by eligibility. | [FR-6](/docs/prd/fr6-community-profile-and-dashboard), [FR-7](/docs/prd/fr7-job-intake-and-matching), [FR-10](/docs/prd/fr10-rubrics-and-research-tickets) |
+| D14 | The company link opens without an email code in this release. | [FR-9](/docs/prd/fr9-shortlist-link-and-company-profile) |
+| D15 | Interviewers are paid manually each month from the interview log. | [FR-5](/docs/prd/fr5-technical-interview), [Users and roles](/docs/prd/users-and-roles) |
+| D16 | The existing scheduler agent books both technical interviews and company interviews. Engineering confirms it covers both. | [FR-5](/docs/prd/fr5-technical-interview), [FR-9](/docs/prd/fr9-shortlist-link-and-company-profile) |
+| D17 | The Super admin writes the fee on each invoice. Payment is collected through a Razorpay payment link. | [FR-13](/docs/prd/fr13-invoicing-and-payment) |
+| D18 | The government ID upload is the front and back of the card. | [FR-1](/docs/prd/fr1-sign-up-and-government-id) |
+
+## Related
+
+- [Overview](/docs/prd/overview)
+- [ADR 0005 Dec 9 release scope](/docs/adr/0005-dec-9-release-scope)
+- [Release scope versus baseline](/docs/architecture/release-scope-vs-baseline)
+
+Source: Ingested from the PRD dated Dec 9, 2026, section Decisions.

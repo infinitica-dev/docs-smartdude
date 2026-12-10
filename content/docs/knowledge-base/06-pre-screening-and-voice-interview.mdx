@@ -1,0 +1,104 @@
+---
+title: "Pre-screening and the Voice Interview"
+description: "Stages two and three of vetting: the pre-screening engine and the 10 to 15 minute screening voice interview, with every rule and acceptance scenario."
+---
+
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+
+After a Super admin approves a candidate's government ID (see [Sign-up and Government ID](/docs/knowledge-base/05-sign-up-and-government-id)), two scoring steps follow. Both only score and recommend. A Super admin decides what happens next. Specs: [FR-2](/docs/prd/fr2-pre-screening) and [FR-3](/docs/prd/fr3-screening-voice-interview).
+
+## Part 1: Pre-screening (FR-2)
+
+The pre-screening engine scores every new profile against the pre-screening rubric for the candidate's track and explains its score. It never rejects anyone.
+
+### How it works
+
+| Step | What happens |
+|---|---|
+| Start | Starts automatically when a Super admin approves the government ID (FR-2.1). The card is in Pre-screening. |
+| Inputs | The confirmed CV fields, public GitHub data, the LinkedIn URL, optional links and the chosen track (FR-2.2). |
+| Scoring | The engine scores the profile against the active pre-screening rubric for the track (FR-2.3). |
+| Output | A score per rubric criterion with the evidence behind it (a CV line, a project, a repository link), an overall score, a recommendation (Proceed or Do not proceed) and a written reason (FR-2.4). |
+| Result on the board | The output appears on the card, which moves to Pre-screened (FR-2.5). |
+| Decision | A Super admin reads it and approves or declines (FR-2.6). |
+
+### The decision
+
+| Super admin does | Result |
+|---|---|
+| Approves | The candidate gets the welcome email and the voice interview invite (see Part 2). |
+| Declines | The card moves to Not selected and the candidate gets the not-selected email (see [Emails and Notifications](/docs/knowledge-base/13-emails-and-notifications)). |
+
+### Fairness rules
+
+- Pre-screening never uses institution name, gender, age, religion, caste or photo. A profile with no public GitHub activity is judged on its CV and projects (FR-2.7).
+- The candidate never sees the score, the recommendation or the reason (FR-2.8).
+
+### Acceptance scenarios
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| AC-2.1 | Engine recommends Do not proceed | Card waits in Pre-screened; nothing is sent until a Super admin decides |
+| AC-2.2 | Super admin approves a profile the engine marked Do not proceed | Approval stands; both are recorded |
+| AC-2.3 | Engine is unavailable | Card stays in Pre-screening; it runs when service returns; Ops alerted if it waits over 24 hours |
+| AC-2.4 | Not-selected candidate applies again | Duplicate flag links the accounts. Within 3 months of the decline, the card waits in On hold and moves to ID review once 3 months have passed. The candidate sees only "Please wait" and is never told about the waiting period |
+
+> [!NOTE]
+> The 3-month On hold rule comes from decision D12. A Not selected candidate can apply again after 3 months, and the waiting period is never shown to the candidate.
+
+## Part 2: The screening voice interview (FR-3)
+
+A voice AI agent interviews the candidate for 10 to 15 minutes on communication clarity and their resume, using only the rubric the team set. Questions adapt to the candidate's answers and CV. A Super admin reads the score and decides.
+
+### Invitation and link
+
+| Item | Rule |
+|---|---|
+| Welcome email | On pre-screening approval, the candidate gets "Welcome to Smartdude" with a link to start the voice interview and the date the link expires (FR-3.1). |
+| Link window | Set by Admin; proposed 7 days (FR-3.1). |
+| Reminders | Sent before the link expires; proposed 3 days and 1 day before (FR-3.2). |
+
+### The interview
+
+| Item | Rule |
+|---|---|
+| Length | 10 to 15 minutes (FR-3.3). |
+| Style | Dynamic. Follow-up questions build on the candidate's answers and on specific claims in their CV. No two candidates get the same script (FR-3.3). |
+| What is scored | Only the dimensions in the screening interview rubric (FR-10): at least communication clarity and the depth and truth of resume claims (FR-3.4). |
+| Outputs | Recording, transcript, a score per rubric dimension with quoted evidence, an overall score and a recommendation. The card moves to Voice interview done (FR-3.5). |
+| Agent behaviour | The agent stays on its rubric, never reveals scoring, and flags signs of outside help (a second voice, read-out answers) for the Super admin (FR-3.8). |
+
+### Decision and expiry
+
+| Event | Result |
+|---|---|
+| Super admin approves | The work trial is assigned (see [The Work Trial](/docs/knowledge-base/07-the-work-trial)) (FR-3.6). |
+| Super admin declines | Card moves to Not selected; not-selected email sent. Every score stays on the record either way (FR-3.6). |
+| Link expires unused | Card moves to Removed (FR-3.7). |
+| Candidate emails us | Ops can send a fresh link with one click and the card returns to Voice interview invited (FR-3.7). |
+
+Removed is withdrawal, not a quality decision (D5), and Ops can reinstate the card.
+
+```mermaid
+flowchart LR
+    A["Pre-screening approved"] --> B["Welcome email + link (proposed 7 days)"]
+    B --> C{"Interview taken before expiry?"}
+    C -->|Yes| D["Voice interview done: scores + transcript"]
+    C -->|No| E["Removed"]
+    E -->|"Candidate emails; Ops resends"| B
+    D --> F{"Super admin decision"}
+    F -->|Approve| G["Work trial assigned"]
+    F -->|Decline| H["Not selected"]
+```
+
+### Acceptance scenarios
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| AC-3.1 | Candidate finishes the interview | Scores and transcript on the card within 1 hour |
+| AC-3.2 | Connection drops | Candidate can rejoin within 15 minutes and continue |
+| AC-3.3 | Candidate ends before 10 minutes | Scored on what was covered; card marked "incomplete" for the Super admin |
+| AC-3.4 | Candidate misses the window and emails support | Ops resends; new expiry date shown; old link stops working |
+| AC-3.5 | Candidate asks the agent for its scoring | Agent declines and continues; flag recorded |
+
+Ingested from the PRD dated Dec 9, 2026, sections FR-2 and FR-3.

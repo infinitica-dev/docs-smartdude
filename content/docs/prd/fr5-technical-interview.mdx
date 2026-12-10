@@ -1,0 +1,40 @@
+---
+title: "FR-5 Technical interview"
+description: "Spec: a senior engineer reviews the trial repository, interviews the candidate live and submits an evaluation form; a Super admin admits or declines."
+---
+
+<RoleBadge roles={["sde","ai","qa","mgmt"]} />
+
+A senior engineer reviews the candidate's trial repository and interviews them live, then fills in an evaluation form built on our technical interview rubric. After an internal discussion, a Super admin admits the candidate to the community or declines.
+
+## Requirements
+
+| ID | Requirement |
+| --- | --- |
+| FR-5.1 | On trial approval, Ops assigns an interviewer qualified for the track. An interviewer with a conflict of interest is never assigned. |
+| FR-5.2 | The scheduler agent offers the candidate slots from the interviewer's availability and books the video call for both. |
+| FR-5.3 | Before the interview, the interviewer gets read access to the candidate's trial repository and pull request, and can comment on the code. |
+| FR-5.4 | The interviewer sees the candidate's profile, CV and trial brief. They do not see AI scores until they submit their own form. |
+| FR-5.5 | After the interview, the interviewer fills the evaluation form: a score per rubric dimension, notes, and a recommendation of Admit or Do not admit. Submission is due within 24 hours. |
+| FR-5.6 | The interview is recorded with the candidate's consent. |
+| FR-5.7 | Super admin admits: card moves to Community and the candidate gets the welcome-to-community email. Super admin declines: card moves to Not selected; not-selected email sent. |
+
+## Acceptance criteria
+
+| ID | Scenario | Expected result |
+| --- | --- | --- |
+| AC-5.1 | Interview booked | Both get calendar invites and the call link; interviewer gets repository access |
+| AC-5.2 | Candidate does not join within 10 minutes | First time: one rebooking; second time: card moves to Removed |
+| AC-5.3 | Interviewer cannot attend | Candidate is offered new slots with another interviewer |
+| AC-5.4 | Form not submitted after 24 hours | Reminder to interviewer; Ops alerted at 48 hours |
+
+## Related
+
+- [Technical interview and community (KB)](/docs/knowledge-base/08-technical-interview-and-community)
+- [The work trial (KB)](/docs/knowledge-base/07-the-work-trial)
+- [Voice and scheduler agents (architecture)](/docs/architecture/voice-and-scheduler-agents)
+- [Work trial and GitHub (architecture)](/docs/architecture/work-trial-and-github)
+- [Rubrics and scoring (architecture)](/docs/architecture/rubrics-and-scoring)
+- [FR-4 Work trial](/docs/prd/fr4-work-trial) and [FR-6 Community profile](/docs/prd/fr6-community-profile-and-dashboard)
+
+Source: Ingested from the PRD dated Dec 9, 2026, section FR-5.

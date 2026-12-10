@@ -1,6 +1,6 @@
 ---
 title: "Incident Response"
-description: "Severity levels, the provider-outage playbook, recovery targets and data-loss prevention for SmartDude."
+description: "Proposed severity levels and outage playbooks for the providers SmartDude uses: Claude, LiveKit, GitHub, SES, Razorpay payment links and the calendar and scheduler."
 ---
 
 <RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
@@ -9,25 +9,23 @@ description: "Severity levels, the provider-outage playbook, recovery targets an
 
 ## 1. The rule
 
-From the PRD (section 14, provider resilience): when an outside provider fails, the affected step **pauses safely, the user is told, and Ops sees the outage. No step is silently skipped.** Architecture principle P5 implements this: every provider sits behind an adapter with a mock, and on an outage the system pauses safely, tells the user and alerts Ops.
+When an outside provider fails, the affected step **pauses safely, the card stays where it is, Ops is alerted, and no step is silently skipped.** Architecture principle P5 implements this: every provider sits behind an adapter with a mock. The PRD states this behaviour for one case (AC-2.3: if the pre-screening engine is unavailable, the card stays in Pre-screening, it runs when service returns, and Ops is alerted if it waits over 24 hours). The same behaviour is applied to the other providers as the working rule below.
 
-Recovery and durability targets:
+Two product rules matter during any incident:
 
-| Target | Value |
-|---|---|
-| Recovery after an outage | Service returns within 4 hours |
-| Data loss | No submitted trial, recording, score or signed agreement is ever lost |
-| Availability | 99.5% monthly for candidate, client and interviewer flows, measured 8 am to 11 pm IST |
+- A delay never becomes a rejection. No candidate is rejected automatically (D2), and nothing is deleted (D3).
+- Candidates are never told they failed a stage. During review they see only "Please wait. We'll get back to you on that."
+
+> [!NOTE]
+> The Dec 9 PRD does not define availability, recovery time or data-loss targets, and it does not define incident severities. The severity scheme and the response targets below are proposed, to be confirmed.
 
 ## 2. Severity levels (proposed)
 
-The PRD does not define incident severities. The levels below are a proposed working scheme, to be confirmed.
-
 | Level | Definition | Response target (proposed) |
 |---|---|---|
-| Sev 1 | Platform down, or risk of losing submitted data, or a security or privacy exposure (for example ID images or recordings reachable by the wrong role) | Immediate, all hands. Recovery within the 4-hour target |
-| Sev 2 | A core flow is broken for many users: sign-in, interviews, trial start, payments, shortlist delivery | Same day, restore inside the 4-hour target |
-| Sev 3 | Degraded or partial: a single provider outage with safe pause working, slow pages, delayed notifications | Within the working day |
+| Sev 1 | Platform down, or risk of losing submitted data, or a privacy exposure (for example government ID images, recordings or a shortlist link reachable by the wrong party) | Immediate, all hands |
+| Sev 2 | A core flow is broken for many users: sign-in, approvals on the Ops board, voice interviews, trial assignment, shortlist link delivery | Same working day |
+| Sev 3 | Degraded or partial: one provider outage with the safe pause working, delayed emails, slow pages | Within the working day |
 | Sev 4 | Minor defect with a workaround | Normal backlog |
 
 ## 3. Incident flow
@@ -36,51 +34,43 @@ The PRD does not define incident severities. The levels below are a proposed wor
 flowchart TD
     Detect["Alarm or report"] --> Triage["Triage: severity and affected step"]
     Triage --> Contain["Contain: pause step, protect data"]
-    Contain --> Notify["Tell affected users and Ops"]
-    Notify --> Fix["Fix or fail over"]
-    Fix --> Verify["Verify and resume paused steps"]
+    Contain --> Notify["Alert Ops, tell users only what the PRD says"]
+    Notify --> Fix["Fix or wait for the provider"]
+    Fix --> Verify["Verify and resume paused cards"]
     Verify --> Review["Post-incident review"]
 ```
-
-Steps:
 
 1. Detect from alarms (see [Observability](/docs/operations/observability)) or a report.
 2. Declare a severity and name an incident lead.
 3. Contain: pause the affected step, never skip it. Preserve data first.
-4. Communicate: users are told in-product, by email or WhatsApp. Ops sees the outage on the console.
-5. Fix or fail over, then verify.
-6. Resume paused steps and compensate affected candidates where the PRD says so.
-7. Review: record cause, impact, timeline and follow-ups. If an architecture change is needed, write an ADR.
+4. Communicate: Ops is alerted. Candidates are not sent failure messages; deadlines and windows are handled by Ops (resend a link, extend a deadline once with a reason, reinstate a Removed card).
+5. Fix, then verify and resume paused work.
+6. Review: record cause, impact, timeline and follow-ups. If an architecture change is needed, write an ADR.
 
 ## 4. Provider-outage playbook
 
-| Provider | Used for | What the product does (from the PRD) | Operator actions |
+| Provider | Used for | Product behaviour | Operator actions |
 |---|---|---|---|
-| Persona | Government ID check | Candidate is told to retry later. The AI interview result stays valid for 30 days (AC-3.0.8). Trial stays locked until the check passes. | Confirm outage with Persona status, keep the retry path open, and watch the 30-day validity window for candidates blocked longer |
-| Razorpay | Invoices, payments, refunds | Payment status must show within 15 minutes of payment. A failed or abandoned payment leaves the invoice Unpaid with a valid link (AC-7.3). A failed refund is retried automatically and Ops is alerted after the second failure (AC-7.15). | Reconcile through webhooks once service returns, do not mark Paid without confirmation, no typed amounts are ever entered by hand (P2) |
-| LiveKit | Voice interviews, session Q&A, job-fit interview | A dropped connection lets the candidate rejoin within 15 minutes during the AI interview (AC-2.2). Scoring unavailable at the end: recording and transcript are saved, results may take up to 48 hours (AC-2.13). | Pause starting new interviews, protect recordings, resume when healthy, grant another attempt through Ops if needed |
-| GitHub Codespaces and the AI gateway | Work trial workspace and AI capture | Starting new trials pauses. Sessions in progress save their work. Affected candidates get extra time equal to the outage (AC-3.17). | Pause new trial starts, confirm workspaces save, extend windows by the outage length, check `apps/gateway` and its virtual keys and budgets |
-| Claude (Anthropic API) | CV extraction, interviewing, grading, summaries | If scoring is unavailable the recording and transcript are saved and scores are produced when service returns (AC-2.13). The AI never rejects on its own, so a delay never becomes a rejection. | Queue grading work, retry with backoff, tell candidates results may be delayed, never fall back to automatic rejection |
-| WhatsApp BSP | Candidate notifications | A failed WhatsApp delivery falls back to email within 15 minutes (AC-10.1). | Confirm the email fallback is sending, keep the non-urgent quiet hours rule (9 pm to 8 am IST) |
-| SES | Email, one-time codes, notices | Every sign-in needs a one-time code by email or SMS, so if email is down the user can switch to the other channel at once (AC-1.3). | Point users to the alternate channel, watch queue depth, retry deliveries |
-| AWS Rekognition | Selfie and face match | Face-match steps pause with an integrity-safe outcome: a failed match never auto-rejects, it goes to Human review. | Hold affected steps, route to Ops review, resume when healthy |
-| Calendar provider | Defense booking | Booking and reminders pause. If no slots can be offered, the candidate is told and placed on a priority list, and Ops is alerted (AC-4.7). | Offer slots manually only through Ops queues, keep the 14-day window in mind |
+| Claude (Anthropic API) and the pre-screening engine | CV reading, pre-screening, trial report, JD reading, match scores, summaries | Pre-screening: the card stays in Pre-screening, runs when service returns, Ops is alerted if it waits over 24 hours (AC-2.3). The engine never rejects, so a delay is never a rejection. Other AI outputs (trial report within 24 hours, AC-4.2): Not specified in the PRD beyond the general rule, so the card stays and Ops is alerted. | Queue the work, retry with backoff, watch the 24 hour wait, tell Ops which cards are waiting, never fall back to an automatic decision |
+| LiveKit and the voice agent | Screening voice interview, fitment interview | If the connection drops, the candidate can rejoin within 15 minutes and continue (AC-3.2). Scores and transcript are due on the card within 1 hour of finishing (AC-3.1). A link that expires unused moves the card to Removed, which Ops can reverse with a fresh link. | Pause new interviews if the service is down, protect recordings and transcripts, resend links and reinstate cards that expired during the outage, since Removed is withdrawal and reversible (D5) |
+| GitHub (GitHub App) | Private repository from the template, interviewer read access, pull request detection | Task assignment promises brief, repository access and deadline within 5 minutes (AC-4.1). If repositories cannot be created, the card should not move to Work trial assigned. The PRD does not define this case. A pull request must be detected before the deadline. | Do not let a deadline expire on a candidate because of a platform fault: Ops can extend a deadline once, with a reason (AC-4.4). Check for missed pull request events before a card moves to Removed. |
+| SES | All stage emails, link emails, reminders, the neutral not-selected email | Every email is logged on the card with time and delivery status (FR-11.4). Not specified in the PRD beyond that. | Watch queue depth and delivery status, retry failed sends, check the delayed not-selected email queue so it is neither lost nor sent early (no sooner than 24 hours after the last step), tell Ops which candidates did not get a link |
+| Razorpay | Payment link typed on an invoice by a Super admin | No payment collection is built. The Super admin adds a payment link and marks the invoice Paid, Part paid or Cancelled by hand (FR-13). An outage affects the company's ability to pay, not the platform. | Tell the Super admin, keep the invoice Sent or Overdue, never mark Paid without a payment reference, and check the link works before resending |
+| Calendar provider and the scheduler agent | Technical interview booking and company interviews | Booking offers slots from availability and books the call for both. Missed booking cases: interviewer cannot attend leads to new slots with another interviewer (AC-5.3). Outage behaviour: Not specified in the PRD. Engineering must confirm the scheduler covers both flows (D16). | Pause new bookings, keep requests (an Interview requested status), alert Ops so they can arrange manually, and confirm bookings after recovery |
 
-The PRD names Persona, Razorpay and GitHub; other providers are chosen by engineering. Where the PRD gives no specific outage behavior, the generic rule applies: pause safely, tell the user, show Ops, skip nothing.
+Persona, AWS Rekognition, the AI gateway and WhatsApp are not used in this release, so they have no playbook (see [Release scope vs baseline](/docs/architecture/release-scope-vs-baseline)).
 
-## 5. Data-loss prevention
+## 5. Data protection during incidents
 
-- Submitted trials, recordings, scores and signed agreements are never lost (PRD section 14).
-- The trial workspace saves continuously and can be reopened (PRD 7.4).
-- Store durable data in RDS Postgres and S3 with KMS. Keep audit records append-only and hash-chained (P3).
-- Take database backups and test restore. The backup schedule is not specified in the PRD or architecture, so confirm it before launch.
-- Never run destructive migrations without a tested rollback and a recent backup.
-- Retention deletions follow the proposed defaults in the PRD (section 13.3) and are executed by `apps/workers`, never ad hoc during an incident.
+- Never lose a submission, recording, score or approval decision. Store durable data in RDS Postgres and S3 with KMS. Keep audit records append-only and hash-chained (P3).
+- Never run destructive migrations without a tested rollback and a recent backup. The backup schedule is not specified in the PRD or architecture, so confirm it before launch.
+- Retention deletions (for example government ID images) follow periods set with legal counsel before launch, and are executed by `apps/workers`, never ad hoc during an incident.
+- The only data removal the PRD allows is a candidate's own deletion request, as the law requires (FR-12).
 
 ## 6. Security incidents
 
-Any suspected exposure of ID images, recordings, personal data or payment data is Sev 1. Contain access first (only Ops and Admin may view ID images and recordings, every access is logged), preserve audit records, and involve legal counsel on notification obligations. See [Threat model](/docs/security/threat-model) and [Data classification](/docs/security/data-classification).
+Any suspected exposure of government ID images, recordings, scores, shortlist links or personal data is Sev 1. Contain access first (only a Super admin sees ID images, scores and recordings are limited to Ops, Super admin and the assigned interviewer, and every access is logged), revoke affected shortlist links, preserve audit records, and involve legal counsel on notification obligations. See [Threat model](/docs/security/threat-model) and [Data classification](/docs/security/data-classification).
 
 ## 7. After the incident
 
-Write a short review within a few working days: timeline, cause, impact on candidates and clients, what worked, and follow-up tasks. Update this playbook, the alarms and the tests that should have caught it ([QA SOP](/docs/operations/qa-sop)).
+Write a short review within a few working days: timeline, cause, impact on candidates and companies, what worked, and follow-up tasks. Update this playbook, the alarms and the tests that should have caught it ([QA SOP](/docs/operations/qa-sop)).

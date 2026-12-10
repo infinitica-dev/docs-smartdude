@@ -1,114 +1,89 @@
 ---
 title: "Infrastructure on AWS"
-description: "Hosting in ap-south-1 with Terraform: VPC, ECS Fargate services, data stores, edge, secrets, CI/CD through GitHub OIDC and observability."
+description: "The baseline AWS design for SmartDude: ap-south-1, Terraform, dev and prod, ECS Fargate services, data stores, edge, secrets, CI/CD and observability."
 ---
 
-<RoleBadge roles={["sde", "mgmt"]} />
+<RoleBadge roles={["sde", "qa", "mgmt"]} />
 
 # Infrastructure on AWS
 
-SmartDude runs on AWS in **ap-south-1 (Mumbai)**, managed with **Terraform**, with separate `dev` and `prod` environments. This page states the architecture decisions; sizing, account IDs and resource names are not part of the source and are not given here.
+The Dec 9 PRD does not set hosting. Everything here is the architecture baseline v1.0, with the services adjusted for this release (no gateway). Items the baseline does not settle are marked.
 
 > [!NOTE]
-> Diagrams are logical. Counts of subnets, tasks and instances are Not specified in the source.
+> Diagrams are **illustrative** of the baseline.
 
-## Topology
+## Overview
+
+| Area | Baseline decision |
+|---|---|
+| Region | AWS ap-south-1 (Mumbai) |
+| Infrastructure as code | Terraform |
+| Environments | Separate `dev` and `prod` |
+| Network | VPC |
+| Compute | ECS Fargate services |
+| Database | RDS Postgres 16 with row-level security |
+| Cache and queues | ElastiCache Redis (BullMQ) |
+| Object storage | S3 with KMS (CVs, ID images, recordings) |
+| Edge | CloudFront and WAF |
+| Email | SES |
+| Secrets | Secrets Manager; none in the repository |
+| CI/CD | GitHub OIDC |
+| Observability | OpenTelemetry and Sentry, dashboards and alarms |
+
+## Services
+
+| Service | Deployed on Fargate | Note |
+|---|---|---|
+| `apps/web` | Yes | Portals and public pages, including the landing page with "I'm Hiring" |
+| `apps/api` | Yes | NestJS on Fastify |
+| `apps/workers` | Yes | BullMQ workers |
+| `services/ai` | Yes | Python, FastAPI |
+| `services/voice` | Not specified where it runs | LiveKit Agents; the baseline does not say whether it is on Fargate or elsewhere. Decision needed |
+| `apps/gateway` | Not deployed this release | D7: no AI gateway |
 
 ```mermaid
 flowchart TB
-    U["Users"] --> CF["CloudFront with WAF"]
-    CF --> WEB["ECS Fargate: web"]
-    CF --> API["ECS Fargate: api"]
-    subgraph VPC["VPC in ap-south-1"]
-        WEB
-        API
-        WRK["ECS Fargate: workers"]
-        GW["ECS Fargate: gateway"]
-        AI["ECS Fargate: ai"]
-        RDS[("RDS Postgres 16")]
-        EC[("ElastiCache Redis")]
-    end
-    API --> RDS
-    API --> EC
-    WRK --> RDS
-    WRK --> EC
-    GW --> EC
-    GW --> RDS
-    AI --> RDS
+    USER["Browser"] --> CF["CloudFront and WAF"]
+    CF --> WEB["web (Fargate)"]
+    WEB --> API["api (Fargate)"]
+    API --> PG[("RDS Postgres 16")]
+    API --> RD[("ElastiCache Redis")]
     API --> S3[("S3 with KMS")]
-    AI --> S3
+    WK["workers (Fargate)"] --> RD
+    WK --> PG
+    WK --> AI["ai (Fargate)"]
+    VOICE["voice (host not specified)"] --> LK["LiveKit"]
     API --> SES["SES"]
-    SM["Secrets Manager"] -.-> API
-    SM -.-> GW
-    API --> AI
-    GW --> EXT["Anthropic API"]
-    AI --> EXT
+    API --> GH["GitHub App"]
+    AI --> CL["Claude"]
 ```
 
-Voice interviewers (`services/voice`) are a separate Python service built on LiveKit Agents. The architecture source lists five Fargate services (web, api, workers, gateway, ai); where `services/voice` is hosted is Not specified there and should be recorded by an ADR when decided. See [Voice interviewers](/docs/architecture/voice-interviewers).
+## Data and security
 
-## Components
+- RDS Postgres is the system of record; Redis holds queues, rate limits and one-time code counters.
+- S3 buckets store CVs, government ID images and recordings, encrypted with KMS; access is logged (FR-12.2, FR-12.7).
+- Secrets live in Secrets Manager. Per-environment access follows least privilege (P7).
+- CloudFront and WAF front the web app; rate limits protect sign-in and the "I'm Hiring" form, which must be protected against spam (FR-14.2).
+- Candidate code is never executed on SmartDude infrastructure; the platform only reads a GitHub repository and pull request.
 
-| Concern | Choice | Notes |
-|---|---|---|
-| Region | AWS ap-south-1 (Mumbai) | Indian candidates and clients, IST operations |
-| IaC | Terraform | Separate `dev` and `prod` environments |
-| Network | VPC | Data stores are reachable only from inside the VPC |
-| Compute | ECS Fargate | Services: web, api, workers, gateway, ai |
-| Database | RDS Postgres 16 | System of record, row-level security |
-| Cache and queues | ElastiCache Redis | BullMQ queues, rate limits, session lock |
-| Object storage | S3 with KMS | CVs, selfies, ID images, recordings, all encrypted |
-| Edge | CloudFront and WAF | TLS, caching of static assets, request filtering |
-| Email | SES | Transactional email |
-| Secrets | Secrets Manager | All secrets; none in the repository |
-| CI/CD | GitHub Actions with OIDC to AWS | No long-lived AWS keys in CI |
-| Observability | OpenTelemetry and Sentry | Dashboards and alarms |
+## Delivery
 
-## Service map
-
-| Service | Image from | Talks to |
-|---|---|---|
-| web | `apps/web` (Next.js 16) | api |
-| api | `apps/api` (NestJS 12 on Fastify) | RDS, Redis, S3, SES, `services/ai`, providers through adapters |
-| workers | `apps/workers` (BullMQ) | RDS, Redis, providers, `services/ai` |
-| gateway | `apps/gateway` (Fastify) | Redis, RDS, Anthropic API |
-| ai | `services/ai` (Python 3.12, FastAPI) | RDS, S3, Anthropic API |
-
-## Security posture
-
-- **Encryption.** S3 buckets use KMS, as the architecture states. Encryption at rest for RDS and Redis and TLS in transit are expected practice (derived, not stated in the source).
-- **Least privilege (P7).** Task roles are per service. Only Ops and Admin see ID images and recordings, and access is logged; presigned URLs are short-lived and issued by the API after the role check.
-- **No secrets in the repo.** Secrets Manager holds provider keys, the gateway's upstream key and database credentials; tasks read them at start.
-- **CI without static keys.** GitHub Actions assumes an AWS role through OIDC, scoped per environment; the proposed promotion gates for production are in [Release runbook](/docs/production/release-runbook).
-- **Edge protection.** WAF in front of CloudFront for rate and rule-based filtering, complementing application rate limits in Redis.
-
-## Environments
-
-| Environment | Purpose |
-|---|---|
-| `dev` | Integration and testing with provider sandboxes or mocks |
-| `prod` | Live users and live providers |
-
-Environment parity comes from the same Terraform modules with per-environment variables. Local development uses `pnpm dev`, which starts the stack with all provider mocks; see [Dev setup](/docs/operations/dev-setup) and [Branching and environments](/docs/operations/branching-and-environments).
-
-## Targets the infrastructure must support
-
-| Target | Value |
-|---|---|
-| Availability | 99.5% monthly for candidate, client and interviewer flows, measured 8 am to 11 pm IST |
-| Durability | No submitted trial, recording, score or signed agreement is ever lost; after an outage service returns within 4 hours |
-| Speed | Pages show content within 2 seconds on a typical Indian 4G connection |
-| Capacity (first 12 months) | 5,000 sign-ups, 1,500 AI interviews, 600 trials and 100 defenses per month; 50 AI interviews at the same time |
-| Accessibility and localisation | WCAG 2.1 AA; English, INR, IST shown everywhere |
-
-Durability expectations imply Multi-AZ RDS, automated backups with point-in-time recovery and versioned S3; the source states the durability target, not the exact settings.
+CI/CD uses GitHub OIDC so no long-lived AWS keys are stored in GitHub. Terraform applies per environment. See [Branching and environments](/docs/operations/branching-and-environments) and [Release runbook](/docs/production/release-runbook).
 
 ## Observability
 
-OpenTelemetry traces and metrics run across web, api, workers, gateway and the Python services, with request and job ids carried through queues. Sentry captures errors. Dashboards and alarms cover the availability window, queue depth and age, gateway budget enforcement, provider error rates and latency, and the 2-second turn-latency target for voice. See [Observability](/docs/operations/observability) and [Incident response](/docs/operations/incident-response).
+OpenTelemetry traces and metrics run across web, api, workers and the Python services, with request and job ids carried through queues. Sentry captures errors. Dashboards and alarms cover queue depth and age, provider error rates and latency, and the 2-second turn-latency target for voice (baseline). See [Observability](/docs/operations/observability) and [Incident response](/docs/operations/incident-response).
+
+## Not specified
+
+- Where `services/voice` runs and how LiveKit is hosted (cloud or self-hosted).
+- Capacity, availability and cost targets; the Dec 9 PRD has no non-functional section (the Dec 7 draft's are in [Non-functional requirements](/docs/prd/dec-7-draft/non-functional-requirements)).
+- The retention periods for stored data (FR-12.4, FR-12.7: set with legal counsel).
 
 ## Related pages
 
 - [System architecture](/docs/architecture/system-architecture)
 - [Providers and adapters](/docs/architecture/providers-and-adapters)
-- [Notifications and workers](/docs/architecture/notifications-and-workers)
+- [Release scope vs baseline](/docs/architecture/release-scope-vs-baseline)
+
+Source: Architecture baseline v1.0; applicability checked against the PRD dated Dec 9, 2026, Decisions D7 and D10.

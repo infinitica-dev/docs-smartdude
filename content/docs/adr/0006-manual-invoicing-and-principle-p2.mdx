@@ -1,0 +1,48 @@
+---
+title: "ADR 0006: Manual invoicing and principle P2"
+description: "Proposed decision: FR-13 typed invoice amounts are a release-scoped exception to principle P2, which resumes when automatic fee calculation returns."
+---
+
+<RoleBadge roles={["sde", "qa", "mgmt"]} />
+
+- Status: **Proposed**. Needs Tino's confirmation as System Architect.
+- Date: Not specified (proposed alongside the Dec 9, 2026 PRD ingest).
+- Deciders: Tino (proposed).
+
+## Context
+
+Principle P2 in the architecture baseline says: code computes every amount, in integer paise and basis points, and no API accepts a typed fee, GST or refund amount.
+
+The PRD dated Dec 9, 2026 says the opposite for this release:
+
+- FR-13.1: a Super admin creates an invoice for a client and job from the CRM with line items (description and amount), tax, total, due date and notes. "Every amount is typed by the Super admin."
+- FR-13.2 and D17: the Super admin writes the fee on each invoice and adds a Razorpay payment link.
+- D10: nothing is calculated automatically; automatic fee calculation and payment collection are out of scope.
+- FR-13.4 and AC-13.3: every change goes to the audit record; editing a sent invoice sends a revised invoice and keeps the old version.
+- FR-13.6: only a Super admin can create, edit or see invoices.
+
+The two cannot both hold, so P2 needs a recorded exception. See [design principles](/docs/architecture/design-principles) and [invoicing and payments](/docs/architecture/invoicing-and-payments).
+
+## Decision
+
+For this release only, P2 has a **release-scoped exception**:
+
+1. The invoice endpoints in `apps/api` (module `invoices`, proposed) may accept amounts typed by a Super admin. No other endpoint may.
+2. Amounts are still stored as integers in paise. No floats.
+3. Every create, edit and status change (Sent, Paid, Part paid, Cancelled) writes an audit entry; old versions of an edited invoice are kept.
+4. Access is restricted to Super admin by RLS and by the API (P7).
+5. The money calculator in `packages/contracts` stays in the repo but is not called this release.
+6. P2 resumes in full when automatic fee calculation returns. That return needs its own ADR and PRD change. No fee percentage, minimum or tax rule from the Dec 7 draft is assumed.
+
+## Consequences
+
+- Reviewers must not flag typed amounts on the invoice endpoints as a P2 violation; they must flag typed amounts anywhere else.
+- Human error is possible in amounts; the audit trail and the Paid, Part paid and Cancelled marks with date and payment reference are the controls (FR-13.4).
+- Payment collection is outside the product: the Razorpay link is added by hand and the Super admin marks the invoice paid. Webhook reconciliation is Not specified in the PRD.
+- Later automation is easier if amounts are already integer paise.
+
+## Alternatives
+
+- **Keep P2 strictly and build a fee engine now.** Not chosen: the PRD explicitly puts automatic fee calculation out of scope and does not give fee rules.
+- **Drop P2 permanently.** Not chosen: P2 still describes the intended direction; only this release differs.
+- **Let any role type amounts.** Not chosen: FR-13.6 limits invoices to Super admin.

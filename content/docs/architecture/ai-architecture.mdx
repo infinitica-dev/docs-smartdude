@@ -1,110 +1,103 @@
 ---
 title: "AI architecture"
-description: "The CV reader pipeline, what Claude may and may not do, services/ai responsibilities, prompt-injection resistance and fairness rules."
+description: "How the Python AI service and Claude read CVs and job descriptions, score against rubrics with cited evidence, never reject automatically, and are checked against expert scoring."
 ---
 
-<RoleBadge roles={["ai", "sde", "qa"]} />
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
 
 # AI architecture
 
-SmartDude is a modular monolith plus separate AI services. Business logic stays in the TypeScript API; AI work runs in Python services (`services/ai` on FastAPI, `services/voice` on LiveKit Agents) that call Claude (Anthropic API). Workers handle anything time-based.
+AI in SmartDude produces scores, evidence and recommendations. A Super admin decides every stage move (D1) and no candidate is rejected automatically (D2, principle P1). The AI work sits in `services/ai` (Python 3.12, FastAPI) and `services/voice` (LiveKit Agents), calling Claude through an adapter. `apps/api` orchestrates; workers hand jobs to the AI service.
 
 > [!NOTE]
-> Sketches on this page are **illustrative**.
+> Sketches are **illustrative**. Structure follows the architecture baseline v1.0; behaviour follows the PRD dated Dec 9, 2026.
 
 ## Where AI is used
 
-| Step | AI component | Output |
-|---|---|---|
-| CV reading (FR-1) | `services/ai` | Structured CV fields with confidence per field, then computed experience, gaps and flags |
-| AI entry interview (FR-2) | `services/voice` plus scoring in `services/ai` | Transcript, six communication scores with quotes, resume consistency, flags, recommendation |
-| Work trial (FR-3) | `apps/gateway` capture plus grader in `services/ai` | Per-parameter scores with evidence, timeline, defense questions, feedback report |
-| Automatic screening (FR-3A) | `services/ai` and `services/voice` | Per-candidate questions, session Q&A scores, consistency score |
-| Job description to job profile (FR-6) | `services/ai` | Job Profile in the same fields as a Vetted Profile |
-| Job-fit interview | `services/voice` | Interest, motivation, notice period, expected CTC |
-| Summaries | `services/ai` | Candidate written summary, vetted profile summaries |
-| Evals | `services/ai` with Promptfoo | Suites and golden datasets; see [Scoring and evals](/docs/architecture/scoring-and-evals) |
-
-## Automatic screening flow
-
-The trial session timeline drives per-candidate questions, then a voice Q&A runs, then a two-sided consistency check compares what the candidate claimed with what the session shows. Details are in [Scoring and evals](/docs/architecture/scoring-and-evals).
-
-## services/ai responsibilities
-
-- CV parsing and extraction
-- Trial grading
-- The consistency engine
-- Question generation (per candidate)
-- Job description to job profile
-- Summaries
-- Evals
-
-## CV reader pipeline
+| Capability | Runs in | PRD | Output |
+|---|---|---|---|
+| CV reader | `services/ai` | FR-1.5 | Structured fields (jobs, projects, education, skills) the candidate corrects |
+| Pre-screening engine | `services/ai` | FR-2 | Score per criterion with evidence, overall score, Proceed or Do not proceed, written reason |
+| Screening voice interview | `services/voice` | FR-3 | Recording, transcript, score per dimension with quoted evidence, overall score, recommendation |
+| Trial report engine | `services/ai` | FR-4.8 | Scores against the work trial rubric, each citing lines, commits or the write-up |
+| JD reader | `services/ai` | FR-7.2 | Role, track, skills, level, engagement type, location, overlap, budget |
+| Match scoring | `services/ai` | FR-7.4 | Match score per community member with reasons |
+| Fitment voice interview | `services/voice` | FR-8 | Recording, transcript, score per dimension with evidence, fitment score |
+| Summaries | `services/ai` | Baseline | Short summaries for the card and shortlist building; content rules Not specified in the PRD |
+| Evals | `services/ai` | FR-10.5, RT-10 | Agreement with expert scoring |
 
 ```mermaid
 flowchart LR
-    A["Upload: PDF or DOCX, up to 5 MB"] --> B["Parse document to text and layout"]
-    B --> C["Claude extracts structured fields"]
-    C --> D["Per-field confidence score"]
-    D --> E["Code computes experience, gaps, flags"]
-    E --> F["Candidate reviews, edits, confirms"]
-    F --> G["Every edit recorded"]
+    API["apps/api"] --> Q["BullMQ ai-jobs"]
+    Q --> AI["services/ai"]
+    API --> V["services/voice"]
+    AI --> C["Claude adapter"]
+    V --> C
+    AI --> R["Active rubric version"]
+    AI --> OUT["Scores, evidence, recommendation"]
+    OUT --> CARD["Card on the Ops board"]
+    CARD --> SA["Super admin decides"]
 ```
 
-1. **Parse.** The document is parsed first. Scanned, password-protected, corrupted, multi-column or oversized files take the fallback path (AC-1.9): the candidate is asked to retry or fill manually; sign-up is never blocked.
-2. **Extract.** Claude returns structured fields: for each job the employer, title, start and end month, type (full-time, internship, contract, freelance), location, responsibilities and technologies; education; projects with technologies and links; certifications. Each field has a **confidence score**; low-confidence fields are highlighted to the candidate.
-3. **Compute in code.** Claude does not do arithmetic or judgement here. Code calculates total full-time experience (internships separate, overlapping months counted once), hands-on years per skill from the jobs and projects that use it, career gaps over 6 months, a claimed level and a suggested track.
-4. **Flag, never reject.** Code raises consistency flags: overlapping full-time jobs, future dates, a stated total differing from the calculated one by more than 12 months, skills with no job or project behind them, and a CV name that differs from the account name. Flags never reject a candidate (AC-1.10 to AC-1.13).
-5. **Confirm.** The candidate reviews every field, edits any, confirms; every edit is recorded.
+## Rubric-driven scoring
 
-Speed target: results within 15 seconds for 95% of CVs; if slower the candidate keeps filling other fields and results arrive within 60 seconds (AC-1.8).
+Every score comes from a rubric (FR-10): dimensions, a 1 to 5 scale with descriptions of 1, 3 and 5, weights and a recommendation rule. The AI receives the active rubric version for the track, scores each dimension, and the weights and recommendation rule are applied in code, not by the model. Every score stores the rubric version used (FR-10.4). See [Rubrics and scoring](/docs/architecture/rubrics-and-scoring).
 
-Public GitHub data (repositories, languages, activity in the last 12 months, original versus forked) is fetched only with consent and shown to reviewers as a signal; it never raises or lowers eligibility (AC-1.16: no public activity means no penalty).
+## Evidence citation
 
-## Claude usage boundaries
-
-| Claude does | Code does |
+| Engine | Evidence required |
 |---|---|
-| Extract structured fields from text | Compute experience, gaps, overlaps, levels, flags |
-| Conduct a scripted interview turn by turn | Enforce the script, timing, face-match checkpoints and session rules |
-| Score rubric dimensions and cite quotes | Apply the pass rule from versioned settings and choose Proceed, Human review or Not now |
-| Grade trial parameters with linked evidence | Take fixed measurements from the session record; compare grader and measurements |
-| Draft summaries and questions | Decide state transitions through the state engine |
-| Never calculates money | The money calculator in `packages/contracts` (P2) |
+| Pre-screening | CV line, project or repository link per criterion (FR-2.4) |
+| Screening interview | Quoted transcript text per dimension (FR-3.5) |
+| Trial report | Lines, commits or the write-up (FR-4.8) |
+| Fitment interview | Quoted evidence per dimension (FR-8.3) |
+| Match score | The reasons behind the score, shown to Ops (FR-7.5) |
 
-Claude output crosses service boundaries only as data validated against Zod contracts in `packages/contracts`. Output that fails validation is retried or routed to Human review, never accepted silently.
+A score without its evidence is not stored as complete. Opening a card shows every score with its evidence (BD-4).
 
 ## Never auto-reject (P1)
 
-AI only recommends: **Proceed**, **Human review** or **Not now**. Every harmful outcome goes to a human queue with a reason category and an appeal path. Integrity signals (second voice, face leaving frame, silences followed by recited answers, matches to known generated text, similar submissions) raise flags that route to Human review; none rejects automatically. See [State machines](/docs/architecture/state-machines).
+- The engine recommends (Proceed or Do not proceed; Admit or Do not admit comes from the interviewer form). Nothing moves a card on its own score.
+- AC-2.1: when the engine recommends Do not proceed, the card waits in Pre-screened and nothing is sent until a Super admin decides.
+- AC-2.2: if a Super admin approves a profile the engine marked Do not proceed, the approval stands and both facts are recorded.
+- Scores, recommendations and reasons are never shown to the candidate (FR-2.8, D4).
+- The only automatic Removed moves are deadline and link expiries (D5). These are withdrawals, not quality decisions, and Ops can reinstate.
 
-## Prompt-injection and instruction-change resistance
+## Fairness exclusions
 
-Candidates control text that reaches the model (CV content, spoken answers, code, prompts). Defences:
+| Rule | Source |
+|---|---|
+| Pre-screening never uses institution name, gender, age, religion, caste or photo | FR-2.7 |
+| No rubric uses institution name, gender, age, religion, caste, nationality or photo to score a candidate | FR-10.6 |
+| Nationality only filters jobs by eligibility, and is never shown to companies | FR-10.6, D13 |
+| A profile with no public GitHub activity is judged on its CV and projects | FR-2.7, AC-1.3 |
 
-- **Instruction hierarchy.** Interviewer and grader system prompts fix the script and refuse to reveal the rubric, thresholds or other candidates' information whatever the candidate says (FR-2.10, AC-2.6).
-- **Untrusted content is data.** CV text, transcripts and session logs are passed as quoted data blocks, never as instructions; embedded instructions in a CV are ignored by extraction and may be flagged.
-- **Structured output only.** Models return schema-validated JSON; free text cannot trigger an action.
-- **No tools with side effects** in interview and grading calls; the model cannot change settings, scores or states.
-- **Decisions in code.** A manipulated score still passes through the pass rule and flag routing, and borderline or flagged results go to a human.
-- **Evals.** Prompt-injection cases are part of the golden datasets and run in CI; see [Scoring and evals](/docs/architecture/scoring-and-evals).
+Enforcement is by construction (P6): the fields are removed from the input the AI service receives, so they cannot influence a score. Education stays on the profile as a "Shown to companies" field but is not a scoring input. Eval suites include cases that vary these attributes and expect an unchanged score.
 
-## Fairness exclusion list (P6)
+## When the engine is unavailable (AC-2.3)
 
-No feature uses these to score or rank candidates: institution, gender, age, religion, caste, location of origin, photo appearance. Education stays hidden from interviewers and clients until booking. Implementation expectations:
+The card stays in Pre-screening and runs when service returns. Ops is alerted if it waits over 24 hours. This follows principle P5: the provider sits behind an adapter, the system pauses safely and nothing is skipped. If the pre-screening input is incomplete (CV could not be read, AC-1.2), the candidate fills fields by hand and the engine uses those.
 
-- These fields are excluded from model prompts used for scoring and from ranking inputs.
-- Accent, grammar slips that do not affect meaning, and pace are never scored.
-- A monthly fairness report shows pass rates per stage by region and institution group; a group more than 20% below the overall rate alerts Admin (AC-11.4). Any self-reported demographic data is optional and used only for that report.
+## Evals and the agreement check (RT-10)
 
-## Settings and versioning
+Before an AI-scored rubric goes live, senior engineers score a sample by hand and the AI's agreement with them is checked (FR-10.5, RT-10). RT-10 is done when there is an agreement measure, a go-live bar and a review routine.
 
-Thresholds, weights and taxonomy are versioned settings (P4). Each AI decision stores the settings version it used, so a result can be re-explained later. Changes apply only to new decisions.
+| Part | Source | Note |
+|---|---|---|
+| Promptfoo suites | Baseline | Run in CI per prompt or model change |
+| Golden datasets | Baseline | Versioned; include fairness and prompt-injection cases |
+| Shadow mode | Baseline | A new grader runs beside human scoring before it affects decisions |
+| Cohen's kappa | Baseline | The agreement metric |
+| Go-live bar | PRD | "Defined by RT-10". The baseline value used in v1.0 for a trial grader was kappa 0.6 or more against 100 hand-graded trials. It is not a Dec 9 requirement and may change in RT-10 |
+
+Eval results and the golden dataset version are recorded with each model or prompt change so a score can be traced to the evaluated configuration.
 
 ## Related pages
 
-- [Voice interviewers](/docs/architecture/voice-interviewers)
-- [Work trial and gateway](/docs/architecture/work-trial-and-gateway)
-- [Scoring and evals](/docs/architecture/scoring-and-evals)
+- [Voice and scheduler agents](/docs/architecture/voice-and-scheduler-agents)
+- [Work trial and GitHub](/docs/architecture/work-trial-and-github)
+- [Rubrics and scoring](/docs/architecture/rubrics-and-scoring)
 - [Providers and adapters](/docs/architecture/providers-and-adapters)
-- [FR-1](/docs/prd/fr1-sign-in-and-sign-up) and [FR-2](/docs/prd/fr2-ai-entry-interview)
+- [FR-10 rubrics and research tickets](/docs/prd/fr10-rubrics-and-research-tickets)
+
+Source: Ingested from the PRD dated Dec 9, 2026, sections FR-2, FR-4, FR-7, FR-8 and FR-10.

@@ -1,0 +1,138 @@
+---
+title: "Release scope vs baseline"
+description: "How the architecture baseline v1.0 maps to the Dec 9, 2026 PRD: every component, module, package, provider and principle with its status, role mapping and state-machine changes."
+---
+
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+
+<Callout type="warn">
+The architecture baseline (`ARCHITECTURE.md` v1.0) predates the PRD dated Dec 9, 2026. It was written for the earlier Dec 7 draft scope. This page is a proposed reconciliation of the two. **Tino must confirm it** before it is treated as settled; the decision record is [ADR 0005](/docs/adr/0005-dec-9-release-scope) (status Proposed).
+</Callout>
+
+## How to read this page
+
+Product behaviour comes from the Dec 9 PRD. Engineering structure and tooling come from the baseline. Where they conflict, the PRD defines what is built this release and the baseline is kept as the reference for what returns later. Nothing in the baseline is deleted; "Not built this release" means it is not part of the current release scope.
+
+Status values:
+
+- **Used**: serves the Dec 9 PRD as in the baseline.
+- **Renamed**: serves the PRD under a different name or with a changed shape.
+- **Not built this release**: in the baseline, not required by the PRD.
+- **Not applicable**: does not apply while the PRD stands.
+
+## Components
+
+| Baseline component | Status | PRD reference | Note |
+|---|---|---|---|
+| `apps/web` | Used | FR-1, FR-6, FR-9, FR-14, BD | Portals change: candidate and Community member dashboard, Ops board, Super admin, interviewer console, public shortlist links, landing page with "I'm Hiring". No `(client)` portal. |
+| `apps/api` | Used | All | NestJS on Fastify with Drizzle, as in the baseline. |
+| `apps/workers` | Used | FR-1.8, FR-3, FR-4, FR-8, FR-9, FR-11, AC-2.4 | Deadlines, reminders, link expiries, delayed not-selected email, 3-month hold. The 72-hour approval clock is not a hard clock: D9 states an aim of 48 to 72 hours. |
+| `apps/gateway` | Not built this release | D7 | The work trial runs in the candidate's own editor and AI tools. "We build no workspace or AI gateway." |
+| `services/ai` | Used | FR-1, FR-2, FR-4, FR-7, FR-10 | CV reading, pre-screening, trial report, job description reading, match scoring, summaries, evals. Trial grading becomes the trial report; the consistency engine is not part of the PRD. |
+| `services/voice` | Used | FR-3, FR-8 | Screening interview and fitment interview. Session Q&A is not in the PRD. |
+| Postgres 16 with RLS | Used | FR-12 | |
+| Redis | Used | | Queues and rate limits. Session lock: Not applicable (no one-active-device rule in the PRD). |
+| S3 with KMS | Used | FR-12.7 | CVs, ID images, recordings. Selfies are not in the PRD. |
+| Claude | Used | FR-2, FR-3, FR-4, FR-7, FR-8 | |
+| GitHub App | Used | FR-4, FR-5 | Private repos from a template, interviewer read access, pull request detection. Codespaces are not used. |
+
+## Providers
+
+| Baseline provider | Status | PRD reference | Note |
+|---|---|---|---|
+| Anthropic Claude | Used | FR-2 to FR-8 | |
+| LiveKit | Used | FR-3, FR-8 | |
+| Persona (government ID) | Not built this release | D10, FR-1.10 to FR-1.15 | A Super admin checks IDs by hand. |
+| AWS Rekognition (face match) | Not built this release | D10 | No face matching in the PRD. |
+| GitHub App | Used | FR-4, FR-5 | |
+| Razorpay | Renamed | FR-13, D17 | Payment links added by hand by the Super admin to each invoice. No automatic collection. |
+| SES | Used | FR-11 | |
+| WhatsApp BSP | Not built this release | Not in the PRD | The PRD defines email only. |
+| Calendar provider | Used | FR-5, FR-9, D16 | Needed by the scheduler agent. Provider choice: Not specified in the PRD. |
+| Scheduler agent | Used (new) | FR-5.2, FR-9.5, D16 | "The existing scheduler agent." Internals: Not specified in the PRD. Engineering must confirm it covers both technical and company interviews. |
+
+## Shared packages
+
+| Baseline package | Status | Note |
+|---|---|---|
+| `packages/contracts` | Used | Zod schemas, state machines. The money calculator is Not built this release for use (FR-13 amounts are typed); it stays in the baseline for when automatic fees return. |
+| `packages/db` | Used | Drizzle schema, migrations, RLS. |
+| `packages/adapters` | Used | Adapters used this release: Claude, LiveKit, GitHub App, Razorpay (links), SES, calendar and scheduler. Persona, Rekognition and WhatsApp adapters are Not built this release. |
+| `packages/ui` | Used | |
+| `packages/config` | Used | |
+| `packages/testing` | Used | |
+
+## API domain modules
+
+The baseline module table is kept on [API domain modules](/docs/architecture/api-domain-modules), with a proposed mapping for this release. Summary of status:
+
+| Baseline module | Status | Note |
+|---|---|---|
+| `auth`, `rate-limit`, `consent`, `privacy`, `audit` | Used | FR-1.1, FR-1.2, FR-12. Password sign-in is not in the PRD (email or Google with a one-time code). |
+| `candidates`, `cv` | Used | FR-1. |
+| `light-id` | Not applicable | Replaced by hand review of the government ID (FR-1.10 to FR-1.15). |
+| `idv` | Not built this release | D10. |
+| `interviews` | Used | Screening voice interview (FR-3). |
+| `proctoring` | Not built this release | Face-match proctoring is not in the PRD. The PRD flags signs of outside help for the Super admin (FR-3). |
+| `trials` | Renamed | Task pool, private repo from template, pull request (FR-4). No Codespaces provisioning or trial events. |
+| `screening` | Not built this release | Session Q&A and consistency score are not in the PRD. Pre-screening (FR-2) is a different step. |
+| `scoring` | Renamed | Rubric scoring with versioned rubrics (FR-10). |
+| `defenses`, `interviewers` | Renamed | Replaced by the technical interview with an evaluation form (FR-5). The interviewer pool and defense log are not in the PRD. |
+| `profiles` | Renamed | Community profile and company profile page (FR-6, FR-9). |
+| `clients` | Renamed | Clients and leads in the CRM (FR-14). |
+| `jobs`, `matching`, `shortlists` | Used | FR-7, FR-8, FR-9. |
+| `offers` | Not built this release | Offers and acceptance are not in the PRD. Companies request an interview (FR-9). |
+| `placements`, `outcomes` | Not built this release | Placements, guarantee and 30/60/90 outcomes are not in the PRD. |
+| `billing` | Renamed | Manual invoices (FR-13); see [ADR 0006](/docs/adr/0006-manual-invoicing-and-principle-p2). |
+| `ops`, `admin-settings`, `notifications`, `analytics`, `integrations` | Used | FR-12.6 events, FR-11 emails, board. WhatsApp is not in the PRD. |
+
+## Design principles
+
+| Principle | Status this release | Note |
+|---|---|---|
+| P1 No automated rejection | Used | Matches D2 and D1. Super admin decides. |
+| P2 Code computes every amount | Release-scoped exception | FR-13 and D10 and D17 have the Super admin type every amount. Resumes when automatic fees return. [ADR 0006](/docs/adr/0006-manual-invoicing-and-principle-p2). |
+| P3 Immutable audit | Used | FR-12.2. |
+| P4 Config is data | Used | Rubrics, tracks, ID types, email text, windows are Admin settings (FR-10.4, FR-11.1). |
+| P5 Provider isolation | Used | |
+| P6 Fairness by construction | Used, reworded | FR-2.7, FR-10.6. Nationality is used only to filter jobs by eligibility (D13). |
+| P7 Least privilege | Used, reworded | Scores, notes and recordings: Ops, Super admin and assigned interviewer. ID images: Super admin only. |
+| P8 Trial isolation | Not applicable | D7: no hosted workspace. Candidate code is never run on SmartDude servers; only a GitHub repository and pull request are read. |
+| P9 Contracts first | Used | |
+| P10 Event log | Used | FR-12.6. |
+
+## Roles
+
+| Baseline role | This release | Note |
+|---|---|---|
+| Candidate | Candidate | An engineer applying. |
+| (none) | Community member (new) | A candidate who passed every stage; receives job matches. |
+| Client | Company viewer | No account; opens the shortlist link only (D8). |
+| Interviewer | Interviewer | Senior engineer running technical interviews. |
+| Ops | Ops | |
+| Admin | Super admin | Approves every stage move; the only role for IDs and invoices. |
+
+The baseline said five roles. The PRD has six. Row-level security policies and the web route groups change accordingly; see [RLS and access](/docs/database/rls-and-access).
+
+## State machines
+
+| Baseline machine | Status | This release |
+|---|---|---|
+| Candidate (signed_up to vetted) | Replaced | The board columns ID review to Community, with Not selected, Removed and On hold. |
+| Defense | Not built this release | The technical interview is column 8 of the board. |
+| Job (submitted to placed) | Renamed | Draft to interview requested, ending at the shortlist link and interview request. No offer or placement states. |
+| Placement | Not built this release | No placement, guarantee or refund states. |
+| (none) | New | Match status, invoice status, lead status. |
+
+Details in [state machines](/docs/architecture/state-machines).
+
+## Dec 7 draft features not part of this release
+
+For reference only: Persona ID check, face matching, live defense with proxy catching and second review, session Q&A, consistency score, GitHub Codespaces workspace with an AI gateway and token budget, automatic fee calculation (10 percent, minimum 50,000, GST), guarantee and refund scale, non-circumvention, a self-serve client portal, hire-by-skill with a 72-hour clock and a 3-candidate promise, the one-active-device rule, WhatsApp notifications and the interviewer pool console. See [appendix C](/docs/knowledge-base/25-appendix-c-what-changed-since-dec-7) and the [Dec 7 draft](/docs/prd/dec-7-draft).
+
+## Open points for confirmation
+
+1. Tino confirms this reconciliation and [ADR 0005](/docs/adr/0005-dec-9-release-scope).
+2. Tino confirms the release-scoped exception to P2 ([ADR 0006](/docs/adr/0006-manual-invoicing-and-principle-p2)).
+3. Engineering confirms the scheduler agent covers technical and company interviews (D16).
+4. Module names under "Modules for this release" are proposed.

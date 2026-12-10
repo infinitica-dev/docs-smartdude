@@ -1,0 +1,36 @@
+---
+title: "FR-8 Fitment voice interview"
+description: "Spec: a short voice AI interview about one specific job, taken only by members who opt in, producing a fitment score Ops uses to pick the shortlist."
+---
+
+<RoleBadge roles={["sde","ai","qa","mgmt"]} />
+
+Only members who opt in to a job take a short voice AI interview about that specific job. It produces a fitment score that Ops uses, with the match score, to pick the final shortlist by hand.
+
+## Requirements
+
+| ID | Requirement |
+| --- | --- |
+| FR-8.1 | Opting in sends a link to the fitment interview, to be taken within 24 hours. |
+| FR-8.2 | The interview is built from the job's fields and the member's profile. It covers the dimensions in the fitment rubric (FR-10), such as motivation for this role, interest in the domain, working style, availability and expectations. |
+| FR-8.3 | Proposed length: 8 to 12 minutes. Questions adapt to answers. |
+| FR-8.4 | Output: recording, transcript, a score per dimension with quoted evidence, and an overall fitment score. |
+| FR-8.5 | Ops sees, per job, every opted-in member's match score, fitment score, evidence and technical interview notes side by side, and picks the members to share. |
+| FR-8.6 | Members not picked keep the match as Closed and receive no rejection email for the job. |
+
+## Acceptance criteria
+
+| ID | Scenario | Expected result |
+| --- | --- | --- |
+| AC-8.1 | Member opts in but does not take the interview in 24 hours | One reminder; after 48 hours the match closes |
+| AC-8.2 | Member says in the interview they are no longer interested | Match closes as Opted out; noted for Ops |
+
+## Related
+
+- [Fitment interview and shortlist link (KB)](/docs/knowledge-base/11-fitment-interview-and-shortlist-link)
+- [Jobs and matching (KB)](/docs/knowledge-base/10-jobs-and-matching)
+- [Voice and scheduler agents (architecture)](/docs/architecture/voice-and-scheduler-agents)
+- [Rubrics and scoring (architecture)](/docs/architecture/rubrics-and-scoring)
+- [FR-7 Job intake and matching](/docs/prd/fr7-job-intake-and-matching), [FR-9 Shortlist link](/docs/prd/fr9-shortlist-link-and-company-profile)
+
+Source: Ingested from the PRD dated Dec 9, 2026, section FR-8.

@@ -1,0 +1,95 @@
+---
+title: "The Ops board"
+description: "How Ops and Super admin work the Kanban board day to day: approvals, cards, filters, actions and Super admin only areas."
+---
+
+<RoleBadge roles={["sde","ai","qa","mgmt"]} />
+
+Every candidate is a card on one Kanban board, visible to Ops and Super admin. A card moves forward only when a Super admin approves it. Approving or declining sends the right email automatically.
+
+## Who can do what
+
+| Action | Ops | Super admin |
+|---|---|---|
+| See the board and every candidate record | Yes | Yes |
+| Add notes on a card | Yes | Yes |
+| Resend an invite | Yes | Yes |
+| Change a deadline (a trial deadline can be extended once, with a reason) | Yes | Yes |
+| Assign tasks and interviewers | Yes | Yes |
+| Manage leads and clients | Yes | Yes |
+| Enter jobs and build shortlists | Yes | Yes |
+| Reinstate a Removed card | Yes | Yes |
+| Approve or decline a stage move | No | Yes |
+| Admit members to the community | No | Yes |
+| Reopen a Not selected card | Not stated for Ops | Yes |
+| Verify government IDs | No | Yes |
+| Build, edit and see invoices | No | Yes |
+| Manage rubrics, tracks, task pools and settings | No | Yes |
+| Delete a candidate record or a score | No | No |
+
+> [!NOTE]
+> The PRD says a Super admin reopens a Not selected card. It does not say whether Ops may. Treat reopening as Super admin only until the PRD says otherwise.
+
+## Board columns
+
+| # | Column | A card is here when | Leaves when |
+|---|---|---|---|
+| 1 | ID review | Sign-up is complete and the government ID images are uploaded | Super admin approves the ID (to 2), asks for a new upload, or declines |
+| 2 | Pre-screening | ID is approved and pre-screening is running | Pre-screening score is ready |
+| 3 | Pre-screened | Pre-screening score and reasoning are ready | Super admin approves (to 4) or declines |
+| 4 | Voice interview invited | Welcome email and interview link are sent | Candidate completes the interview |
+| 5 | Voice interview done | Interview score and transcript are ready | Super admin approves (to 6) or declines |
+| 6 | Work trial assigned | Task, repository and deadline are sent | Candidate submits, or the deadline passes |
+| 7 | Trial submitted | Work is in and the trial report is ready | Super admin approves (to 8) or declines |
+| 8 | Technical interview | Interview is booked, held, and the evaluation form is submitted | Super admin admits (to 9) or declines |
+| 9 | Community | Candidate is a community member | Member leaves or is removed |
+| - | Not selected | Super admin declined at any gate; the card shows which gate | Super admin reopens the card |
+| - | Removed | Candidate missed a deadline or an interview | Ops reinstates the card |
+| - | On hold | Ops or Super admin paused the card, with a reason | Card is moved back |
+
+## Approval gates
+
+Columns 1, 3, 5, 7 and 8 are approval gates (BD-2).
+
+- Only a Super admin can approve or decline there.
+- Approval is by button, never by dragging.
+- A decline needs a reason from a short list plus an optional note.
+- A Super admin can approve or decline several cards at once (bulk, BD-3).
+
+## What a card shows
+
+| On the board (BD-1) | Inside the card (BD-4) |
+|---|---|
+| Name, track, days in the current column, the latest score, any flag | Sign-up details, CV, links, every score with its evidence, transcripts and recordings, the trial submission and report, the interview form, notes, emails sent, stage history with who moved it and when |
+
+Cards over a target time per column are highlighted. The target times are not given in the PRD (Not specified in the PRD).
+
+## Filters and search
+
+The board filters by track, column, date applied, score range and assigned interviewer, and searches by name or email (BD-5).
+
+## Removed and Not selected
+
+| Case | What it means | What can happen |
+|---|---|---|
+| Removed | Withdrawal, not a quality decision (D5): expired interview link, missed trial deadline, second technical interview no-show, or no new ID upload after 14 days | Ops reinstates the card |
+| Not selected | A Super admin declined at a gate | A Super admin reopens the card; the candidate may also apply again after 3 months (D12) |
+
+Not selected and Removed cards keep every record and score. Nothing on the board deletes data (BD-6).
+
+```mermaid
+flowchart TD
+    A["Card at an approval gate"] --> B{"Super admin decision"}
+    B -->|"Approve (button)"| C["Next column + email"]
+    B -->|"Decline (reason required)"| D["Not selected + neutral email after 24 h"]
+    D --> E["Super admin can reopen"]
+    F["Deadline missed or link expired"] --> G["Removed"]
+    G --> H["Ops can reinstate"]
+```
+
+## Related pages
+
+- [Lifecycles at a glance](/docs/knowledge-base/16-lifecycles-at-a-glance)
+- [Ops board and approvals (architecture)](/docs/architecture/ops-board-and-approvals)
+
+Source: Ingested from the PRD dated Dec 9, 2026, sections Candidate stages and the Ops board, and Users and roles.

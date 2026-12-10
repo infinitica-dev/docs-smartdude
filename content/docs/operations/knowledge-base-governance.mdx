@@ -1,47 +1,98 @@
 ---
 title: "Knowledge Base Governance and PR Workflow"
-description: "How the SmartDude knowledge base stays the single source of truth: ownership, pull request workflow, review SLAs, authoring standards and version releases."
+description: "How the SmartDude knowledge base stays the source of truth: the PRD ingest procedure, ownership, pull request workflow, review SLAs, authoring standards and version releases."
 ---
 
 <RoleBadge roles={["mgmt", "sde", "ai", "qa"]} />
 
 # Knowledge base governance
 
-This documentation site is the **Single Source of Truth (SSOT)** for SmartDude: the product requirements (PRD), the architecture, the database and API notes, security, operations and the release history. If the code and this site disagree, one of them is wrong, and the change that caused the gap must fix it.
+This documentation site is the **source of truth** for SmartDude: product requirements, architecture, database and API notes, security, operations and release history. If the code and this site disagree, one of them is wrong, and the change that caused the gap must fix it.
 
 Documentation is a shared engineering duty. A change to the contracts, the database schema, an API module, an adapter or an infrastructure component is not finished until the matching page here is updated.
 
-## 1. Single source of truth rules
+## 1. The rule: the knowledge base is the source of truth
+
+> [!NOTE]
+> The versioned PRD PDF is an input, not the source of truth. Each PRD version is ingested into the knowledge base. The requirements themselves are not versioned, and sometimes only the flow changes between PRD versions. After an ingest, the knowledge base pages are authoritative, and later PRD versions are merged into them.
+
+What this means in practice:
+
+| Statement | Consequence |
+|---|---|
+| The PRD PDF has a date (for example Dec 9, 2026) | The date identifies the input that was ingested. It is not a version of the requirements. |
+| Requirements are not versioned | A requirement page shows the current requirement. History lives in git, the CHANGELOG and the release history. |
+| Sometimes only the flow changes | An ingest may change a few lines in a spec page, a diagram and a state machine, and nothing else. Do not rewrite pages that did not change. |
+| Conflicts | If a new PRD disagrees with a knowledge base page, the ingest decides it explicitly, and records the decision. Silent drift is not allowed. |
+
+The last ingest is the PRD dated Dec 9, 2026 (knowledge base `v1.1.0`). Items that existed only in the earlier Dec 7 draft are kept for reference under [Dec 7 draft](/docs/prd/dec-7-draft) and are not current. See [Release scope vs baseline](/docs/architecture/release-scope-vs-baseline).
+
+## 2. Single source of truth rules
 
 | Rule | Meaning |
 |---|---|
 | One home per fact | A fact lives on exactly one page. Other pages link to it instead of copying it. |
-| PRD is the product truth | Requirements, acceptance criteria (AC-x.y), thresholds, windows and fee rules come from the PRD (Dec 7, 2026). |
-| Architecture v1.0 is the engineering truth | Components, modules, packages, principles P1-P10 and state machines follow ARCHITECTURE.md v1.0. |
-| No invented facts | If something is not in the PRD or the architecture, write "Not specified in the PRD" or label it "proposed, to be confirmed". |
-| Architecture changes go through an ADR | ARCHITECTURE.md is frozen at v1.0. See [Changing the architecture](/docs/architecture/changing-the-architecture). |
+| Knowledge base is the product truth | Requirements, acceptance criteria (AC-x.y), thresholds, windows and decisions come from the PRD spec pages, as ingested. |
+| Architecture v1.0 is the engineering truth | Components, modules, packages, principles P1-P10 and the state engine follow ARCHITECTURE.md v1.0, adjusted only by recorded ADRs. |
+| No invented facts | If something is not in the PRD or the architecture, write "Not specified in the PRD" or label it "proposed" or "illustrative". |
+| Architecture changes go through an ADR | See [Changing the architecture](/docs/architecture/changing-the-architecture). |
 | Contracts first | Docs for an API or event change follow the Zod contract change in `packages/contracts` (principle P9). |
 
-## 2. Ownership matrix
+## 3. PRD ingest procedure
 
-Ownership below maps people to SmartDude components. Entries marked "proposed, to be confirmed" are not yet agreed and should be settled by the Primary KB Owner.
+Run this procedure whenever a new PRD PDF arrives. The Primary KB Owner (Tino) leads it, and Joshua Allen (Product Management) confirms the product reading.
+
+```mermaid
+flowchart TD
+    A["New PRD PDF arrives"] --> B["Extract text and number requirements in order"]
+    B --> C["Diff against KB spec pages"]
+    C --> D["Classify each difference"]
+    D --> E["Update PRD spec pages and decisions"]
+    E --> F["Update KB chapters and glossary"]
+    F --> G["Check architecture and ADR impact"]
+    G --> H["Update release history and CHANGELOG"]
+    H --> I["Bump version and tag"]
+```
+
+| Step | Action | Output |
+|---|---|---|
+| 1 | Extract the PRD text. The PDF may drop requirement IDs, so number requirements in PRD order inside each FR and keep the numbering stable. | Clean text and an ID list |
+| 2 | Diff the new PRD against the current spec pages under `/docs/prd`: requirements, acceptance criteria, tables, windows, numbers, decisions, email triggers. | A list of added, changed, removed and unchanged items |
+| 3 | Classify each difference as: new requirement, changed flow, changed number or window, removed or moved out of scope, wording only. | Classified diff |
+| 4 | Update the spec pages. Change only what differs. Keep the footer line "Ingested from the PRD dated (date), section X". | Updated `/docs/prd/*` pages |
+| 5 | Update the plain-language chapters under `/docs/knowledge-base`, the glossary and the requirement map (appendix A). Record the move in appendix C if scope moved. | Updated chapters |
+| 6 | Check architecture impact: components, state machines, access rules, principles. A change to a frozen decision needs an ADR. | ADR, or a note that none is needed |
+| 7 | Move anything that is no longer in scope to the reference area (for example `/docs/prd/dec-7-draft`), labelled as not current. Do not delete history. | Reference pages |
+| 8 | Add an entry to [release history](/docs/operations/release-history) and the root `CHANGELOG.md`. | Release notes |
+| 9 | Bump the version in `package.json`, merge, and tag the release (section 9). | Tagged release |
+
+Ingest review checklist:
+
+- Every requirement ID and AC in the PRD appears in exactly one spec page.
+- No feature from an out-of-scope PRD version appears as current.
+- Open items are labelled "proposed" or "Not specified in the PRD", not guessed.
+- Links resolve and the build passes.
+
+## 4. Ownership matrix
+
+Ownership maps people to SmartDude components. Entries marked "proposed" are not yet agreed and should be settled by the Primary KB Owner.
 
 ```mermaid
 flowchart TD
     subgraph People["Contributors"]
         Tino["Tino<br/>Primary KB Owner, System Architect,<br/>Platform and QA Automation Lead"]
-        Vishal["Vishal V<br/>Lead Backend and Product Engineering"]
-        Prithivi["Prithivi<br/>AI Systems lead"]
-        Josh["Joshua Allen<br/>Product Management and Delivery"]
+        Vishal["Vishal V<br/>Backend Lead"]
+        Prithivi["Prithivi<br/>AI Systems Lead"]
+        Josh["Joshua Allen<br/>Product Management"]
         QA["Thiganth and Raja<br/>QA Team under Tino"]
     end
 
     Gate{"PR review by Tino<br/>plus domain owner"}
 
-    Vishal -- "PR: api, db, billing, matching" --> Gate
-    Prithivi -- "PR: ai, voice, gateway" --> Gate
+    Vishal -- "PR: api, db, access, invoicing" --> Gate
+    Prithivi -- "PR: ai, voice, rubrics" --> Gate
     QA -- "PR: test protocols and matrices" --> Gate
-    Josh -- "PR: PRD sync, delivery plan" --> Gate
+    Josh -- "PR: PRD ingest, delivery plan" --> Gate
     Tino -- "PR: contracts, infra, ADRs, governance" --> Gate
 
     Gate -- "Squash and merge" --> Main["main branch"]
@@ -52,29 +103,42 @@ flowchart TD
 
 | Member | Role | Code areas | Documentation areas |
 |---|---|---|---|
-| Tino | Primary KB Owner, System Architect, Platform and QA Automation Lead | `packages/contracts`, `infra/` (Terraform), `tests/`, CI/CD (`.github/`), ADRs | `/docs/architecture/*` (shared), `/docs/adr/*`, `/docs/production/*`, `/docs/operations/knowledge-base-governance`, `/docs/operations/release-history`, `/docs/operations/qa-sop` |
-| Vishal V | Lead Backend and Product Engineering | `apps/api`, `packages/db`, billing and matching modules | `/docs/database/*`, `/docs/api/*`, `/docs/architecture/api-domain-modules`, `/docs/architecture/money-and-billing-engine` (proposed, to be confirmed) |
-| Prithivi | AI Systems lead | `services/ai`, `services/voice`, `apps/gateway` | `/docs/architecture/ai-architecture`, `/docs/architecture/voice-interviewers`, `/docs/architecture/work-trial-and-gateway`, `/docs/architecture/scoring-and-evals` (proposed, to be confirmed) |
-| Joshua Allen | Product Management and Delivery (PRD author, "Josh") | PRD, decisions D1-D11 | `/docs/prd/*`, `/docs/planning/*` (proposed, to be confirmed) |
-| Thiganth and Raja | QA Team under Tino's QA leadership | `tests/` execution, regression, SOP verification | `/docs/operations/qa-sop`, `/docs/roles/qa` (proposed, to be confirmed) |
+| Tino | Primary KB Owner, System Architect, Platform and QA Automation Lead | `packages/contracts`, `infra/`, `tests/`, CI/CD, ADRs | `/docs/architecture/*` (shared), `/docs/adr/*`, `/docs/production/*`, `/docs/security/*`, governance, release history, QA SOP |
+| Vishal V | Backend Lead | `apps/api`, `apps/workers`, `packages/db`, invoicing, jobs and matching modules, Ops board and approvals | `/docs/database/*`, `/docs/api/*`, api-domain-modules, ops-board-and-approvals, invoicing-and-payments, notifications-and-workers (proposed) |
+| Prithivi | AI Systems Lead | `services/ai`, `services/voice`, rubric execution, evals | ai-architecture, voice-and-scheduler-agents, rubrics-and-scoring, work-trial-and-github (proposed) |
+| Joshua Allen | Product Management | The PRD and its ingest, decisions D1-D18 | `/docs/prd/*`, `/docs/planning/*`, `/docs/knowledge-base/*` product reading (proposed) |
+| Thiganth and Raja | QA Team under Tino | Test execution, regression, AC matrix | QA SOP, `/docs/roles/qa` (proposed) |
 
-## 3. Responsibilities
+Component to owner map (proposed where not stated above):
+
+| Component | Primary owner | Second reviewer |
+|---|---|---|
+| `apps/web` portals and public shortlist links | Not specified in the PRD (web owner to be named) | Tino |
+| `apps/api` state engine and approval endpoints | Vishal V | Tino |
+| `apps/workers` (deadlines, reminders, link expiry, delayed not-selected email, 3-month hold) | Vishal V | Tino |
+| `services/ai` (CV reading, pre-screening, trial report, JD reading, matching, summaries) | Prithivi | Tino |
+| `services/voice` (screening and fitment interviews) | Prithivi | Tino |
+| Rubrics and the agreement check (RT-10) | Prithivi, with founder sign-off | Joshua Allen |
+| Providers and adapters (Claude, LiveKit, GitHub, Razorpay link, SES, calendar) | Vishal V | Tino |
+| Infrastructure and security | Tino | Vishal V |
+
+## 5. Responsibilities
 
 ### Primary KB Owner (Tino)
 
-1. Repository health: Fumadocs and Next.js configuration, folder layout, `meta.json` navigation, MDX component standards.
-2. Mandatory reviewer of documentation PRs, checking that pages match what is actually in the code (no drift).
-3. Coordinating gaps: asking the right owner for a page when a feature lands.
-4. Publishing versioned releases: updating `CHANGELOG.md` and the [release history](/docs/operations/release-history), and tagging commits.
+1. Repository health: Fumadocs and Next.js configuration, folder layout, `meta.json` navigation, MDX standards.
+2. Mandatory reviewer of documentation PRs, checking that pages match the code and the last ingest.
+3. Leading each PRD ingest and the version release.
+4. Keeping `CHANGELOG.md` and the [release history](/docs/operations/release-history) current, and tagging commits.
 
 ### Domain owners and the QA team
 
 1. Document the decision and the why, not only the what.
-2. Keep contracts, database and API pages in step with code (see section 6).
+2. Keep contracts, database and API pages in step with code (section 7).
 3. Never commit directly to `main`. Use a branch and a pull request.
 4. Address review comments within the review SLA.
 
-## 4. Pull request workflow
+## 6. Pull request workflow
 
 ```mermaid
 sequenceDiagram
@@ -101,33 +165,31 @@ sequenceDiagram
 
 Steps:
 
-1. Branch from `main`: `docs/<name>-<topic>`, for example `docs/vishal-billing-engine-sync`.
+1. Branch from `main`: `docs/<name>-<topic>`, for example `docs/joshua-prd-ingest`.
 2. Author or update `.mdx` files under `content/docs/`. Register a new page in its folder's `meta.json`.
 3. Verify locally with `pnpm dev` and `pnpm build`.
-4. Open a PR titled `docs(<scope>): <short description>` and link the code PR it documents.
+4. Open a PR titled `docs(<scope>): <short description>` and link the code PR it documents, or the PRD PDF it ingests.
 5. Review: accuracy against code, requirement IDs preserved, valid Mermaid, valid MDX.
 6. Squash and merge by the Primary KB Owner.
 
-## 5. Review SLAs
+## 7. Review SLAs and keeping docs in step with code
 
 | Item | Target |
 |---|---|
 | First review of a documentation PR | 4 working hours (carried over from the existing documentation process) |
 | Author response to review comments | 4 working hours |
 | Documentation for a merged code change | Same PR, or a follow-up PR within the same working day |
-| Contract change request answered by the contracts owner | 4 working hours (proposed, to be confirmed) |
-
-## 6. Keep docs in step with code
+| Contract change request answered by the contracts owner | 4 working hours (proposed) |
 
 | When you change | Update |
 |---|---|
-| A Zod schema, DTO, event or state machine in `packages/contracts` | `/docs/api/overview`, `/docs/architecture/state-machines`, `/docs/prd/metrics-and-events` if events change |
+| A Zod schema, DTO, event or state machine in `packages/contracts` | `/docs/api/overview`, `/docs/architecture/state-machines`, `/docs/architecture/ops-board-and-approvals`, the events appendix if events change |
 | Drizzle schema, migrations or RLS in `packages/db` | `/docs/database/data-model`, `/docs/database/rls-and-access` |
 | A provider adapter in `packages/adapters` | `/docs/architecture/providers-and-adapters` |
 | Infrastructure in `infra/` | `/docs/architecture/infrastructure-aws`, `/docs/production/release-runbook` |
-| A threshold, fee or weight default | The relevant PRD page and decision D1-D11 if it changes |
+| A threshold, window, rubric or email text default | The relevant PRD spec page and, if it changes a decision, `/docs/prd/decisions` |
 
-## 7. Authoring standards
+## 8. Authoring standards
 
 ### Frontmatter
 
@@ -170,19 +232,21 @@ The build compiles every page with MDX, so one stray character breaks the site.
 
 ### Content standards
 
-- Preserve requirement IDs (FR-x.y, AC-x.y) and exact numbers and windows.
+- Preserve requirement IDs (FR-x.y, BD-x, AC-x.y, D-x, RT-x) and exact numbers and windows.
 - Label illustrative examples as "illustrative" and derived models as "logical model".
-- Show both PRD business names and engineering state ids where both exist.
+- Each PRD spec page ends with a source line: "Ingested from the PRD dated Dec 9, 2026, section X."
+- Use the agreed terms: Super admin, Community member, card, Ops board, Not selected, Removed, On hold, shortlist link, profile page, fitment interview, trial report, rubric.
+- Never promise a number of candidates. The aim is 48 to 72 hours from Super admin approval of a job.
 
-## 8. Version release process
+## 9. Version release process
 
 The knowledge base uses semantic versioning (`vMAJOR.MINOR.PATCH`).
 
 | Tier | Trigger | Example |
 |---|---|---|
-| Major | Platform milestone or a rebase of the whole knowledge base | `v1.0.0` (SmartDude rebase) |
-| Minor | A consolidated set of new or rewritten sections, for example after a sprint | `v1.1.0` |
-| Patch | Errata, typos, small corrections | `v1.0.1` |
+| Major | A rebase of the whole knowledge base, or a platform milestone | `v1.0.0` (first SmartDude knowledge base) |
+| Minor | A PRD ingest or a consolidated set of new or rewritten sections | `v1.1.0` (ingest of the PRD dated Dec 9, 2026) |
+| Patch | Errata, typos, small corrections | `v1.1.1` |
 
 Release checklist, run by the Primary KB Owner:
 
@@ -192,8 +256,8 @@ Release checklist, run by the Primary KB Owner:
 4. Tag the release commit and push the tag:
 
 ```bash
-git tag -a v1.0.0 -m "Release v1.0.0: SmartDude knowledge base rebase"
-git push origin v1.0.0
+git tag -a v1.1.0 -m "Release v1.1.0: knowledge base re-based on the PRD dated Dec 9, 2026"
+git push origin v1.1.0
 ```
 
 5. Announce the release with a short changelog summary to the team.

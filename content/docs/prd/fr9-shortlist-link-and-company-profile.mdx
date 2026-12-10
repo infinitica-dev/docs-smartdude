@@ -1,0 +1,63 @@
+---
+title: "FR-9 Shortlist link and company profile view"
+description: "Spec: one private link per job opens a clean shortlist and full profile pages with no scores, and lets the company request an interview."
+---
+
+<RoleBadge roles={["sde","ai","qa","mgmt"]} />
+
+Ops shares one link per job with the company. The link opens a clean list of the chosen candidates; each opens into a full profile page. The company sees the person and their work history, never a score, rubric or resume file. From any profile the company can ask to interview the person.
+
+## Shortlist page
+
+One row or card per candidate: photo, name, headline, location, years of experience, top 5 skills, engagement interest, availability, and two buttons: View profile and Interview with this person.
+
+## Profile page, top to bottom
+
+| Block | Contents |
+| --- | --- |
+| Header | Photo, name, headline, "Smartdude vetted" badge, location, Smartdude member since, Interview with this person button |
+| About | Bio |
+| Experience at a glance | Main skills with years of experience, longest first |
+| Work experience | Each job: title, company, dates, 3 to 5 highlights, technologies used |
+| Projects | Name, one-line description, link |
+| Skills | Grouped: languages, frameworks, libraries, tools, platforms, storage |
+| Education | Degree, institution, year |
+| Working with them | Engagement interest, availability, notice period, time zone |
+
+The layout follows the pattern of public expert profiles such as a Toptal profile: identity first, a short bio, skills with years, then a detailed work history. It uses Smartdude branding only.
+
+## Layout sketch
+
+The PRD includes a sketch titled "shortlist and profile page". It shows that the company moves from the shortlist to one full profile at a time, and that the interview button is on both pages.
+
+## Requirements
+
+| ID | Requirement |
+| --- | --- |
+| FR-9.1 | Ops builds a shortlist for a job from the members picked in FR-8.5 and orders them. |
+| FR-9.2 | Super admin approves the shortlist; the link is then emailed automatically to the client contacts mapped to the job and recorded on the client's timeline (FR-14.6). |
+| FR-9.3 | The link needs no account. It is private and unguessable, expires after 14 days (Admin setting), can be revoked by Ops, and logs every view. |
+| FR-9.4 | Pages show only the fields marked "Shown to companies" in FR-6. No scores, rubric results, interview notes, compensation or resume file appear anywhere on them. |
+| FR-9.5 | Interview with this person opens the scheduler agent, which offers slots from the candidate's availability and books the call for both. Ops and the candidate are notified, and the match status becomes Interview requested. |
+| FR-9.6 | Pages work on phone and desktop. |
+
+## Acceptance criteria
+
+| ID | Scenario | Expected result |
+| --- | --- | --- |
+| AC-9.1 | Company opens the link | Shortlist page loads; view logged |
+| AC-9.2 | Company clicks View profile | Full profile page opens, with no scores or resume |
+| AC-9.3 | Company requests an interview | Scheduler offers slots; booking confirmed to both; Ops notified |
+| AC-9.4 | Link opened after expiry or revocation | "This link has expired" page with a contact email |
+| AC-9.5 | A candidate withdraws after the link is sent | Their profile is removed from the link; Ops notified |
+
+## Related
+
+- [Fitment interview and shortlist link (KB)](/docs/knowledge-base/11-fitment-interview-and-shortlist-link)
+- [Community profile and dashboard (KB)](/docs/knowledge-base/09-community-profile-and-dashboard)
+- [Security, privacy and compliance (KB)](/docs/knowledge-base/18-security-privacy-and-compliance)
+- [Voice and scheduler agents (architecture)](/docs/architecture/voice-and-scheduler-agents)
+- [Auth and sessions (architecture)](/docs/architecture/auth-and-sessions)
+- [FR-6 Community profile](/docs/prd/fr6-community-profile-and-dashboard), [FR-8 Fitment voice interview](/docs/prd/fr8-fitment-voice-interview), [FR-14 Company leads and CRM](/docs/prd/fr14-company-leads-and-crm)
+
+Source: Ingested from the PRD dated Dec 9, 2026, section FR-9.

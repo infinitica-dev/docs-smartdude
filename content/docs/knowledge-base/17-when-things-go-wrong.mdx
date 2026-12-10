@@ -1,0 +1,117 @@
+---
+title: "When things go wrong"
+description: "What Smartdude does when something unexpected happens, grouped by stage, plus provider and engine outage behaviour."
+---
+
+<RoleBadge roles={["sde","ai","qa","mgmt"]} />
+
+Two rules frame every exception. A missed deadline or expired link moves the card to Removed automatically; this is withdrawal, not a quality decision, and Ops can reinstate it (D5). Nothing is ever deleted when a candidate does not move forward (D3).
+
+## Sign-up and government ID
+
+| Scenario | Result |
+|---|---|
+| Candidate completes sign-up (AC-1.1) | Card appears in ID review; confirmation email sent |
+| CV cannot be read: scanned, protected, corrupt (AC-1.2) | Candidate fills the fields by hand; sign-up continues |
+| GitHub account has no public repositories (AC-1.3) | Sign-up continues; record shows "no public activity" |
+| Same GitHub or LinkedIn URL is on another account (AC-1.4) | Sign-up continues; duplicate flag on both cards |
+| Email or mobile already on another account (FR-1.7) | Flagged to Ops, not blocked |
+| Candidate tries to submit without both ID images (AC-1.5) | Submit is blocked with the missing image named |
+| File is not an image or too small to read (FR-1.11) | Refused at upload |
+| Image is blurred or cut off (AC-1.6) | Super admin asks for a new upload; candidate gets the link and reason |
+| Name on the ID differs from the sign-up name (AC-1.7) | Super admin decides; a note is required |
+| Candidate does not upload again within 7 days (AC-1.8) | One reminder; after 14 days the card moves to Removed |
+
+## Pre-screening
+
+| Scenario | Result |
+|---|---|
+| Engine recommends Do not proceed (AC-2.1) | Card waits in Pre-screened; nothing is sent until a Super admin decides |
+| Super admin approves a profile the engine marked Do not proceed (AC-2.2) | Approval stands; both are recorded |
+| Engine is unavailable (AC-2.3) | Card stays in Pre-screening; it runs when service returns; Ops alerted if it waits over 24 hours |
+| Not-selected candidate applies again (AC-2.4) | Duplicate flag links the accounts. Within 3 months of the decline the card waits in On hold and moves to ID review once 3 months have passed. The candidate sees only "Please wait" and is never told about the waiting period |
+
+## Voice interview
+
+| Scenario | Result |
+|---|---|
+| Candidate finishes the interview (AC-3.1) | Scores and transcript on the card within 1 hour |
+| Connection drops (AC-3.2) | Candidate can rejoin within 15 minutes and continue |
+| Candidate ends before 10 minutes (AC-3.3) | Scored on what was covered; card marked "incomplete" for the Super admin |
+| Candidate misses the window and emails support (AC-3.4) | Ops resends; new expiry date shown; old link stops working; card returns to Voice interview invited |
+| Link expires unused (FR-3.7) | Card moves to Removed |
+| Candidate asks the agent for its scoring (AC-3.5) | Agent declines and continues; flag recorded |
+| Signs of outside help, such as a second voice or read-out answers (FR-3.8) | Flagged for the Super admin |
+
+## Work trial
+
+| Scenario | Result |
+|---|---|
+| Task assigned (AC-4.1) | Candidate gets brief, repository access and deadline within 5 minutes |
+| Pull request opened before the deadline (AC-4.2) | Card moves to Trial submitted; report ready within 24 hours |
+| Deadline passes with no pull request (AC-4.3) | Card moves to Removed; email sent; repository access ends |
+| Candidate asks for more time before the deadline (AC-4.4) | Ops can extend once; new deadline emailed |
+| Two submissions are highly similar (AC-4.5) | Both flagged on their cards for the Super admin |
+| Commits after the deadline (FR-4.6) | Not evaluated |
+
+## Technical interview
+
+| Scenario | Result |
+|---|---|
+| Interview booked (AC-5.1) | Both get calendar invites and the call link; interviewer gets repository access |
+| Candidate does not join within 10 minutes (AC-5.2) | First time: one rebooking; second time: card moves to Removed |
+| Interviewer cannot attend (AC-5.3) | Candidate is offered new slots with another interviewer |
+| Form not submitted after 24 hours (AC-5.4) | Reminder to interviewer; Ops alerted at 48 hours |
+
+## Jobs, matching and fitment
+
+| Scenario | Result |
+|---|---|
+| Job description is vague (AC-7.1) | Ops fills the missing fields before approval |
+| Few members score well (AC-7.2) | Ops sees the gap at approval and can widen the selection |
+| Member does not respond in 48 hours (AC-7.3) | One reminder; then the match shows No response to Ops |
+| Member opts in but does not take the interview in 24 hours (AC-8.1) | One reminder; after 48 hours the match closes |
+| Member says in the interview they are no longer interested (AC-8.2) | Match closes as Opted out; noted for Ops |
+| Member not picked for a job (FR-8.6) | Match is Closed; no rejection email for the job |
+
+## Shortlist link and company
+
+| Scenario | Result |
+|---|---|
+| Company opens the link (AC-9.1) | Shortlist page loads; view logged |
+| Company clicks View profile (AC-9.2) | Full profile page opens, with no scores or resume |
+| Company requests an interview (AC-9.3) | Scheduler offers slots; booking confirmed to both; Ops notified |
+| Link opened after expiry or revocation (AC-9.4) | "This link has expired" page with a contact email |
+| A candidate withdraws after the link is sent (AC-9.5) | Their profile is removed from the link; Ops notified |
+| Client has no contact on record (AC-14.4) | Link cannot be sent; Super admin is asked to add a contact |
+
+## Leads and invoices
+
+| Scenario | Result |
+|---|---|
+| Visitor submits the form (AC-14.1) | Confirmation shown and emailed; lead appears as New; Super admin notified |
+| Same email submits twice (AC-14.2) | One record; the second enquiry is added to its timeline |
+| Super admin sends an invoice (AC-13.1) | Company contact gets the email with the payment link; status Sent |
+| Due date passes unpaid (AC-13.2) | Invoice highlighted as Overdue for the Super admin |
+| Super admin edits a sent invoice (AC-13.3) | Company gets the revised invoice; old version kept in the audit record |
+
+## Providers and engines
+
+| Situation | Behaviour |
+|---|---|
+| Pre-screening engine unavailable | Card stays in Pre-screening and runs when service returns; Ops alerted over 24 hours (AC-2.3) |
+| Email provider, voice, scheduler, GitHub or calendar outage | Not specified in the PRD. The architecture principle is that the product pauses safely, tells the user and alerts Ops; see [Incident response](/docs/operations/incident-response) |
+
+```mermaid
+flowchart TD
+    A["Deadline missed / link expired / no-show"] --> B["Card moves to Removed (D5)"]
+    B --> C["Record and scores kept"]
+    C --> D["Ops can reinstate"]
+```
+
+## Related pages
+
+- [The Ops board](/docs/knowledge-base/14-the-ops-board)
+- [Emails and notifications](/docs/knowledge-base/13-emails-and-notifications)
+
+Source: Ingested from the PRD dated Dec 9, 2026, all acceptance criteria and decision D5.

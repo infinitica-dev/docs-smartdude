@@ -1,0 +1,84 @@
+---
+title: "Leads, CRM and invoicing"
+description: "How company enquiries become leads and clients, how shortlist links are recorded, and how Super admin builds invoices by hand."
+---
+
+<RoleBadge roles={["sde","ai","qa","mgmt"]} />
+
+## Leads and CRM (FR-14)
+
+Companies reach Smartdude through an "I'm Hiring" button on the landing page. Every enquiry becomes a lead in a simple CRM. A Super admin turns leads into clients, and each client holds its jobs, shortlist links and invoices.
+
+### The five-step flow
+
+```mermaid
+flowchart LR
+    A["1. Visitor clicks I'm Hiring (top right)"] --> B["2. Enters name, email, phone; sees thank-you"]
+    B --> C["3. Lead created; Super admin notified"]
+    C --> D["4. Team contacts them; lead converted to client"]
+    D --> E["5. Jobs, shortlist links, invoices created against the client"]
+```
+
+### Requirements
+
+| ID | In plain words |
+|---|---|
+| FR-14.1 | The landing page shows an "I'm Hiring" button at the top right, on desktop and phone. |
+| FR-14.2 | The form asks for name, email and phone number (required) and company name (optional). Email and phone are validated and the form is protected against spam. |
+| FR-14.3 | On submit the page shows "Thanks. We will connect with you soon." and the same message is emailed to the visitor. |
+| FR-14.4 | A lead is created and the Super admin is notified by email and in the product. |
+| FR-14.5 | The CRM lists leads and clients. A client record holds company name, contacts (name, email, phone, role), notes, an owner and a timeline. |
+| FR-14.6 | Every shortlist link is mapped to one client and one job. When the link is sent, it is emailed automatically to the client's mapped contacts. The timeline records the link, job, recipients, time sent, delivery status and first view. |
+| FR-14.7 | The client timeline also records jobs created, interviews requested, invoices sent and payments marked. |
+| FR-14.8 | Ops and Super admin can view and edit leads and clients. Invoices stay Super admin only (FR-13.6). |
+| FR-14.9 | A new enquiry from an email already in the CRM attaches to the existing lead or client, not a new one. |
+
+### Lead statuses
+
+| Status | Meaning |
+|---|---|
+| New | Just arrived from the form |
+| Contacted | Team has reached out |
+| Qualified | Confirmed as a real opportunity |
+| Converted to client | Became a client record |
+| Lost | Closed, with a reason |
+
+### Scenarios
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| AC-14.1 | Visitor submits the form | Confirmation shown and emailed; lead appears as New; Super admin notified |
+| AC-14.2 | Same email submits twice | One record; the second enquiry is added to its timeline |
+| AC-14.3 | Shortlist approved for a client's job | Link emailed to the mapped contacts and recorded on the timeline |
+| AC-14.4 | Client has no contact on record | Link cannot be sent; Super admin is asked to add a contact |
+
+## Invoicing (FR-13)
+
+A Super admin builds each invoice by hand in the product and sends the company a link to pay. The product does not calculate fees in this release (D10, D17). Fee calculation and payment collection are out of scope.
+
+| ID | In plain words |
+|---|---|
+| FR-13.1 | Super admin creates an invoice for a client and job from the CRM: line items (description and amount), tax, total, due date and notes. Every amount is typed by the Super admin. |
+| FR-13.2 | The Super admin writes the fee on each invoice and adds a Razorpay payment link for it. |
+| FR-13.3 | The invoice is emailed to the company contact as a page with the payment link, and can be downloaded as a PDF. |
+| FR-13.4 | Super admin marks an invoice Paid, Part paid or Cancelled, with the date and payment reference. Every change goes to the audit record. |
+| FR-13.5 | An invoices list shows every invoice with company, job, amount, due date and status. Overdue invoices are highlighted. |
+| FR-13.6 | Only Super admin can create, edit or see invoices. |
+
+Statuses: Sent, Paid, Part paid, Cancelled and Overdue (shown when the due date passes unpaid).
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| AC-13.1 | Super admin sends an invoice | Company contact gets the email with the payment link; status Sent |
+| AC-13.2 | Due date passes unpaid | Invoice highlighted as Overdue for the Super admin |
+| AC-13.3 | Super admin edits a sent invoice | Company gets the revised invoice; old version kept in the audit record |
+
+> [!NOTE]
+> Typed amounts are a release-scoped exception to the engineering principle that code computes every amount (P2). See [ADR 0006](/docs/adr/0006-manual-invoicing-and-principle-p2).
+
+## Related pages
+
+- [Lifecycles at a glance](/docs/knowledge-base/16-lifecycles-at-a-glance)
+- [Invoicing and payments (architecture)](/docs/architecture/invoicing-and-payments)
+
+Source: Ingested from the PRD dated Dec 9, 2026, sections FR-13 and FR-14.

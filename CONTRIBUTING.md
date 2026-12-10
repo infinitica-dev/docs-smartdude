@@ -2,7 +2,7 @@
 
 Welcome to the internal contributor guide for the **SmartDude Product & Engineering Knowledge Base**.
 
-This repository is the **Single Source of Truth (SSOT)** for SmartDude (smartdude.ai), the Talent-as-a-Service platform described in the PRD. To maintain high engineering standards and prevent documentation drift, documentation is managed collaboratively across all Team Leads through a strict Pull Request workflow.
+This repository is the **Single Source of Truth (SSOT)** for SmartDude (smartdude.ai). Versioned PRD PDFs are ingested into this knowledge base, which is the source of truth; requirements themselves are not versioned. To maintain high engineering standards and prevent documentation drift, documentation is managed collaboratively across all Team Leads through a strict Pull Request workflow.
 
 ---
 
@@ -11,8 +11,8 @@ This repository is the **Single Source of Truth (SSOT)** for SmartDude (smartdud
 | Area | Lead Owner | Focus Areas |
 |---|---|---|
 | **Primary Architecture, QA & Releases** | **Tino** (`@brittytino`) | Platform architecture and ADRs, `packages/contracts`, QA automation direction, AWS infrastructure (Terraform), CI/CD, governance, final PR approval, and versioned releases. |
-| **Core Backend & Database** | **Vishal V** | `apps/api` (NestJS on Fastify), Postgres 16 schema and RLS (`packages/db`, Drizzle), matching, placements and Razorpay billing. |
-| **AI Systems, Voice & Gateway** | **Prithivi** | `services/ai`, `services/voice` (LiveKit Agents), `apps/gateway`, scoring, evals and fairness rules. |
+| **Core Backend & Database** | **Vishal V** | `apps/api` (NestJS on Fastify), Postgres 16 schema and RLS (`packages/db`, Drizzle), jobs, matching, shortlists, CRM and invoices. |
+| **AI Systems & Voice** | **Prithivi** | `services/ai`, `services/voice` (LiveKit Agents), the scheduler agent, rubrics, scoring, evals and fairness rules. |
 | **QA Team & Test Execution** | **Thiganth & Raja** *(QA Team, led by Tino)* | DAT/QAT testing execution, acceptance-criteria test matrices, RLS isolation suites, accessibility and load tests. |
 
 Ownership of areas not listed (for example `apps/web`) is proposed and confirmed in `/docs/operations/team`.
@@ -52,15 +52,15 @@ Branches must be created from the latest `main` using the following prefix conve
 
 Examples:
 - `docs/vishal-database-rls-sync`
-- `docs/prithivi-trial-gateway-token-budget`
+- `docs/prithivi-rubric-scoring`
 - `docs/tino-aws-fargate-infra`
 - `docs/qa-dat-qat-protocols`
 
 ### Step 2: Commit Messages
 Follow Conventional Commits:
 - `docs(api): document shortlist endpoints and consent checks`
-- `docs(voice): describe session Q&A interviewer reconnection rules`
-- `docs(infra): document ECS Fargate services for gateway and ai`
+- `docs(voice): describe fitment interview reconnection rules`
+- `docs(infra): document ECS Fargate services for api and ai`
 
 ### Step 3: Open PR & Request Review
 - Open a PR targeting `main`.
@@ -110,7 +110,7 @@ Fumadocs provides rich UI components you can embed in any document:
 #### Callouts
 ```tsx
 <Callout type="warn">
-  No API accepts a typed fee, GST or refund amount (design principle P2).
+  No card moves to the next stage without a Super admin approval (PRD D1).
 </Callout>
 ```
 Types: `info`, `warn`, `error`.
@@ -119,18 +119,17 @@ Types: `info`, `warn`, `error`.
 ```tsx
 <Cards>
   <Card
-    title="Work Trial & Gateway"
-    href="/docs/architecture/work-trial-and-gateway"
-    description="Codespaces trial isolation and the AI gateway with virtual keys."
+    title="Ops Board & Approvals"
+    href="/docs/architecture/ops-board-and-approvals"
+    description="The Ops board and Super admin approval gates."
   />
 </Cards>
 ```
 
 #### Tabs
 ```tsx
-<Tabs items={['API', 'Gateway', 'Workers']}>
+<Tabs items={['API', 'Workers']}>
   <Tab value="API">NestJS on Fastify (`apps/api`).</Tab>
-  <Tab value="Gateway">Fastify AI proxy (`apps/gateway`).</Tab>
   <Tab value="Workers">Consume Redis BullMQ queues (`apps/workers`).</Tab>
 </Tabs>
 ```

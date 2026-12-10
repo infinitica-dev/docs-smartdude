@@ -1,105 +1,145 @@
 ---
 title: "Product Engineering playbook"
-description: "How to work on SmartDude's web, API, workers and shared packages: contract-first workflow, write-path checklist, state engine, money rules and definition of done."
+description: "How to work on SmartDude's web portals, API modules and workers for the Dec 9 release: approval gate rule, contract-first workflow, write-path checklist, state engine, manual invoice exception and definition of done."
 ---
 
 <RoleBadge roles={["sde"]} />
 
 # Product Engineering playbook
 
-This playbook is for engineers working in `apps/web`, `apps/api`, `apps/workers` and the shared packages. AI and voice work has its own guide: [AI and Voice playbook](/docs/roles/ai).
+This playbook is for engineers working in `apps/web`, `apps/api`, `apps/workers` and the shared packages. AI and voice work has its own guide: [AI and Voice playbook](/docs/roles/ai). Product behaviour comes from the PRD dated Dec 9, 2026; engineering structure comes from the architecture baseline. What the baseline has that this release does not build is listed in [Release scope vs baseline](/docs/architecture/release-scope-vs-baseline).
 
 ## Read these first
 
-1. [System architecture](/docs/architecture/system-architecture) and [Monorepo and packages](/docs/architecture/monorepo-and-packages)
-2. [Design principles](/docs/architecture/design-principles) (P1 to P10)
-3. [State machines](/docs/architecture/state-machines) and [API domain modules](/docs/architecture/api-domain-modules)
-4. [Money and billing engine](/docs/architecture/money-and-billing-engine) and [Notifications and workers](/docs/architecture/notifications-and-workers)
+1. [PRD overview](/docs/prd/overview) and [End-to-end flow and board](/docs/prd/end-to-end-flow-and-board)
+2. [System architecture](/docs/architecture/system-architecture), [Release scope vs baseline](/docs/architecture/release-scope-vs-baseline) and [Monorepo and packages](/docs/architecture/monorepo-and-packages)
+3. [Design principles](/docs/architecture/design-principles) (P1 to P10), [State machines](/docs/architecture/state-machines) and [Ops board and approvals](/docs/architecture/ops-board-and-approvals)
+4. [API domain modules](/docs/architecture/api-domain-modules), [Notifications and workers](/docs/architecture/notifications-and-workers) and [Invoicing and payments](/docs/architecture/invoicing-and-payments)
 5. [Data model](/docs/database/data-model), [RLS and access](/docs/database/rls-and-access), [Audit and events](/docs/database/audit-and-events)
 6. [Dev setup](/docs/operations/dev-setup) and [Branching and environments](/docs/operations/branching-and-environments)
-7. The PRD page for the feature you touch (see the [PRD overview](/docs/prd/overview)); acceptance criteria (AC-x.y) are your test list.
+7. The PRD page for the feature you touch; its acceptance criteria (AC-x.y) are your test list.
 
 ## Where code lives
 
 | Area | Tech | What you do there |
 |---|---|---|
-| `apps/web` | Next.js 16 App Router, React 19, Tailwind v4, shadcn/ui, TanStack Query, React Hook Form + Zod | Four portals as route groups: `(candidate)`, `(client)`, `(interviewer)`, `(ops)`. The `(ops)` group serves both Ops and Admin. |
+| `apps/web` | Next.js 16 App Router, React 19, Tailwind v4, shadcn/ui, TanStack Query, React Hook Form + Zod | The portals (below) and the public landing page. |
 | `apps/api` | NestJS 12 on Fastify, Drizzle ORM | All business logic, one module per domain under `apps/api/src/modules`. OpenAPI at `/api/docs`. |
-| `apps/workers` | BullMQ on Redis | Clocks (72-hour approval, 7-day invite windows), reminders, quiet hours (9 pm to 8 am IST), webhooks, data retention. |
-| `packages/contracts` | Zod 4 | Schemas and types for every entity, DTO and event; state machines; the money calculator. The single source of truth between teams. |
+| `apps/workers` | BullMQ on Redis | Deadlines, reminders, link expiries, the delayed not-selected email, the 3-month On hold release. |
+| `packages/contracts` | Zod 4 | Schemas and types for every entity, DTO and event; state machines. The single source of truth between teams. |
 | `packages/db` | Drizzle | Schema, migrations, RLS policies. |
 | `packages/adapters` | Interface plus mock per provider | Effect is used at these edges only. |
-| `packages/ui` | shadcn-based | Design system. |
-| `packages/config` | | Shared TypeScript, Biome and env config. |
-| `packages/testing` | | Factories, fixtures, MSW handlers. |
+| `packages/ui`, `packages/config`, `packages/testing` | | Design system, shared TypeScript, Biome and env config, factories, fixtures and MSW handlers. |
 
-### API modules by area
+`apps/gateway` (AI proxy for trials) is in the baseline but **not built** this release (D7). Persona and Rekognition adapters are not built (D10).
 
-| Area | Modules |
+### Portals in `apps/web`
+
+| Portal or page | Who uses it | Notes from the PRD |
+|---|---|---|
+| Candidate and community dashboard | Candidate, Community member | Sign-up with saved progress, government ID upload, notifications, profile editing and preview, matched jobs with Opt in and Opt out (FR-1, FR-6) |
+| Ops board | Ops, Super admin | Nine columns plus Not selected, Removed, On hold; filters, search, bulk approve or decline; opening a card shows the full record (BD-1 to BD-7). Super admin settings, CRM and invoices sit here too |
+| Interviewer console | Interviewer | Assigned candidates' profile and trial repository, evaluation form. No AI scores before the interviewer submits (FR-5) |
+| Public shortlist links | Company viewer | No account; shortlist page and profile pages; mobile and desktop; "This link has expired" page (FR-9) |
+| Landing page with "I'm Hiring" | Visitors | Top-right button on desktop and phone; form with spam protection (FR-14) |
+
+The baseline's four route groups were `(candidate)`, `(client)`, `(interviewer)` and `(ops)`. The client group becomes the public shortlist link pages; exact route-group names for the new portals are not specified in the PRD.
+
+### API modules
+
+Modules are named in the baseline: auth, rate-limit, consent, privacy, audit; candidates, cv, interviews, trials, scoring, interviewers; profiles, clients, jobs, matching, shortlists; billing; ops, admin-settings, notifications, analytics, integrations. This release uses them as follows.
+
+| PRD area | Modules (baseline names) |
 |---|---|
-| Identity and access | auth, rate-limit, consent, privacy, audit |
-| Candidate journey | candidates, cv, light-id, idv, interviews, proctoring, trials, screening, scoring |
-| Defense | defenses, interviewers |
-| Client side | profiles, clients, jobs, matching, shortlists, offers |
-| Money and outcomes | placements, billing, outcomes |
-| Platform | ops, admin-settings, notifications, analytics, integrations |
+| Sign-up, consent, CV reading, government ID review | auth, consent, candidates, cv, audit |
+| Pre-screening, voice interview, trial report, technical interview | interviews, trials, scoring, interviewers |
+| Board and approvals | ops, audit, analytics |
+| Community profile, jobs, matching, shortlist link | profiles, jobs, matching, shortlists, clients |
+| Leads, CRM, invoices | clients, billing, notifications |
+| Settings (fields, tracks, rubrics, email text, ID types, link expiry, interview windows, task pools) | admin-settings |
+
+Baseline modules for the light ID check, Persona ID check, proctoring, defenses, offers, placements and outcomes are not used by this release. A module for leads or the scheduler agent is not named in the baseline: "Not specified in the PRD".
+
+## The approval-gate rule
+
+This is the rule most likely to be broken by accident.
+
+- Columns 1 (ID review), 3 (Pre-screened), 5 (Voice interview done), 7 (Trial submitted) and 8 (Technical interview) are approval gates. Only a **Super admin** can approve or decline there, by button, **never by dragging**. Ops cannot approve or decline.
+- A decline needs a reason from a short list plus an optional note.
+- A Super admin can approve or decline several cards at once.
+- No code path, worker, AI service or rule moves a card forward or to Not selected by itself. Automatic movement between stages is out of scope.
+- Automatic moves exist only for withdrawal, never for quality: an expired voice interview link, a missed trial deadline, a second technical interview no-show, and no re-upload of the ID within 14 days all move the card to **Removed**, which Ops can reverse (D5).
+- Every approval or decline writes an audit entry, calls `track()` and queues the right email.
+
+Write a test for each gate that proves a non-Super-admin role is denied, and that the AI recommendation alone never changes a column.
 
 ## Contract-first workflow (P9)
 
-Contracts are frozen per iteration. Any change goes in this order:
-
 1. Change the Zod schema or type in `packages/contracts`.
-2. Update the mocks (`packages/adapters`, `packages/testing`) so consumers can build against the new shape.
+2. Update the mocks (`packages/adapters`, `packages/testing`).
 3. Update the consumers: API module, then web and workers.
-4. Run `pnpm typecheck` and `pnpm test`; the compiler should point at every consumer you missed.
+4. Run `pnpm typecheck` and `pnpm test`.
 
-Never hand-write a DTO type in an app. If the shape is not in `packages/contracts`, it does not exist yet. See [Changing the architecture](/docs/architecture/changing-the-architecture) for anything that goes beyond a contract change.
+Never hand-write a DTO type in an app. See [Changing the architecture](/docs/architecture/changing-the-architecture) for anything beyond a contract change.
 
 ## Write-path checklist
 
 Every code path that writes data must do all three:
 
-- [ ] **Audit:** write an entry to the append-only, hash-chained `audit_log` (who, what, when, why) for anything in the P3 list: scores, flags, verdicts, overrides, fee changes, ID or recording views, shortlist views, exports, sign-ins, device sign-outs.
-- [ ] **Event:** call `track()` once. All analytics go through this single call into the events table (P10). Event names are listed in [Metrics and events](/docs/prd/metrics-and-events).
-- [ ] **Consent:** check consent wherever personal data is collected. Consent is per purpose (identity check, recording, AI evaluation, sharing with clients, outcome data use) with version and time (FR-11.1).
+- [ ] **Audit:** write an entry to the append-only audit record (who, what, when) for every score, approval, decline, override, stage move, rubric change, shortlist share and view of a recording (FR-12.2). Government ID image views are logged as well. The record cannot be edited.
+- [ ] **Event:** call `track()` once. Every stage records an event with who, card, from, to, score and time (FR-12.6).
+- [ ] **Consent:** check consent wherever data is collected. Sign-up asks for consent before any data is collected: AI evaluation, recording of interviews, use of public GitHub data, and sharing the profile with companies. Version and time are stored (FR-1.3).
 
 ## The state engine
 
-Every transition of the candidate, defense, job and placement machines goes through the state engine. Do not update a status column directly. Each transition writes an audit entry and a `track()` event.
+The candidate journey is the Ops board: columns and cards, with Super admin approval events driving transitions. Every transition still goes through the state engine. Do not update a status column directly.
 
-| Machine | States (engineering ids) |
+| Machine | Names from the PRD |
 |---|---|
-| Candidate | signed_up, cv_confirmed, light_id_passed, ready_for_ai_interview, interviewed, idv_passed, in_trial, trial_scored, screened, defense_booked, vetted (a Human review state can sit beside every AI step; Not now carries a retake date) |
-| Defense | invited, booked, prep_released (24 hours before), live, verdict, then second review or appeal |
-| Job | submitted, ops_approved (starts the 72-hour clock), matching, opt_in, job_fit, shortlisted, interviewing, offer, placed |
-| Placement | offer_accepted, invoiced, paid, in_guarantee (90 days), closed, or refund or credit |
+| Card (candidate) | ID review, Pre-screening, Pre-screened, Voice interview invited, Voice interview done, Work trial assigned, Trial submitted, Technical interview, Community; plus Not selected, Removed, On hold |
+| Match (member and job) | New, Opted in, Fitment interview done, Shared with company, Interview requested, Closed |
+| Lead | New, Contacted, Qualified, Converted to client, Lost (with a reason) |
+| Invoice | Sent, Paid, Part paid, Cancelled; Overdue is highlighted when the due date passes |
 
-The PRD uses business names for the same stages ("Signed up", "Ready for AI interview", "Vetted"). The mapping is in [Journey and states](/docs/prd/journey-and-states) and [State machines](/docs/architecture/state-machines).
-
-## Money rule (P2)
-
-- Amounts are integer paise and basis points, computed only by the calculator in `packages/contracts`.
-- No API accepts a typed fee, GST, credit or refund amount. Ops can apply a credit or refund only through the rules, with a reason.
-- Fee = max(fee percentage times first-year CTC, minimum fee), plus 18% GST: CGST and SGST when the client is in the same state, IGST otherwise. Proposed defaults: 10% and Rs 50,000. These are Admin settings (P4), not constants.
-- Worked check: CTC Rs 12,00,000 gives fee Rs 1,20,000, GST Rs 21,600, invoice Rs 1,41,600. Keep this as a unit test.
-- Tax deducted at source: the client pays the net and uploads a certificate; the deducted amount is tracked until it arrives.
+Engineering ids for these states are not given in the PRD; treat any id in code samples as illustrative. See [State machines](/docs/architecture/state-machines).
 
 ## Data access: Drizzle and RLS
 
-- Schema, migrations and policies live in `packages/db`. Queries use Drizzle ORM.
-- Each of the five roles (Candidate, Client, Interviewer, Ops, Admin) has its data access enforced with Postgres row-level security, not only in service code. A new table needs its policy in the same migration.
-- Only Ops and Admin may read ID images and recordings, and every access is logged (P7).
-- Time is stored in UTC and shown in IST, plus the user's local zone when it differs.
+- Schema, migrations and policies live in `packages/db`. Queries use Drizzle ORM. A new table needs its RLS policy in the same migration.
+- Roles: Candidate, Community member, Ops, Super admin, Interviewer and Company viewer (a token link, no account). The baseline's five roles map to these in [Release scope vs baseline](/docs/architecture/release-scope-vs-baseline).
+- Scores, rubric results, interview notes and recordings are visible only to Ops, Super admin and the assigned interviewer. Government ID images are visible only to Super admin, and every view is logged (FR-12).
+- Interviewers do not see AI scores until they submit their own form (FR-5).
+- Company viewers see only fields marked "Shown to companies" in FR-6. Never expose scores, rubric results, interview notes, compensation, nationality or the resume file on shortlist or profile pages.
+- Profiles are shared with a company only after the member opts in to that company's job (FR-12.5).
+
+## Manual invoice exception (ADR 0006)
+
+P2 says code computes every amount. For this release, **the Super admin types every invoice amount** (FR-13, D10, D17): line items, tax, total, due date, notes, the fee, and a Razorpay payment link added by hand. The product does not calculate fees or collect payment.
+
+- Only Super admin can create, edit or see invoices.
+- Super admin marks an invoice Paid, Part paid or Cancelled, with date and payment reference. Every change goes to the audit record. Editing a sent invoice emails the revised version and keeps the old one in the audit record (AC-13.3).
+- The invoice goes to the company contact as a page with the payment link, and can be downloaded as a PDF.
+- Do not build a fee calculator, GST engine or refund logic for this release. Keep any baseline money calculator out of the invoice path.
+- P2 resumes when automatic fee calculation returns. [ADR 0006](/docs/adr/0006-manual-invoicing-and-principle-p2) is Proposed and needs confirmation by Tino.
 
 ## Provider rules (P5)
 
-Call providers only through `packages/adapters`. Every adapter has a mock, and `pnpm dev` runs the full local stack on mocks. On a provider outage the step pauses safely, the user is told and Ops is alerted; never skip a step silently. See [Providers and adapters](/docs/architecture/providers-and-adapters).
+Call providers only through `packages/adapters`. Every adapter has a mock, and `pnpm dev` runs the full local stack on mocks. Providers in use: Claude, LiveKit, GitHub App, Razorpay (links typed by hand, no API collection), SES and a calendar provider for the scheduler agent. On an outage the step pauses safely and Ops is alerted; never skip a step silently. See [Providers and adapters](/docs/architecture/providers-and-adapters).
 
-## Fairness and privacy in code
+## Behaviours worth special care
 
-- Never use institution, gender, age, religion, caste, origin or photo in scoring or ranking (P6). Education is hidden from interviewers and clients until a client books an interview.
-- Expected and current CTC are never shown to clients as numbers; they are used only to filter by budget.
-- No candidate is rejected or removed by an automated decision alone (P1). Build the human queue and appeal path with the feature, not after.
+| Area | Rule from the PRD |
+|---|---|
+| Duplicates | An email, mobile, GitHub or LinkedIn already on another account is flagged to Ops, never blocked (FR-1.6) |
+| Sign-up | Progress is saved after every step; on submit the candidate sees "Please wait. We'll get back to you on that." and gets the same text by email |
+| Candidate view | During ID review and after any stage, the candidate never sees a score, recommendation or reason |
+| Not-selected email | Sent no sooner than 24 hours after the candidate's last step (FR-11.3), via a delayed worker job |
+| Email log | Every email is logged on the card with time and delivery status, and appears as a dashboard notification; replies land in an Ops inbox and attach to the card |
+| Links | Voice interview links expire (proposed 7 days) and an Ops resend invalidates the old link; shortlist links expire after 14 days, can be revoked, and log every view |
+| Trial | Task never repeats for a candidate; commits after the deadline are not evaluated; Ops can extend a deadline once, with a reason |
+| Leads | A new enquiry from an email already in the CRM attaches to the existing lead or client |
+| Shortlist send | A client with no contact on record blocks sending; ask the Super admin to add a contact (AC-14.4) |
+| Candidate code | Never executed on SmartDude servers; only the GitHub repository and pull request are read |
 
 ## Daily commands
 
@@ -115,13 +155,14 @@ Call providers only through `packages/adapters`. Every adapter has a mock, and `
 
 - [ ] The change starts from a contract change in `packages/contracts` where a shape changed (P9).
 - [ ] Every write path audits, calls `track()` and checks consent.
-- [ ] Transitions use the state engine.
-- [ ] No amount is typed anywhere; money tests cover the Rs 12,00,000 example and the Rs 50,000 minimum.
-- [ ] New tables have RLS policies and RLS tests per role.
-- [ ] Thresholds, fees and weights are read from versioned settings, and the decision stores the settings version (P4).
-- [ ] Every PRD acceptance criterion for the feature is covered by a test.
-- [ ] Pages meet WCAG 2.1 AA and load in 2 seconds or less on 4G; Playwright with axe passes.
-- [ ] Time shown in IST; copy in English; money in INR.
+- [ ] Transitions use the state engine; approval gates are Super admin only and button-only.
+- [ ] No automatic rejection or automatic stage move exists (D2, D1).
+- [ ] Nothing deletes a candidate record, score or recording on decline, removal or pause.
+- [ ] New tables have RLS policies and RLS tests per role, including the Company viewer token link.
+- [ ] Rubrics, tracks, optional fields, email text, ID types, link expiry, interview windows and task pools are read from versioned settings, not constants (P4).
+- [ ] Every PRD acceptance criterion for the feature is covered by a test named with its id.
+- [ ] Invoice amounts are accepted only from the Super admin and audited; no calculator is wired in (ADR 0006).
+- [ ] Pages work on phone and desktop; Playwright with axe passes.
 - [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass; OpenAPI at `/api/docs` is current.
 - [ ] No secrets in the repo (Secrets Manager only).
 - [ ] Docs updated, per [Knowledge base governance](/docs/operations/knowledge-base-governance).
@@ -130,13 +171,12 @@ Call providers only through `packages/adapters`. Every adapter has a mock, and `
 
 | Pitfall | Do this instead |
 |---|---|
+| Letting Ops or a drag action approve a gate | Super admin button only; test the denial |
+| Moving a card when the AI says Proceed | AI recommends; the card waits until a Super admin decides (AC-2.1) |
+| Sending the not-selected email immediately | Delay at least 24 hours after the last step |
+| Showing a score, reason or the 3-month wait to a candidate | Show only "Please wait. We'll get back to you on that." |
+| Showing nationality or compensation to a company | Use them for filtering and matching only (D13) |
 | Editing a status column directly | Go through the state engine so audit and `track()` happen |
-| Accepting a fee or refund amount in a DTO | Accept the reason and rule only; compute in code |
-| Hard-coding 10%, Rs 50,000, 90 days, thresholds | Read versioned settings; store the settings version on the decision |
-| Skipping `track()` on "internal" writes | Every write path calls it |
-| Exposing an auto-reject | Route to Human review with a reason category and an appeal |
-| Showing education or photo to an interviewer | Hide until booking; interviewers see only "ID verified" and the verified photo |
-| Calling Persona, Razorpay or Claude directly | Use the adapter; test against the mock |
+| Reviving Persona, Codespaces, gateway or a fee calculator code from the Dec 7 draft | These are not part of this release; see [Release scope vs baseline](/docs/architecture/release-scope-vs-baseline) |
 | Writing a new type in the app | Add it to `packages/contracts` first |
-| Letting a live session be cut by the one-device rule | A live session keeps its device until it ends, then that device is signed out |
-| Using a local time zone in storage | Store UTC, display IST |
+| Using a local time zone in storage | Store UTC |

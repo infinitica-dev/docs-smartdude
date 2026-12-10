@@ -1,78 +1,86 @@
 ---
 title: "Data classification"
-description: "Data classes, retention defaults (proposed, legal-confirmed), access and encryption rules for SmartDude."
+description: "Data classes for the Dec 9 PRD (ID images, recordings, transcripts, scores, CV, compensation, nationality, invoices, audit) with access rules and retention to be confirmed by legal counsel."
 ---
 
 <RoleBadge roles={["sde", "qa", "mgmt"]} />
 
-This page classifies the data SmartDude holds, who may access each class, how it is protected, and how long it is kept.
+This page classifies SmartDude data by sensitivity, says who may read each class and what retention applies. Access follows the PRD; see [RLS and access](/docs/database/rls-and-access) for how it is enforced. Retention is the open point: **the PRD says retention periods are confirmed by legal counsel before launch (FR-12.4)**, so no number on this page is a decided period.
 
-> [!WARNING]
-> The retention periods below are the **proposed defaults** from PRD 13.3. They are **to be confirmed by legal counsel** (decision D8). Do not treat them as final until counsel has signed off. Contract drafts reference the Digital Personal Data Protection Act 2023 (see [Contract drafts](/docs/prd/contract-drafts)).
+> [!NOTE]
+> Nothing is deleted when a candidate does not move forward (D3, FR-12.1). Declined, Removed and On hold candidates keep their record, scores, recordings and history. The exceptions are the candidate's own lawful deletion request and the ID image retention rule.
 
 ## Protection that applies to every class
 
-| Control | Rule |
+| Control | Detail |
 |---|---|
-| Encryption at rest | S3 objects (CVs, selfies, ID images, recordings) use KMS; RDS Postgres and ElastiCache Redis are managed AWS services in ap-south-1 (Mumbai) |
-| Encryption in transit | Personal, ID and payment data protected in transit (PRD 14); traffic enters through CloudFront and WAF |
-| Secrets | In AWS Secrets Manager; none in the repo |
-| Access | Postgres row-level security per role (see [RLS and access](/docs/database/rls-and-access)) |
-| Logging | Access to ID images and recordings is limited to roles in PRD section 3 and every access is logged in the append-only audit log |
-| Fairness | Institution, gender, age, religion, caste, origin and photo are never used in scoring or ranking |
-| Consent | Consent is recorded per purpose (identity check, recording, AI evaluation, sharing with clients, outcome data use) with version and time; withdrawal is as easy as giving consent |
-| Data subject rights | Candidates can view, download, correct and request deletion from their account; requests complete within 30 days |
+| Encryption in transit | TLS everywhere |
+| Encryption at rest | S3 with KMS for files, encrypted RDS Postgres, encrypted Redis |
+| Least privilege | Postgres RLS per role (P7); sensitive reads are logged |
+| Consent | Collected before any data (FR-1.4): AI evaluation, recording of interviews, use of public GitHub data, sharing the profile with companies. Version and time are stored |
+| Audit | Every score, approval, decline, override, stage move, rubric change, shortlist share and recording view is recorded (FR-12.2) |
+| Candidate rights | A candidate can view, download and correct their data and ask for deletion from their account (FR-12.4) |
+| Sharing | A profile is shared with a company only after the member opts in to that company's job (FR-12.5) |
+| Logs and telemetry | No personal data in logs, Sentry or analytics events |
 
 ## Classes
 
-| Class | Examples | Sensitivity | Who can access | Storage and encryption | Retention default (proposed) |
-|---|---|---|---|---|---|
-| ID images | Government ID documents submitted through Persona (Aadhaar, PAN, passport, driving licence, voter ID) | Highest | Ops and Admin only; everyone else sees "ID verified" and the verified photo. Every view logged; denied attempts recorded | S3 with KMS; Persona holds the verification | Deleted 30 days after the full ID check; the verification result is kept |
-| Recordings | AI interview, session Q&A, job-fit interview, defense, joining check-in | High | Ops and Admin only; every view logged | S3 with KMS | 12 months after the decision, or the guarantee period plus 12 months if placed |
-| Selfies and verified photo | Sign-up selfie, Persona-verified ID photo (face reference for later steps) | High (biometric-like) | System face-match through AWS Rekognition; the verified photo is shown with "ID verified" on shortlisted profiles | S3 with KMS | Not specified in the PRD; follows the candidate account and deletion rules |
-| CVs | Uploaded PDF or DOCX, extracted fields | Personal | The candidate, Ops and Admin; clients see only the structured experience on a shortlisted profile | S3 with KMS (file), Postgres (extraction) | Not specified in the PRD; follows the candidate account and, for rejected candidates, the 6-month rule |
-| CTC data | Current and expected CTC | Commercially sensitive | The candidate, Ops and Admin. **Never shown to clients as numbers**; used only to filter by the client's budget | Postgres, integer paise | Not specified in the PRD; follows the candidate record |
-| Rejected candidates' records | Records of candidates not progressed | Personal | Ops and Admin | Postgres | 6 months, to apply the re-application wait, then deleted |
-| Billing and payout records | Invoices, payments, credits, refunds, TDS tracking, interviewer defense log | Financial and legal | Ops and Admin; client sees own invoices | Postgres; Razorpay holds payment instruments | As required by Indian tax and accounting law |
-| Audit records | Append-only hash-chained `audit_log` | Integrity-critical | Ops and Admin read only; nobody can delete | Postgres | As long as the related account exists plus the legal limitation period |
-| Trial data | Trial repository, `trial_events`, scores, session timeline | Personal and evaluative | Ops and Admin; assigned interviewer sees the prep pack; client sees the work sample on shortlist | Postgres and the trial repository | Not specified in the PRD |
-| Outcome data | Ratings at 30, 60, 90 days, employment status, exit reason | Personal | Ops and Admin; clients see their own ratings only, never individual candidate responses | Postgres | Used only when consent covers it; withdrawal excludes the candidate from scoring reviews from that point |
-| Events (analytics) | `events` via `track()` | Operational | Ops, Admin, engineering dashboards | Postgres | Not specified in the PRD |
+| Class | Examples | Who may read | Retention |
+|---|---|---|---|
+| Restricted: ID images | Government ID front and back (JPG, PNG or PDF, up to 5 MB) | Super admin only; every view logged (FR-12.7) | Deleted after a retention period set with legal counsel; the approval decision is kept |
+| Restricted: recordings | Screening voice interview, fitment interview, technical interview (recorded with consent) | Ops, Super admin, assigned interviewer for the technical interview; every view logged | Kept; period confirmed by legal counsel before launch |
+| Restricted: transcripts | Voice interview and fitment transcripts | Ops, Super admin, assigned interviewer where applicable | Kept; period confirmed by legal counsel |
+| Restricted: scores and evaluation | Pre-screening, screening, trial report, technical form, match and fitment scores, evidence, rubric results, interview notes | Ops, Super admin; interviewer only for their own form until submitted, then the assigned candidate. Never candidates or companies (D4) | Kept on every outcome (D3); period confirmed by legal counsel |
+| Confidential: CV and sign-up data | CV file, parsed fields, contact details, GitHub and LinkedIn URLs, public GitHub snapshot, duplicate flags | The candidate, Ops, Super admin, assigned interviewer (profile and CV). Companies never receive the resume file (FR-9.4) | Kept; period confirmed by legal counsel |
+| Confidential: compensation | Expected compensation | The member, Ops and Super admin; used for matching only. Never shown to companies | Kept while a member; period confirmed by legal counsel |
+| Confidential: nationality | Nationality asked on joining | The member, Ops and Super admin; used only to filter jobs by eligibility. Never shown to companies (D13) and never used to score (FR-10.6) | Kept while a member; period confirmed by legal counsel |
+| Internal: community profile (company-visible fields) | Photo, headline, bio, skills, work experience, projects, education, engagement interest, availability and notice period | The member, Ops, Super admin; companies only through a valid shortlist link | Kept while a member |
+| Restricted: invoices | Line items, tax, total, fee, payment link, status, payment reference, old revisions | Super admin only (FR-13.6) | Kept; financial retention set with legal counsel |
+| Restricted: audit log | Immutable hash-chained record | Super admin (proposed); no one can edit | Kept; period confirmed by legal counsel |
+| Internal: CRM | Leads, clients, contacts, notes, timeline | Ops, Super admin | Kept; period confirmed by legal counsel |
+| Internal: analytics events | Stage events and `track()` events | Internal team | Kept; no personal content |
+| Internal: rubrics and settings | Rubric versions, justification, sign-off, email text | Super admin edits; used by engines. Never shown to candidates or companies | Kept for every version |
+| Public: landing page content | I'm Hiring form text, marketing | Anyone | Not applicable |
 
-## Retention table (PRD 13.3, proposed)
+## Retention table (proposed until legal counsel confirms)
 
-| Data | Kept for |
-|---|---|
-| ID images | Deleted 30 days after the full ID check; the verification result is kept |
-| Interview, defense and check-in recordings | 12 months after the decision, or the guarantee period plus 12 months if placed |
-| Rejected candidates' records | 6 months, to apply the re-application wait, then deleted |
-| Billing and payout records | As required by Indian tax and accounting law |
-| Audit records | As long as the related account exists plus the legal limitation period |
+| Data | Proposed handling | Source |
+|---|---|---|
+| Records of candidates who do not move forward | Kept in full: record, scores, recordings, stage history | D3, FR-12.1 |
+| Government ID images | Deleted after a retention period set with legal counsel; the approval decision and the audit entries stay | FR-12.7 |
+| Interview recordings | Kept; length of retention confirmed by legal counsel | FR-12.4 |
+| Not selected re-application | A new application within 3 months of a decline waits in On hold and moves to ID review after 3 months. The old record is linked by the duplicate flag | AC-2.4, D12 |
+| Shortlist links | Expire after 14 days (Admin setting); view logs are kept | FR-9.3 |
+| Link tokens | Hashed; expired tokens retained only as hashes | Proposed |
+| Invoices and revisions | Kept with every revision | AC-13.3 |
+| Account deletion on request | Handled from the account; removes the data the law requires; Super admin and legal process decide scope, because FR-12.1 forbids other deletion | FR-12.4 |
 
-Data retention runs as a worker job in `apps/workers` (BullMQ); the architecture lists data retention among the clocks that workers own.
+> [!NOTE]
+> All periods other than the ones stated by the PRD (14 days, 3 months, 7 and 14 day ID re-upload rules) are Not specified in the PRD and must be set with legal counsel before launch.
 
 ## Deletion rules
 
-| Scenario | Rule |
-|---|---|
-| Candidate requests deletion while not engaged (AC-11.2) | Data deleted within 30 days except records the law requires; the candidate is told what was kept and why |
-| Candidate requests deletion while Placed (AC-5.8) | Deletion is scheduled for the end of the guarantee period; data needed for invoices and legal records is kept |
-| Candidate withdraws consent (AC-1.22) | Processing stops; account closed and data deleted per retention, except records the law requires |
-| Camera permission denied or under 18 or outside India (AC-1.18, AC-1.19) | Data collected so far is deleted within 30 days |
-| Withdrawal of consent for outcome data (AC-8.7) | Excluded from scoring reviews from that point; billing records kept |
-| Data copy request (AC-11.1) | Downloadable copy within 30 days, excluding other people's data and internal fraud notes where the law allows |
+- No role has a delete action for a candidate record, score or recording. The board deletes nothing (BD-6).
+- ID image deletion runs as a worker job after the retention period; the audit log records the deletion and keeps the approval decision.
+- A candidate's deletion request is a controlled workflow, not a button on the board. It is audited.
+- When a candidate withdraws after a link is sent, their profile is removed from the link and the match is closed; the record stays (AC-9.5).
 
 ## Handling rules for engineers
 
-1. Never log ID images, recordings, CVs or CTC values in application logs or Sentry events.
-2. Reference S3 objects by key; never embed file content in database rows.
-3. Do not add a field that stores institution, gender, age, religion, caste, origin or photo appearance as a scoring or ranking input.
-4. Expose client-facing data through shortlist-scoped views only (see [RLS and access](/docs/database/rls-and-access)).
-5. New data classes need an entry here, a retention rule, and an RLS test before merge.
+| Rule | Detail |
+|---|---|
+| New field | Classify it on this page and add an RLS policy and test in the same change |
+| Scoring inputs | Never use institution name, gender, age, religion, caste, nationality or photo (FR-2.7, FR-10.6) |
+| Company projection | Add a field to the company view only if the PRD table marks it Shown to companies |
+| Logs | Never log CV text, transcripts, ID details or tokens |
+| AI prompts | Send only the fields needed; never send ID images to a model |
+| Test data | Use synthetic data in `dev`; no production data copies |
 
 ## Related
 
-- [Launch security checklist](/docs/security/launch-security-checklist)
+- [RLS and access](/docs/database/rls-and-access)
+- [Audit and events](/docs/database/audit-and-events)
+- [Security, privacy and compliance](/docs/knowledge-base/18-security-privacy-and-compliance)
 - [Threat model](/docs/security/threat-model)
-- [Logical data model](/docs/database/data-model)
-- [Security, privacy and compliance (knowledge base)](/docs/knowledge-base/17-security-privacy-and-compliance)
+
+Source: Ingested from the PRD dated Dec 9, 2026, sections FR-12, FR-9, FR-13 and Decisions.

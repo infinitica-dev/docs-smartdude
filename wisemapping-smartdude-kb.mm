@@ -6,16 +6,17 @@
 <node TEXT="Core concepts"/>
 <node TEXT="Who uses the platform"/>
 <node TEXT="The candidate journey"/>
-<node TEXT="Sign-up and sign-in"/>
-<node TEXT="The AI entry interview"/>
-<node TEXT="ID check and work trial"/>
-<node TEXT="Automatic screening and the live defense"/>
-<node TEXT="The Vetted Profile"/>
-<node TEXT="How a client hires"/>
-<node TEXT="Matching and shortlists"/>
-<node TEXT="Placement fee, payments and the guarantee"/>
-<node TEXT="After the hire and outcomes"/>
-<node TEXT="The Ops console, notifications, consent and audit"/>
+<node TEXT="Sign-up and government ID"/>
+<node TEXT="Pre-screening and the Voice Interview"/>
+<node TEXT="The Work Trial"/>
+<node TEXT="Technical Interview and Admission to the Community"/>
+<node TEXT="Community Profile and Dashboard"/>
+<node TEXT="Jobs and Matching"/>
+<node TEXT="Fitment Interview and Shortlist Link"/>
+<node TEXT="Rubrics and research"/>
+<node TEXT="Emails and notifications"/>
+<node TEXT="The Ops board"/>
+<node TEXT="Leads, CRM and invoicing"/>
 <node TEXT="Lifecycles at a glance"/>
 <node TEXT="When things go wrong"/>
 <node TEXT="Security, privacy and compliance"/>
@@ -25,26 +26,33 @@
 <node TEXT="Glossary"/>
 <node TEXT="Appendix A: requirement map"/>
 <node TEXT="Appendix B: analytics events and metrics"/>
+<node TEXT="Appendix C: what changed since Dec 7"/>
 </node>
 <node TEXT="Product Requirements (PRD)" FOLDED="true">
 <node TEXT="PRD overview"/>
-<node TEXT="Scope and launch configuration"/>
-<node TEXT="Roles and glossary"/>
-<node TEXT="End-to-end journey and states"/>
-<node TEXT="FR-1 Sign-in, sign-up, CV reading and light ID check"/>
-<node TEXT="FR-2 AI entry interview and communication scoring"/>
-<node TEXT="FR-3 ID check and work trial"/>
-<node TEXT="FR-3A Automatic screening before the defense"/>
-<node TEXT="FR-4 Live defense and interviewer console"/>
-<node TEXT="FR-5 Vetted Profile, skills and levels"/>
-<node TEXT="FR-6 Client onboarding, matching and shortlist"/>
-<node TEXT="FR-7 Placement fee, payments and guarantee"/>
-<node TEXT="FR-8 After the hire"/>
-<node TEXT="FR-9 to FR-11 Ops console, notifications, consent and audit"/>
-<node TEXT="Non-functional requirements"/>
-<node TEXT="Metrics and analytics events"/>
-<node TEXT="Release plan and decisions"/>
+<node TEXT="Users and roles"/>
+<node TEXT="End-to-end flow and the Ops board"/>
+<node TEXT="FR-1 Sign-up and government ID"/>
+<node TEXT="FR-2 Pre-screening"/>
+<node TEXT="FR-3 Screening voice interview"/>
+<node TEXT="FR-4 Work trial"/>
+<node TEXT="FR-5 Technical interview"/>
+<node TEXT="FR-6 Community profile and candidate dashboard"/>
+<node TEXT="FR-7 Job intake and matching"/>
+<node TEXT="FR-8 Fitment voice interview"/>
+<node TEXT="FR-9 Shortlist link and company profile view"/>
+<node TEXT="FR-10 Rubrics and research tickets"/>
+<node TEXT="FR-11 Emails and notifications"/>
+<node TEXT="FR-12 Data, audit and privacy"/>
+<node TEXT="FR-13 Invoicing and payment"/>
+<node TEXT="FR-14 Company leads and CRM"/>
+<node TEXT="Decisions D1 to D18"/>
+<node TEXT="Dec 7 Draft (superseded)" FOLDED="true">
+<node TEXT="Dec 7 draft: carry-over and comparison"/>
 <node TEXT="Contract drafts"/>
+<node TEXT="Non-functional requirements (Dec 7 draft)"/>
+<node TEXT="Metrics and analytics events (Dec 7 draft)"/>
+</node>
 </node>
 <node TEXT="Role Perspectives" FOLDED="true">
 <node TEXT="Product Engineering playbook"/>
@@ -54,16 +62,18 @@
 </node>
 <node TEXT="Architecture" FOLDED="true">
 <node TEXT="System architecture"/>
+<node TEXT="Release scope vs baseline"/>
 <node TEXT="Monorepo and packages"/>
 <node TEXT="API domain modules"/>
 <node TEXT="Design principles"/>
 <node TEXT="State machines"/>
+<node TEXT="Ops board and approvals"/>
 <node TEXT="Auth and sessions"/>
 <node TEXT="AI architecture"/>
-<node TEXT="Voice interviewers"/>
-<node TEXT="Work trial and gateway"/>
-<node TEXT="Scoring and evals"/>
-<node TEXT="Money and billing engine"/>
+<node TEXT="Voice and scheduler agents"/>
+<node TEXT="Work trial and GitHub"/>
+<node TEXT="Rubrics and scoring"/>
+<node TEXT="Invoicing and payments"/>
 <node TEXT="Notifications and workers"/>
 <node TEXT="Infrastructure on AWS"/>
 <node TEXT="Providers and adapters"/>
@@ -71,8 +81,8 @@
 <node TEXT="Changing the architecture"/>
 </node>
 <node TEXT="Database" FOLDED="true">
-<node TEXT="Logical data model"/>
-<node TEXT="RLS and access control"/>
+<node TEXT="Data model"/>
+<node TEXT="RLS and access"/>
 <node TEXT="Audit log and events"/>
 </node>
 <node TEXT="API Reference" FOLDED="true">
@@ -98,13 +108,15 @@
 <node TEXT="Observability"/>
 </node>
 <node TEXT="Planning" FOLDED="true">
-<node TEXT="MMP Delivery Plan"/>
+<node TEXT="Delivery Plan"/>
 </node>
 <node TEXT="Architecture Decisions (ADR)" FOLDED="true">
 <node TEXT="ADR 0001: Frameworks and versions"/>
 <node TEXT="ADR 0002: Libraries and tooling"/>
 <node TEXT="ADR 0003: NestJS on Fastify"/>
 <node TEXT="ADR 0004: Modular monolith plus separate AI services"/>
+<node TEXT="ADR 0005: Dec 9 release scope narrows the v1.0 baseline"/>
+<node TEXT="ADR 0006: Manual invoicing and principle P2"/>
 </node>
 </node>
 </map>

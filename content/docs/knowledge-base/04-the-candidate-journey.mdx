@@ -1,131 +1,78 @@
 ---
 title: "The candidate journey"
-description: "The whole candidate journey in 3 phases and 13 steps: stages, what moves a candidate forward, waits and other outcomes."
+description: "The end-to-end flow, the nine board columns and three side states, and the rules for declines, removal and reapplying."
 ---
 
-<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+<RoleBadge roles={["sde","ai","qa","mgmt"]} />
 
-Full requirements: [Journey and states](/docs/prd/journey-and-states). State machines: [State machines](/docs/architecture/state-machines).
+## End-to-end flow
 
-## The idea in one paragraph
-
-A candidate passes four stages **once**, ending at the live defense where proxies are caught. After that, each job only adds a short opt-in and job-fit check before the shortlist. The live defense is the **only human interview**. Outcome data from each hire flows back into scoring.
-
-## The 13 steps in 3 phases
-
-| Phase | Steps |
-|---|---|
-| 1. Get vetted (once) | 1 Sign up and light ID check; 2 AI entry interview; 3 Government ID check; 4 Work trial; 5 Automatic screening (session Q&A and consistency score); 6 Live defense; 7 Vetted Profile created |
-| 2. Get matched (per job) | 8 Match invite and opt-in; 9 Job-fit AI interview; 10 Shortlisted; 11 Client interview and offer |
-| 3. Get placed | 12 Joining and identity on joining day; 13 Guarantee period, then 30/60/90-day check-ins |
+A candidate is vetted once, through five gates, and then matched to many jobs. Each gate is a Super admin decision.
 
 ```mermaid
-flowchart LR
-  subgraph P1["Phase 1: Get vetted (once)"]
-    A["1 Sign up and light ID"] --> B["2 AI entry interview"]
-    B --> C["3 Government ID check"]
-    C --> D["4 Work trial"]
-    D --> E["5 Automatic screening"]
-    E --> F["6 Live defense"]
-    F --> G["7 Vetted Profile"]
-  end
-  subgraph P2["Phase 2: Get matched (per job)"]
-    H["8 Opt in"] --> I["9 Job-fit interview"]
-    I --> J["10 Shortlisted"]
-    J --> K["11 Interview and offer"]
-  end
-  subgraph P3["Phase 3: Get placed"]
-    L["12 Joins"] --> M["13 Guarantee and ratings"]
-  end
-  G --> H
-  K --> L
-  M -.->|"outcome data"| D
+flowchart TD
+  A["Sign-up and government ID"] --> B["ID review (Super admin)"]
+  B --> C["Pre-screening engine"]
+  C --> D["Pre-screened (Super admin)"]
+  D --> E["Voice interview, 10 to 15 minutes"]
+  E --> F["Voice interview done (Super admin)"]
+  F --> G["Work trial, pull request"]
+  G --> H["Trial submitted (Super admin)"]
+  H --> I["Technical interview (Super admin)"]
+  I --> J["Community"]
+  J --> K["Job matches, fitment interview, shortlist link"]
+  B -. decline .-> X["Not selected"]
+  D -. decline .-> X
+  F -. decline .-> X
+  H -. decline .-> X
+  I -. decline .-> X
+  E -. missed deadline .-> R["Removed"]
+  G -. missed deadline .-> R
 ```
 
-## Candidate stages
+A decline at any gate sends the neutral not-selected email and keeps the record. Missed deadlines and expired links move the card to Removed, which Ops can reverse.
 
-Business stage names come from the PRD. The Outcomes column lists what happens when a candidate does not simply move forward.
+## The Ops board
 
-| Stage | Moves forward when | Other outcomes |
-|---|---|---|
-| Signed up | Light ID checks pass and CV details confirmed | Ops review (duplicate or mismatch flags) |
-| Ready for AI interview | Recommendation is Proceed | Human review; Not now (retry after 90 days) |
-| ID check | Persona government ID check passes | Second ID or Ops video check; Ops review on mismatch |
-| Ready for work trial | Trial score meets threshold | Not submitted (retry after 30 days); Below threshold (retry after 90 days) |
-| Automatic screening | Session Q&A meets threshold, consistency score has no unresolved flags, and capacity exists | Below threshold (retry after 90 days); Flagged (Human review); Eligible, waiting (up to 60 days) |
-| Defense booked | Integrity Pass and rubric meets threshold | Suspected proxy (second review); Fail (reapply after 6 months); no-show rules in FR-4 |
-| Vetted | Opts in to a matched job | Paused; Re-vetting due; Closed |
-| In process | Accepts an offer | Returns to Vetted if not chosen |
-| Offer accepted | Client confirms the joining date has passed and the candidate joined | Did not join: returns to Vetted; client gets a replacement |
-| Placed | Guarantee period ends | Left in the guarantee period: returns to Vetted; client gets a replacement |
+Every candidate is a card on one Kanban board, visible to Ops and Super admin. A card moves forward only when a Super admin approves it. Approving or declining sends the right email automatically.
 
-## Waits and windows to remember
+| # | Column | A card is here when | Leaves when |
+| --- | --- | --- | --- |
+| 1 | ID review | Sign-up is complete and the government ID images are uploaded | Super admin approves the ID (to 2), asks for a new upload, or declines |
+| 2 | Pre-screening | ID is approved and pre-screening is running | Pre-screening score is ready |
+| 3 | Pre-screened | Pre-screening score and reasoning are ready | Super admin approves (to 4) or declines |
+| 4 | Voice interview invited | Welcome email and interview link are sent | Candidate completes the interview |
+| 5 | Voice interview done | Interview score and transcript are ready | Super admin approves (to 6) or declines |
+| 6 | Work trial assigned | Task, repository and deadline are sent | Candidate submits, or the deadline passes |
+| 7 | Trial submitted | Work is in and the trial report is ready | Super admin approves (to 8) or declines |
+| 8 | Technical interview | Interview is booked, held, and the evaluation form is submitted | Super admin admits (to 9) or declines |
+| 9 | Community | Candidate is a community member | Member leaves or is removed |
+| Side | Not selected | Super admin declined at any gate. The card shows which gate | Super admin reopens the card |
+| Side | Removed | Candidate missed a deadline or an interview | Ops reinstates the card |
+| Side | On hold | Ops or Super admin paused the card, with a reason | Card is moved back |
 
-| Window | Length | Where |
-|---|---|---|
-| Invite to start the AI interview | 7 days; renewable once | [FR-2](/docs/prd/fr2-ai-entry-interview) |
-| Pause and resume an unclear interview | Within 24 hours | FR-2 |
-| Not now, or Below threshold, retry | After 90 days | FR-2, FR-3 |
-| Trial window | 48 hours for 3-4 hours of work | [FR-3](/docs/prd/fr3-id-check-and-work-trial) |
-| Not submitted, retry | After 30 days, with a different variant | FR-3 |
-| Session Q&A to be taken | Within 72 hours | [FR-3A](/docs/prd/fr3a-automatic-screening) |
-| Defense slots offered | Next 14 days | [FR-4](/docs/prd/fr4-live-defense) |
-| Eligible, waiting for capacity | Up to 60 days | FR-3A |
-| Defense Fail, reapply | After 6 months | FR-4 |
-| Re-vetting | After 12 months | [FR-5](/docs/prd/fr5-vetted-profile) |
+## Board requirements
 
-## What each stage means in plain words
+| ID | In plain words |
+| --- | --- |
+| BD-1 | Each card shows name, track, days in the current column, the latest score and any flag. Cards over a target time per column are highlighted. |
+| BD-2 | Columns 1, 3, 5, 7 and 8 are approval gates. Only a Super admin can approve or decline there, by button, never by dragging. A decline needs a reason from a short list plus an optional note. |
+| BD-3 | A Super admin can approve or decline several cards at once. |
+| BD-4 | Opening a card shows the full record: sign-up details, CV, links, every score with its evidence, transcripts and recordings, the trial submission and report, the interview form, notes, emails sent and stage history with who moved it and when. |
+| BD-5 | The board filters by track, column, date applied, score range and assigned interviewer, and searches by name or email. |
+| BD-6 | Not selected and Removed cards keep every record and score. Nothing on the board deletes data. |
+| BD-7 | Ops can add notes, resend an invite, change a deadline and assign tasks or interviewers on any card. |
 
-### Stage by stage
+## Declines and Removed
 
-1. **Signed up.** The candidate accepts consent terms, enters details, uploads a CV, confirms what was read, chooses a track, verifies email and mobile and takes a selfie. See [Sign-up and sign-in](/docs/knowledge-base/05-sign-up-and-sign-in).
-2. **Ready for AI interview.** An invite goes out within 5 minutes. The candidate takes a 20-30 minute voice interview within 7 days. See [The AI entry interview](/docs/knowledge-base/06-the-ai-entry-interview).
-3. **ID check.** One Persona government ID check opens the work trial. See [ID check and work trial](/docs/knowledge-base/07-id-check-and-work-trial).
-4. **Ready for work trial.** The candidate starts a 3-4 hour task on their track in a hosted workspace.
-5. **Automatic screening.** A 10-minute AI session Q&A and a consistency score decide whether a defense invite is sent. See [Automatic screening and defense](/docs/knowledge-base/08-automatic-screening-and-defense).
-6. **Defense booked.** The candidate books two clicks from real slots; a human interviewer runs a 35-minute defense.
-7. **Vetted.** A Vetted Profile is created. See [The Vetted Profile](/docs/knowledge-base/09-the-vetted-profile).
-8. **In process, Offer accepted, Placed.** The per-job path: opt-in, job-fit interview, shortlist, offer, joining, guarantee. See [Matching and shortlists](/docs/knowledge-base/11-matching-and-shortlists) and [After the hire](/docs/knowledge-base/13-after-the-hire-and-outcomes).
+- A decline at any gate moves the card to Not selected and sends the neutral not-selected email. All scores stay on record.
+- An expired interview link, a missed trial deadline or a second technical interview no-show moves the card to Removed automatically. This is withdrawal, not a quality decision. Ops can reinstate the card.
+- A government ID re-upload not made within 14 days also moves the card to Removed. See [Sign-up and government ID](/docs/knowledge-base/05-sign-up-and-government-id).
 
-## Job stages (for the client side)
+## Reapplying after 3 months
 
-| Stage | Moves forward when | Other outcomes |
-|---|---|---|
-| Draft | Client confirms the Job Profile | Abandoned after 30 days |
-| Awaiting approval | Ops approves (starts the 72-hour clock) | Returned to client with questions |
-| Matching | 3 candidates per opening pass the job-fit check | Partial shortlist with a new expected date |
-| Shortlist sent | Client books at least one interview | Free replacement shortlist if all are Not a fit |
-| Interviewing | Client makes an offer and the candidate accepts | Next candidate, or a new shortlist |
-| Awaiting joining | Candidate joins on the agreed date | Did not join: replacement shortlist |
-| Filled | Placement fee paid and guarantee period ends | Replacement during the guarantee period |
-| Paused or Cancelled | Client resumes | Candidates in process are released |
+A Not selected candidate can apply again after 3 months. If they apply earlier, a duplicate flag links the accounts and the new card waits in On hold. It moves to ID review once 3 months have passed from the decline. The candidate sees only "Please wait" and is never told about the waiting period.
 
-## Engineering state ids
+More on the board in [The Ops board](/docs/knowledge-base/14-the-ops-board).
 
-The architecture defines the candidate state machine as: `signed_up` to `cv_confirmed` to `light_id_passed` to `ready_for_ai_interview` to `interviewed` to `idv_passed` to `in_trial` to `trial_scored` to `screened` to `defense_booked` to `vetted`. The mapping to business names is in [Core concepts](/docs/knowledge-base/02-core-concepts#business-names-versus-engineering-names). Consolidated lifecycles: [Lifecycles at a glance](/docs/knowledge-base/15-lifecycles-at-a-glance).
-
-```mermaid
-stateDiagram-v2
-  [*] --> signed_up
-  signed_up --> cv_confirmed
-  cv_confirmed --> light_id_passed
-  light_id_passed --> ready_for_ai_interview
-  ready_for_ai_interview --> interviewed
-  interviewed --> idv_passed
-  idv_passed --> in_trial
-  in_trial --> trial_scored
-  trial_scored --> screened
-  screened --> defense_booked
-  defense_booked --> vetted
-  vetted --> [*]
-```
-
-## Principles that apply at every stage
-
-| Principle | What it means for the candidate |
-|---|---|
-| No automated rejection | Low and borderline results go to a person; every rejection names a reason category and offers an appeal |
-| Flags are not verdicts | Signs of outside help are flagged for review, never auto-rejected |
-| Feedback whatever the result | The candidate gets a written summary or feedback report at the AI interview and trial stages |
-| Always free | No fee at any stage |
-| Progress is saved | Sign-up saves after every step; the trial workspace saves continuously |
+Source: ingested from the PRD dated Dec 9, 2026, sections End-to-end flow, Candidate stages and the Ops board, AC-2.4 and D5, D12.

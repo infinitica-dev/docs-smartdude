@@ -6,9 +6,9 @@ The Product & Engineering Knowledge Base for **SmartDude** (smartdude.ai), a Tal
 
 | Section | Path | Contents |
 |---|---|---|
-| Knowledge Base | `content/docs/knowledge-base` | Plain-language manual: product, journeys, matching, fees, ops, compliance, FAQ, glossary |
-| Product Requirements | `content/docs/prd` | The MMP PRD as spec pages: FR-1 to FR-11, acceptance criteria, NFRs, metrics, decisions, contract drafts |
-| Architecture | `content/docs/architecture` | Architecture v1.0: modular monolith plus AI services, principles P1-P10, state machines, infrastructure |
+| Knowledge Base | `content/docs/knowledge-base` | Plain-language manual and source of truth: product, journeys, matching, shortlist link, invoicing, ops board, compliance, FAQ, glossary |
+| Product Requirements | `content/docs/prd` | The PRD dated Dec 9, 2026 as spec pages: BD-1..7, FR-1 to FR-14, acceptance criteria, rubrics and research tickets, decisions D1-D18; plus the superseded Dec 7 draft |
+| Architecture | `content/docs/architecture` | Architecture v1.0 baseline, what this release uses, principles P1-P10, state machines, infrastructure |
 | Database, API, Security, Production | `content/docs/{database,api,security,production}` | Logical data model and RLS, API conventions, threat model, release runbook |
 | Operations, Planning, Roles, ADR | `content/docs/{operations,planning,roles,adr}` | Governance, release history, QA SOP, delivery plan, team playbooks, decisions |
 

@@ -8,21 +8,21 @@ description: "Trunk-based pull request workflow for the pnpm and Turborepo monor
 # Branching and environments
 
 > [!NOTE]
-> The architecture fixes the environments (`dev` and `prod`), the region (AWS ap-south-1) and CI/CD through GitHub OIDC. The branch naming, merge rules and promotion gates below are the proposed working agreement and are to be confirmed by the Primary KB Owner.
+> The architecture fixes the environments (`dev` and `prod`), the region (AWS ap-south-1) and CI/CD through GitHub OIDC. The branch naming, merge rules and promotion gates below are the proposed working agreement, to be confirmed by the Primary KB Owner.
 
 ## 1. Repository shape
 
-SmartDude is one pnpm workspaces + Turborepo monorepo (Node 22, TypeScript 5 strict). Apps: `apps/web`, `apps/api`, `apps/workers`, `apps/gateway`. Services: `services/ai`, `services/voice`. Packages: `contracts`, `db`, `adapters`, `ui`, `config`, `testing`. See [Monorepo and packages](/docs/architecture/monorepo-and-packages).
+SmartDude is one pnpm workspaces + Turborepo monorepo (Node 22, TypeScript 5 strict). Apps: `apps/web`, `apps/api`, `apps/workers`. Services: `services/ai`, `services/voice`. Packages: `contracts`, `db`, `adapters`, `ui`, `config`, `testing`. `apps/gateway` exists in the baseline architecture but is not built in this release (decision D7: the work trial runs in the candidate's own editor). See [Monorepo and packages](/docs/architecture/monorepo-and-packages) and [Release scope vs baseline](/docs/architecture/release-scope-vs-baseline).
 
 ## 2. Trunk-based branching (proposed)
 
 | Rule | Detail |
 |---|---|
 | Trunk | `main` is always releasable. No direct commits. |
-| Branches | Short-lived, branched from `main`. Name: `type/area-topic`, for example `feat/api-shortlists`, `fix/workers-quiet-hours`, `docs/vishal-rls-sync`. |
+| Branches | Short-lived, branched from `main`. Name: `type/area-topic`, for example `feat/api-ops-board-approvals`, `fix/workers-link-expiry`, `docs/joshua-prd-ingest`. |
 | Size | Small PRs that merge within a day or two. Unfinished work stays behind a setting or flag, not a long-lived branch. |
 | Merge | Squash and merge after review and green CI. |
-| Commit and PR title | `type(scope): description`, for example `feat(api): add shortlist module`. |
+| Commit and PR title | `type(scope): description`, for example `feat(api): add shortlist link module`. |
 | Releases | Tagged from `main`. |
 
 ### Contracts-first ordering (principle P9)
@@ -56,7 +56,7 @@ Python services add Pytest. Promptfoo evals run for changes to prompts, rubrics 
 | `dev` | Shared cloud environment in AWS ap-south-1 | Terraform managed. Real cloud wiring, test-mode providers. |
 | `prod` | Live platform in AWS ap-south-1 | Terraform managed. Live providers. |
 
-There are only two cloud environments: `dev` and `prod`. Both run ECS Fargate services for web, api, workers, gateway and ai, with RDS Postgres, ElastiCache Redis, S3 with KMS, CloudFront + WAF, SES and Secrets Manager. No secrets live in the repo. See [Infrastructure on AWS](/docs/architecture/infrastructure-aws).
+There are only two cloud environments: `dev` and `prod`. Both run ECS Fargate services for web, api, workers and ai, with RDS Postgres, ElastiCache Redis, S3 with KMS, CloudFront + WAF, SES and Secrets Manager. No secrets live in the repo. See [Infrastructure on AWS](/docs/architecture/infrastructure-aws).
 
 ## 5. Promotion flow
 
@@ -67,13 +67,13 @@ flowchart LR
     CI --> Review["Review and approval"]
     Review --> Main["Squash merge to main"]
     Main --> DevEnv["Deploy to dev"]
-    DevEnv --> Verify["Verify on dev: smoke and acceptance checks"]
+    DevEnv --> Verify["Verify on dev: acceptance criteria"]
     Verify --> Gate["Release sign-off"]
     Gate --> ProdEnv["Deploy to prod"]
 ```
 
 1. Merging to `main` deploys to `dev` (proposed default).
-2. The release owner verifies on `dev` using the acceptance-criteria matrix in the [QA SOP](/docs/operations/qa-sop).
+2. The release owner verifies on `dev` using the acceptance-criteria matrix (AC-1.1 to AC-14.4) in the [QA SOP](/docs/operations/qa-sop).
 3. Promotion to `prod` needs the release sign-off checklist and follows the [release runbook](/docs/production/release-runbook).
 4. Database migrations in `packages/db` ship with the change that needs them and are applied before the code that depends on them.
 
@@ -81,6 +81,10 @@ flowchart LR
 
 CI/CD uses GitHub OIDC: the workflow assumes an AWS role for the target environment with short-lived credentials. No long-lived AWS keys are stored in GitHub or in the repo. Application secrets come from AWS Secrets Manager.
 
-## 7. Hotfixes (proposed)
+## 7. Documentation branches and PRD ingests
+
+A PRD ingest is a documentation branch (for example `docs/<name>-prd-ingest`) that follows the [ingest procedure](/docs/operations/knowledge-base-governance#3-prd-ingest-procedure) and ends in a tagged knowledge base release.
+
+## 8. Hotfixes (proposed)
 
 A hotfix is a normal short PR to `main` with the smallest possible change, reviewed by the code owner and Tino, then promoted through the same flow. Record the cause in an [incident](/docs/operations/incident-response) note.

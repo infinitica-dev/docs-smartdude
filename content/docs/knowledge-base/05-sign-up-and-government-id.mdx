@@ -1,0 +1,69 @@
+---
+title: "Sign-up and government ID"
+description: "How a candidate signs up, what is collected and checked, and how a Super admin reviews the government ID by hand."
+---
+
+<RoleBadge roles={["sde","ai","qa","mgmt"]} />
+
+A candidate signs up with contact details, CV, GitHub and LinkedIn, and chooses a track. The product reads the CV so the candidate only fixes mistakes.
+
+## Sign-up requirements
+
+| ID | In plain words |
+| --- | --- |
+| FR-1.1 | Sign-up and sign-in use email (or Google) with a one-time code. |
+| FR-1.2 | Required: full name, email, mobile, CV (PDF or DOCX), GitHub profile URL, LinkedIn profile URL, track, current city and country. |
+| FR-1.3 | Optional: other links such as a portfolio, personal site or published work. Admin can add more optional fields without engineering work. |
+| FR-1.4 | Before any data is collected, the candidate accepts consent terms for AI evaluation, recording of interviews, use of public GitHub data, and sharing their profile with companies. Version and time are stored. |
+| FR-1.5 | The CV is read into structured fields: jobs (employer, title, dates, type, technologies, responsibilities), projects, education and skills. The candidate reviews and corrects them before submitting. |
+| FR-1.6 | Public GitHub data is fetched: repositories, languages, recent activity, original versus forked. |
+| FR-1.7 | GitHub and LinkedIn URLs must be valid. An email, mobile, GitHub or LinkedIn already on another account is flagged to Ops, not blocked. |
+| FR-1.8 | On submit, the candidate sees "Please wait. We'll get back to you on that." and gets the same text by email. The card enters ID review. |
+| FR-1.9 | Sign-up progress is saved after every step. |
+
+## Sign-up acceptance criteria
+
+| ID | Scenario | Expected result |
+| --- | --- | --- |
+| AC-1.1 | Candidate completes sign-up | Card appears in ID review; confirmation email sent |
+| AC-1.2 | CV cannot be read (scanned, protected, corrupt) | Candidate fills the fields by hand; sign-up continues |
+| AC-1.3 | GitHub account has no public repositories | Sign-up continues; record shows "no public activity" |
+| AC-1.4 | Same GitHub or LinkedIn URL is on another account | Sign-up continues; duplicate flag on both cards |
+
+## Government ID
+
+Every candidate uploads a government ID at sign-up. A Super admin checks it by eye before pre-screening runs. No third-party verification service is used.
+
+| ID | In plain words |
+| --- | --- |
+| FR-1.10 | The candidate selects the ID type from a list Admin maintains, such as Aadhaar, PAN, passport, driving licence or voter ID. |
+| FR-1.11 | The candidate uploads two images: the front and the back of the ID. JPG, PNG or PDF, up to 5 MB each. Files that are not images or are too small to read are refused at upload. |
+| FR-1.12 | Sign-up cannot be submitted without the ID type and both images. |
+| FR-1.13 | The card enters ID review. A Super admin views the images beside the sign-up name and photo, and chooses Approve, Ask for a new upload (with a reason) or Decline (with a reason). |
+| FR-1.14 | Approve starts pre-screening. Ask for a new upload emails the candidate a link and the reason; the card stays in ID review. Decline moves the card to Not selected and sends the not-selected email. |
+| FR-1.15 | During ID review the candidate sees only "Please wait. We'll get back to you on that." |
+
+## ID review actions
+
+| Action | Reason needed | What happens |
+| --- | --- | --- |
+| Approve | No | Pre-screening starts. The card moves to Pre-screening. |
+| Ask for a new upload | Yes | The candidate is emailed a link and the reason. The card stays in ID review. |
+| Decline | Yes | The card moves to Not selected and the not-selected email is sent. |
+
+## ID acceptance criteria
+
+| ID | Scenario | Expected result |
+| --- | --- | --- |
+| AC-1.5 | Candidate tries to submit without both images | Submit is blocked with the missing image named |
+| AC-1.6 | Image is blurred or cut off | Super admin asks for a new upload; candidate gets the link and reason |
+| AC-1.7 | Name on the ID differs from the sign-up name | Super admin decides; a note is required |
+| AC-1.8 | Candidate does not upload again within 7 days | One reminder; after 14 days the card moves to Removed |
+
+## What the candidate sees
+
+Only "Please wait. We'll get back to you on that." appears at submit and throughout ID review. Candidates never see scores, flags or notes. Government ID images are visible only to a Super admin, every view is logged, and images are deleted after a retention period set with legal counsel. The approval decision is kept.
+
+Next: [Pre-screening and voice interview](/docs/knowledge-base/06-pre-screening-and-voice-interview). Full spec: [FR-1 (PRD)](/docs/prd/fr1-sign-up-and-government-id).
+
+Source: ingested from the PRD dated Dec 9, 2026, section FR-1 Sign-up and Government ID, and decision D18.

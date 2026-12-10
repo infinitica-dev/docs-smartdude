@@ -1,0 +1,167 @@
+---
+title: "Frequently asked questions"
+description: "Answers about candidates, Ops, Super admin, companies, interviewers, rubrics, privacy and the technical build, based on the Dec 9 PRD."
+---
+
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+
+Answers follow the PRD dated Dec 9, 2026. Where the PRD is silent the answer says "Not specified in the PRD".
+
+## Candidates
+
+**Do candidates see their scores?**
+No. Candidates, and companies, never see scores, rubrics or evaluation notes (D4, FR-2.7). During ID review the candidate sees only "Please wait. We'll get back to you on that."
+
+**Is a candidate ever rejected automatically?**
+No. The AI scores and recommends; a Super admin decides at every gate (D1, D2). A recommendation of "Do not proceed" leaves the card waiting in Pre-screened until a Super admin decides (AC-2.1).
+
+**What happens if a candidate fails a stage?**
+A Super admin declines at the gate and the card moves to Not selected, which shows which gate. The candidate gets the same neutral not-selected email as everyone else, sent no sooner than 24 hours after their last step. Their record, scores and history are kept.
+
+**Can a Not selected candidate apply again?**
+Yes, after 3 months (D12). If they apply earlier, a duplicate flag links the accounts and the card waits in On hold, then moves to ID review once 3 months have passed. The candidate sees only "Please wait" and is never told about the waiting period (AC-2.4).
+
+**What do candidates have to provide at sign-up?**
+Full name, email, mobile, CV (PDF or DOCX), GitHub and LinkedIn profile URLs, track, current city and country, plus a government ID type and two images (front and back). Other links such as a portfolio are optional. Consent for AI evaluation, interview recording, use of public GitHub data and sharing the profile with companies is accepted before any data is collected (FR-1.1 to FR-1.15).
+
+**What if the CV cannot be read?**
+The candidate fills the fields by hand and sign-up continues (AC-1.2). A GitHub account with no public repositories also continues; the record shows "no public activity" (AC-1.3).
+
+**What if the ID photo is blurred?**
+A Super admin chooses "Ask for a new upload" with a reason. The candidate gets a link and the reason by email. If they do not upload again within 7 days they get one reminder, and after 14 days the card moves to Removed (AC-1.6, AC-1.8).
+
+**How long is the voice interview and what does it cover?**
+10 to 15 minutes. A voice AI agent covers communication clarity and the depth and truth of resume claims, using only the screening interview rubric. Questions adapt to answers and to the CV, so no two candidates get the same script (FR-3).
+
+**What if the connection drops during the voice interview?**
+The candidate can rejoin within 15 minutes and continue (AC-3.2). If they end before 10 minutes they are scored on what was covered and the card is marked incomplete for the Super admin (AC-3.3).
+
+**What if the interview link expires?**
+The card moves to Removed. If the candidate emails support, Ops can send a fresh link with one click and the card returns to Voice interview invited. The old link stops working (AC-3.4).
+
+**Can candidates use AI tools in the work trial?**
+Yes, any tool, at their own cost, disclosed in the pull request. Scoring rewards judgment, not the tool (D11). The trial uses the candidate's own editor; Smartdude builds no workspace or AI gateway (D7).
+
+**What happens if a candidate misses the trial deadline?**
+If there is no pull request at the deadline the card moves to Removed, the candidate gets the not-selected email and repository access ends (AC-4.3). Ops can extend a deadline once, with a reason (AC-4.4).
+
+**Do members have to take every job?**
+No. Each match has Opt in and Opt out buttons, opting out asks for an optional reason, and a member can pause matches and resume them with one click (FR-6).
+
+## Ops
+
+**What can Ops do on the board?**
+See every card and record, add notes, resend invites, change a deadline, assign tasks or interviewers, manage leads and clients, enter jobs and build shortlists. Ops cannot approve or decline a stage move, and cannot delete a candidate record or a score (BD-7, users and roles).
+
+**Why can I not drag a card to the next column?**
+Columns 1, 3, 5, 7 and 8 are approval gates. Only a Super admin can approve or decline there, by button, never by dragging (BD-2).
+
+**What does Removed mean and can I reverse it?**
+Removed means the candidate withdrew by missing a deadline or an interview, or by letting a link expire. It is not a quality decision, and Ops can reinstate the card (D5).
+
+**Which cards are highlighted?**
+Cards over a target time for their column are highlighted. Each card shows name, track, days in column, latest score and any flag (BD-1).
+
+**How does Ops choose who gets a job opportunity?**
+Ops sees a ranked list with each member's match score and the reasons. Members whose engagement interest or location does not fit are excluded, with the reason shown. Ops selects who is invited (FR-7.4 to FR-7.5).
+
+**What if few members score well on a job?**
+Ops fills the missing fields before approval when the description is vague, and can widen the selection when a gap appears at approval (AC-7.1, AC-7.2).
+
+## Super admin
+
+**What can only a Super admin do?**
+Approve or decline every stage move, admit members to the Community, verify government IDs, build invoices, manage rubrics, tracks, task pools and settings, edit email text, and approve jobs and shortlists.
+
+**Can a Super admin approve a candidate the engine marked Do not proceed?**
+Yes. The approval stands and both the recommendation and the decision are recorded (AC-2.2).
+
+**How are invoices created?**
+By hand. The Super admin types every amount, writes the fee, and adds a Razorpay payment link. The product does not calculate fees in this release (FR-13, D10, D17). Only a Super admin can create, edit or see invoices.
+
+**Can a Super admin act on many cards at once?**
+Yes. Several cards can be approved or declined at once (BD-3).
+
+## Companies
+
+**Do companies get an account?**
+No. Companies see shortlists through a private, unguessable link with no account and no email code (D8, D14).
+
+**What does a company see?**
+A clean shortlist page and a full profile page per candidate, showing only fields marked "Shown to companies". Never scores, rubric results, interview notes, compensation or a resume file (FR-9.4). Nationality is also never shown (D13).
+
+**How long does the link last?**
+14 days by default (an Admin setting). Ops can revoke it, and every view is logged. An expired or revoked link shows "This link has expired" with a contact email (AC-9.4).
+
+**Can a company request an interview?**
+Yes, from the shortlist or any profile. The scheduler agent offers slots from the candidate's availability and books the call for both. Ops and the candidate are notified and the match becomes Interview requested (AC-9.3).
+
+**How fast will a company get profiles?**
+The aim is 48 to 72 hours from Super admin approval of the job. No number of candidates is promised (D9).
+
+**What if a candidate withdraws after the link is sent?**
+Their profile is removed from the link and Ops is notified (AC-9.5).
+
+## Interviewers
+
+**What does an interviewer see?**
+The candidate's profile, CV and trial brief, plus read access to the trial repository and pull request. They do not see AI scores until they submit their own evaluation form (FR-5.3, FR-5.4).
+
+**When must the form be submitted?**
+Within 24 hours. If it is not, the interviewer gets a reminder, and Ops is alerted at 48 hours (AC-5.4).
+
+**How are interviewers paid?**
+Manually each month from the interview log (D15).
+
+## Rubrics
+
+**Who decides how candidates are scored?**
+Rubrics come from research. Each is justified in writing and used only after founder sign-off, with sign-off, author and date stored (FR-10.2, FR-10.3, D6).
+
+**Can a rubric change?**
+Yes. Rubrics are versioned settings a Super admin can edit without engineering work. Every score stores the rubric version used, and changes apply to new scores only (FR-10.4).
+
+**How do we know AI scores can be trusted?**
+Before an AI-scored rubric goes live, senior engineers score a sample by hand and the AI's agreement with them is checked. The agreement measure and go-live bar are the output of RT-10.
+
+**What may never be used in scoring?**
+Institution name, gender, age, religion, caste, nationality and photo. Nationality is only used to filter jobs by eligibility (FR-10.6, FR-2.7).
+
+## Privacy and data
+
+**Is anything ever deleted?**
+Declining, removing or pausing a candidate never deletes their record, scores, recordings or history (FR-12.1). Only the candidate's own deletion request, as the law requires, removes data. Government ID images are deleted after a retention period set with legal counsel; the approval decision is kept (FR-12.7).
+
+**Who sees government ID images?**
+Only a Super admin, and every view is logged (FR-12.7).
+
+**Who sees recordings and scores?**
+Only Ops, Super admin and the assigned interviewer (FR-12.3).
+
+**What are the retention periods?**
+Not specified in the PRD. They are confirmed by legal counsel before launch (FR-12.4).
+
+**Is the audit record editable?**
+No. It stores who did what and when for every score, approval, decline, override, stage move, rubric change, shortlist share and view of a recording (FR-12.2).
+
+## Technical
+
+**What is the stack?**
+Next.js web app, a NestJS API on Fastify with Drizzle, BullMQ workers on Redis, Python AI and voice services, Postgres 16 with row-level security, S3 with KMS, and Claude. See [Platform architecture](/docs/knowledge-base/19-platform-architecture-conceptual) and [System architecture](/docs/architecture/system-architecture).
+
+**Which Dec 7 features are not built?**
+The AI gateway app, the Persona and Rekognition adapters, automatic fee calculation use, and WhatsApp. See [Release scope versus baseline](/docs/architecture/release-scope-vs-baseline).
+
+**Does candidate code run on Smartdude servers?**
+No. Only a GitHub repository and pull request are read.
+
+**Why does principle P2 not apply this release?**
+P2 says code computes every amount. This release's invoices are typed by a Super admin (FR-13), so P2 is documented as a release-scoped exception that resumes when automatic fee calculation returns. See [ADR 0006](/docs/adr/0006-manual-invoicing-and-principle-p2).
+
+**Where do analytics come from?**
+Every stage records an event (who, card, from, to, score, time) through one `track()` call (FR-12.6). See [Appendix B](/docs/knowledge-base/24-appendix-b-analytics-events).
+
+**How does the scheduler agent work?**
+Not specified in the PRD beyond booking technical interviews and company interviews (D16). It needs a calendar provider.
+
+Related pages: [Glossary](/docs/knowledge-base/22-glossary), [When things go wrong](/docs/knowledge-base/17-when-things-go-wrong), [Roadmap](/docs/knowledge-base/20-roadmap-and-what-follows).

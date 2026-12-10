@@ -1,0 +1,97 @@
+---
+title: "Work trial and GitHub"
+description: "How the work trial runs through a GitHub App: private repository from a template, brief by email, pull request detection, deadline cut-off and the trial report. No workspace or gateway."
+---
+
+<RoleBadge roles={["sde", "ai", "qa"]} />
+
+# Work trial and GitHub
+
+The work trial runs in the candidate's **own editor with their own AI tools** and is handed in as a pull request (D7). SmartDude builds no editor, workspace or AI gateway. The only platform pieces are a **GitHub App**, a per-candidate private repository from a task template, deadline tracking and the trial report engine.
+
+> [!NOTE]
+> Sketches are **illustrative**. Behaviour follows the PRD dated Dec 9, 2026. The Dec 7 draft design (hosted Codespaces, `apps/gateway`, token budgets, `trial_events` capture) is not part of this release; see [Release scope vs baseline](/docs/architecture/release-scope-vs-baseline).
+
+## Flow
+
+```mermaid
+sequenceDiagram
+    participant S as Super admin
+    participant O as Ops or auto-assign
+    participant A as apps/api
+    participant G as GitHub App
+    participant E as SES
+    participant C as Candidate
+    participant T as services/ai trial report
+    S->>A: Approve voice interview
+    O->>A: Assign task from the track pool
+    A->>G: Create private repo from the template
+    A->>G: Grant candidate access
+    A->>E: Email brief, repo link and deadline
+    A->>A: Card moves to Work trial assigned
+    C->>G: Work in own editor, push, open pull request
+    G-->>A: Pull request event
+    A->>T: Produce trial report
+    T-->>A: Scores with cited lines, commits or write-up
+    A->>A: Card moves to Trial submitted
+    S->>A: Approve or decline
+```
+
+## Task pool and assignment
+
+| Item | Rule | PRD |
+|---|---|---|
+| Pool | Each track has a pool of trial items; Super admin manages it | FR-4.1 |
+| Item | Detailed brief, repository template, resources, expected effort, default deadline | FR-4.1 |
+| Brief | States goal, acceptance criteria, constraints, what the pull request must contain (code, plan, decisions, how AI was used) and the deadline | FR-4.2 |
+| Assignment | On voice interview approval, by Ops or automatically; a candidate never gets a task they had before | FR-4.3 |
+| Delivery | Private repository from the template and the brief by email; within 5 minutes (AC-4.1) | FR-4.4, AC-4.1 |
+| AI tools | Any AI tool, at the candidate's cost, disclosed in the pull request; scoring rewards judgment, not the tool | D11 |
+
+## GitHub App responsibilities
+
+| Responsibility | Detail |
+|---|---|
+| Create repo | One private repository per candidate from the task template |
+| Candidate access | Granted at assignment, ends at Removed (AC-4.3) |
+| Interviewer access | Read access to the trial repository and pull request before the technical interview, with the ability to comment on code (FR-5.3, AC-5.1) |
+| PR detection | Webhook on pull request opened; the first pull request before the deadline counts as the submission |
+| Cut-off | Commits after the deadline are not evaluated (FR-4.6): the report is built against the last commit at or before the deadline |
+| Deadline extension | Ops can extend once, with a reason; the new deadline is emailed (FR-4.7, AC-4.4) |
+| No PR at deadline | Card moves to Removed, not-selected email sent, repository access ends (FR-4.7, AC-4.3). Ops can reinstate (D5) |
+
+Webhooks go through the signed-and-idempotent handling described on [Notifications and workers](/docs/architecture/notifications-and-workers).
+
+## Candidate code is never executed
+
+Principle P8 (trial isolation) is satisfied differently this release. Candidate code runs only on the candidate's own machine. SmartDude servers **read** the repository and pull request (diffs, commits, files, write-up) through the GitHub API and **never build, run or test candidate code**. Any automatic test signal in the report is Not specified in the PRD; research ticket RT-5 decides what is automatic and what needs AI or human judgment.
+
+## Trial report pipeline
+
+1. A pull request exists before the deadline (AC-4.2).
+2. The worker enqueues a report job. The AI service fetches the repository state at the cut-off, the pull request write-up and the brief.
+3. It scores against the active work trial rubric (FR-10): requirements met, code quality, architecture, planning, testing, how AI was used, and the pull request write-up.
+4. Each score cites lines, commits or the write-up.
+5. The report is stored on the card, which moves to Trial submitted. Target: report ready within 24 hours (AC-4.2).
+6. The Super admin approves (technical interview is scheduled) or declines (Not selected, neutral email) (FR-4.9).
+
+## Similarity flag (AC-4.5)
+
+When two submissions are highly similar, both are flagged on their cards for the Super admin. The similarity method and threshold are Not specified in the PRD (RT-5 and RT-6 may inform it). The flag never rejects anyone.
+
+## Decisions and open items
+
+| Item | Status |
+|---|---|
+| Editor plugin to capture AI use | Undecided; research ticket RT-6 (feasibility, privacy and consent) |
+| Workspace, Codespaces, gateway, proxy | Not built (D7) |
+| Hosting of any similarity or report tooling | Not specified in the PRD |
+
+## Related pages
+
+- [AI architecture](/docs/architecture/ai-architecture)
+- [FR-4 requirements](/docs/prd/fr4-work-trial)
+- [The work trial (knowledge base)](/docs/knowledge-base/07-the-work-trial)
+- [Providers and adapters](/docs/architecture/providers-and-adapters)
+
+Source: Ingested from the PRD dated Dec 9, 2026, section FR-4, FR-5 and Decisions D7 and D11.

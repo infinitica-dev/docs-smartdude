@@ -1,14 +1,14 @@
 ---
 title: "API overview"
-description: "Conventions for the SmartDude NestJS-on-Fastify API: modules, OpenAPI, auth, Zod contracts, webhooks, errors, rate limits and write-path rules."
+description: "Conventions for the SmartDude NestJS-on-Fastify API: OpenAPI, Zod contracts, one-time code auth, role guards, button-driven approvals, public shortlist link endpoints and webhooks."
 ---
 
 <RoleBadge roles={["sde", "qa", "ai"]} />
 
-`apps/api` is a NestJS 12 application running on **Fastify**. It is the modular monolith that holds all business logic, one module per domain, with Drizzle ORM on Postgres 16. Interactive OpenAPI documentation is served at `/api/docs`. The shapes of every request, response and event come from `packages/contracts` (Zod 4), which is the single source of truth between teams (**P9 Contracts first**).
+`apps/api` is a NestJS application running on **Fastify**. It is the modular monolith that holds all business logic, one module per domain, with Drizzle ORM on Postgres 16. Interactive OpenAPI documentation is served at `/api/docs`. The shape of every request, response and event comes from `packages/contracts` (Zod), the single source of truth between teams (**P9 Contracts first**).
 
 > [!NOTE]
-> The resource groups and operations below are **illustrative**. They are implied by the PRD and the module list in the architecture, not a copy of the generated OpenAPI document. `/api/docs` is the reference for exact routes.
+> The resource groups below are **illustrative**. They are implied by the Dec 9 PRD and the architecture baseline, not a copy of the generated OpenAPI document. `/api/docs` is the reference for exact routes.
 
 ## Conventions
 
@@ -16,186 +16,109 @@ description: "Conventions for the SmartDude NestJS-on-Fastify API: modules, Open
 |---|---|
 | HTTP layer | Fastify under NestJS; see [ADR 0003](/docs/adr/0003-fastify-http-layer) |
 | Documentation | OpenAPI at `/api/docs` |
-| Contracts | Zod schemas in `packages/contracts`. Change the contract first, then the mocks, then the consumers. Contracts are frozen per iteration |
-| Validation | Every request body, query and param is validated against a Zod contract at the edge; invalid input is rejected before reaching a service |
+| Contracts | Zod schemas in `packages/contracts`. Change the contract first, then mocks, then consumers; contracts are frozen per iteration |
+| Validation | Every body, query and param is validated against a Zod contract at the edge; invalid input never reaches a service |
 | Data access | Drizzle ORM; Postgres RLS enforces role access (see [RLS and access](/docs/database/rls-and-access)) |
-| Time | Timestamps in UTC; clients display in IST (plus the user's local zone) |
-| Money | Integer paise and basis points only |
+| Time | UTC in storage and payloads; clients show IST plus local zone |
+| Money | Integer paise. In this release invoice amounts are typed by the Super admin (FR-13.1); the API stores them and never computes a fee. See [Invoicing and payments](/docs/architecture/invoicing-and-payments) |
 | Language and currency | English and INR |
 | Providers | Reached only through adapters in `packages/adapters`, each with a mock |
+| Write paths | Every write writes an audit entry and calls `track()`; consent is checked wherever data is collected |
+| Errors | Typed error contracts; no stack traces or personal data in responses. Exact error shape is in `/api/docs` |
 
-## Modules by area
-
-The API modules live in `apps/api/src/modules`. See [API domain modules](/docs/architecture/api-domain-modules) for responsibilities.
-
-| Area | Modules |
-|---|---|
-| Identity and access | auth, rate-limit, consent, privacy, audit |
-| Candidate journey | candidates, cv, light-id, idv (government ID check), interviews, proctoring, trials, screening, scoring |
-| Defense | defenses, interviewers |
-| Client side | profiles (Vetted Profile), clients, jobs, matching, shortlists, offers |
-| Money and outcomes | placements, billing, outcomes |
-| Platform | ops, admin-settings, notifications, analytics, integrations |
-
-## Authentication
+## Authentication and roles
 
 | Rule | Detail |
 |---|---|
-| Methods | Email and password (Argon2id, checked against breached-password lists, at least 10 characters) or Google. A Google account and a password account with the same email are one account |
-| One-time code | **Every** sign-in requires a one-time code by email or SMS (the user chooses each time): valid 5 minutes, 3 attempts, resend after 30 seconds, at most 5 per hour |
-| Reset | Email link plus a one-time code |
-| One active device | A new sign-in signs out every other device; a device with a live session (AI interview, job-fit interview, live defense) keeps it until the session ends and is then signed out |
-| Notification | The user is emailed whenever a new device signs in |
-| Session lock | Redis holds the session lock |
-| Not sign-in methods | LinkedIn and GitHub URLs are profile data, not sign-in methods |
+| Sign-in | Email (or Google) with a one-time code (FR-1.1). All internal roles sign in with email and a one-time code (Users and roles) |
+| One-time code parameters | The baseline gives validity 5 minutes, 3 attempts, resend after 30 seconds, at most 5 per hour. The PRD does not restate them; confirm against the shipped setting |
+| Company viewers | No account. They use the shortlist link only (D8, D14) |
+| Role guards | NestJS guards reject a route call by a role that has no business with it, then RLS enforces row and column visibility |
+| Roles | Candidate, Community member, Ops, Super admin, Interviewer. Company viewer is represented by a link token, not a role grant |
 
-Details are in [Auth and sessions](/docs/architecture/auth-and-sessions).
+Details: [Auth and sessions](/docs/architecture/auth-and-sessions).
 
-### Role-based access control
+## Approvals are button-driven
 
-Five roles: Candidate, Client, Interviewer, Ops, Admin. Authorisation is two layers.
+<Callout type="warn">
+No endpoint moves a card forward without a Super admin approval event. Approval and decline are explicit actions, never a side effect of a drag, a score or a timer (D1, D2).
+</Callout>
 
-1. **API guards** reject a request for a role that has no business calling the route (for example a Candidate calling an Ops queue).
-2. **Postgres RLS** enforces row and column visibility regardless of what the service code does (see [RLS and access](/docs/database/rls-and-access)).
-
-Both layers must pass. Admin-only routes cover settings and the interviewer pool.
-
-## Request validation and contracts
-
-- Every endpoint declares its input and output with a schema from `packages/contracts`.
-- DTO types are inferred from the schemas; there is no hand-written duplicate type.
-- State machines and the money calculator also live in `packages/contracts`, so clients and server agree on legal transitions and amounts.
-- Responses never include fields the caller's role must not see; shaping is done in the module and checked by RLS.
-
-## No endpoint accepts typed money amounts
-
-**P2 Code computes every amount.** No API accepts a typed fee, GST, credit or refund amount. An endpoint may accept the facts the calculator needs (for example an offered first-year CTC recorded by the client, a joining confirmation, a guarantee exit date) and the server derives the amount.
-
-| Amount | How it is derived |
+| Rule | Detail |
 |---|---|
-| Placement fee | max of 10% of the fee base and Rs 50,000 (proposed default, Admin settings), from the offered first-year CTC |
-| GST | 18%, as CGST and SGST for a client in the same state, IGST across states, from the client's GST details |
-| Refund | Sliding scale of the fee by exit period (75, 50, 25 percent for days 1 to 30, 31 to 60, 61 to 90; proposed defaults) |
-| Tax deducted at source | Client pays net and uploads the certificate; the deducted amount is tracked |
+| Gates | Columns 1, 3, 5, 7 and 8 and the shortlist are approval gates; each has an approve action and a decline action |
+| Who | Only Super admin may call approve or decline. Ops calls return a forbidden response |
+| Decline | Requires a reason from the short list plus an optional note (BD-2) |
+| Bulk | A Super admin can approve or decline several cards at once (BD-3); each card still gets its own approval event |
+| Approval event | The action writes an approval event and the state engine performs the transition in the same transaction; the move records who, card, from, to, score and time |
+| Engine recommendations | Scores and Proceed or Do not proceed are inputs to the decision, never actions. A Super admin may approve against a Do not proceed (AC-2.2) |
+| Automatic moves | Only the PRD cases: Removed for expired link, missed trial deadline, second interview no-show, no ID re-upload after 14 days (D5, AC-1.8); and On hold to ID review after 3 months (AC-2.4). Ops can reinstate Removed cards |
+| Idempotency | Approve and decline calls carry an idempotency key so a double click cannot send two emails |
+| Emails | An approve or decline sends the matching email automatically; the not-selected email waits at least 24 hours after the last step (FR-11.3) |
 
-Example: offered CTC of Rs 12,00,000 gives a fee of Rs 1,20,000 plus GST Rs 21,600 for an invoice of Rs 1,41,600. Ops can apply a credit or refund only through the guarantee rules, with a reason. Any attempt to send an amount field to a billing route fails contract validation.
+## Resource groups (illustrative)
 
-## Write-path rules
-
-Every write path, without exception:
-
-1. **Checks consent** wherever data is collected (purpose, version, time).
-2. **Writes an audit entry** (who, what, when, why) in the same transaction.
-3. **Calls `track()`** with one of the defined events.
-4. **Goes through the state engine** for any state transition.
-5. **Stamps the settings version** used for automated decisions.
-6. **Requires an override record with a written reason** for a human change to a score, level, status or fee.
-
-See [Audit and events](/docs/database/audit-and-events).
-
-## Idempotency and webhooks
-
-Inbound provider callbacks are handled by the `integrations` module with processing done by workers (`apps/workers`, BullMQ on Redis).
-
-| Provider | Direction | Purpose |
+| Group | Illustrative operations | Roles |
 |---|---|---|
-| Razorpay | Inbound webhook | Payment status updates; receipts; refund results. Status becomes Paid within 15 minutes of payment |
-| Persona | Inbound webhook | Government ID check result (pass, fail, review) |
-| GitHub | Inbound webhook (GitHub App) | Trial repository and workspace events |
-| LiveKit | Inbound webhook | Room and recording events for voice sessions |
+| Auth | Request one-time code, verify code, sign out | Public (request), then signed-in roles |
+| Sign-up | Save a step, upload CV and ID images (JPG, PNG or PDF, 5 MB each), read CV into fields, submit | Candidate |
+| Board | List and filter cards, open a card, add note, resend invite, change deadline, assign task or interviewer, put on hold, reinstate | Ops, Super admin |
+| Approvals | Approve or decline one or many cards, with reason | Super admin |
+| ID review | View ID images (logged), approve, ask for new upload, decline | Super admin |
+| Interviews | Create voice interview session, rejoin, end; resend link; get transcript and score | Candidate (own session), Ops, Super admin |
+| Trial | Manage trial pool, assign item, extend deadline once, read submission and report | Super admin (pool), Ops, Interviewer (assigned read) |
+| Technical interview | Assign interviewer, submit evaluation form | Ops, Interviewer |
+| Community | Profile read and edit, preview as company, pause or resume matches | Community member |
+| Jobs and matching | Create job, confirm structured fields, approve job, list match scores, invite members, opt in or out | Ops, Super admin, Community member |
+| Fitment | Start fitment interview from opt-in, read result | Community member, Ops |
+| Shortlists | Build and order, approve, send link, revoke, view log | Ops, Super admin |
+| CRM | Leads, clients, contacts, timeline | Ops, Super admin |
+| Invoices | Create, edit, send, mark Paid, Part paid or Cancelled, list, download PDF | Super admin only |
+| Rubrics and settings | Create version, sign off, activate; tracks, ID types, windows, email text | Super admin |
+| Candidate data | View, download, correct, request deletion | Candidate, Community member |
+| Public leads | Submit I'm Hiring form (spam-protected) | Public |
 
-Rules for every webhook endpoint:
+## Public shortlist link endpoints
 
-- **Verify the provider signature** before parsing anything else.
-- **Idempotent processing:** store the provider event id and ignore duplicates, so a retried delivery never double-applies.
-- **Acknowledge fast, work in the queue:** validate, persist, enqueue, return success; the worker does the rest and retries safely.
-- **Audit and `track()`** as for any write path.
-- **Adapter and mock:** each provider sits behind an adapter with a mock, so `pnpm dev` and tests need no real provider.
-- **Failure behaviour (P5):** when a provider is down, the affected step pauses safely, the user is told and Ops is alerted; no step is silently skipped. Examples from the PRD: Persona unavailable keeps the AI interview result valid for 30 days; a failed refund is retried automatically and Ops is alerted after the second failure.
+The only unauthenticated, data-bearing endpoints. They take the link token and return company-safe data.
 
-Client-facing mutating routes that could be retried (for example, recording an offer, confirming joining) should be safe to repeat; the state engine rejects a transition that has already happened.
-
-## Error model
-
-| Aspect | Convention |
+| Endpoint (illustrative) | Behaviour |
 |---|---|
-| Format | One consistent JSON error shape with a stable machine code, a human message and a request id |
-| Validation | A schema failure returns a 400-class error listing the failing fields |
-| Authentication | 401 for missing or expired session; a signed-out device receives a clear reason |
-| Authorisation | 403 for a role or RLS denial. The denied attempt is logged where the PRD requires it (ID images, recordings) |
-| Not found | 404, also used where revealing existence would leak data |
-| State conflict | 409 for an illegal state-machine transition |
-| Rate limit | 429 with a retry hint |
-| Provider outage | A clear unavailable response; the step is paused and Ops sees the outage |
+| Open shortlist by token | Returns the list: photo, name, headline, location, years of experience, top 5 skills, engagement interest, availability. Logs the view |
+| Open profile by token and candidate id | Returns one profile page. Only the candidate on that link; only fields marked Shown to companies |
+| Request interview | Starts the scheduler agent flow; notifies Ops and the candidate; match becomes Interview requested |
+| Expired or revoked token | The "This link has expired" page with a contact email; no data. Same response for an unknown token |
 
-> [!NOTE]
-> The exact JSON field names are defined by the shared error contract in `packages/contracts`. This page states the convention, not the field list.
+Rules: the token is unguessable and stored hashed; links expire after 14 days (Admin setting); Ops can revoke; every view is logged (FR-9.3); no score, rubric result, interview note, compensation, nationality or resume file is ever returned (FR-9.4, D13).
 
-## Rate limits
+## Webhooks and inbound events
 
-The `rate-limit` module uses Redis. The PRD fixes the following limits, enforced server-side.
-
-| Surface | Limit |
-|---|---|
-| One-time code attempts | 3 attempts per code |
-| One-time code validity | 5 minutes |
-| One-time code resend | After 30 seconds, at most 5 per hour |
-| Failed code recovery (AC-1.2) | A new code can be requested after 15 minutes |
-| Selfie retakes | Up to 3 |
-| ID image retakes | Up to 3, then another document |
-
-Other limits (per-IP, per-user, per-route) are applied by the same module; their values are not specified in the PRD.
-
-## Resource groups per module (illustrative)
-
-| Module | Resource groups | Main operations implied by the PRD |
+| Source | Use | Notes |
 |---|---|---|
-| auth | Sessions, one-time codes, devices | Sign in, request and verify code, reset password, sign out a device, view current device |
-| consent | Consent records | Record consent per purpose with version, withdraw, list |
-| privacy | Data requests | View, download, correct, request deletion (completes within 30 days) |
-| audit | Audit entries | Append (internal), read for Ops and Admin |
-| candidates | Candidate profile, stage | Create, update claimed fields, resume sign-up progress |
-| cv | CV uploads, extractions | Upload (PDF or DOCX up to 5 MB), read fields, edit and confirm, choose track |
-| light-id | Light ID checks | Verify email and mobile, submit selfie, duplicate and name flags |
-| idv | Government ID checks | Start, receive result, Ops review |
-| interviews | AI interviews | Invite, start, rejoin, summary, dispute |
-| proctoring | Face-match checks | Match at start and random points, raise integrity flag |
-| trials | Work trials | Choose start time, open workspace, extend (Ops, with reason), submit |
-| screening | Session Q&A, consistency flags | Invite, take, review flag |
-| scoring | Scores and reports | Read score report, feedback report, grader status |
-| defenses | Defenses, slots | List slots, book, reschedule, cancel, rebook |
-| interviewers | Pool, conflicts, defense log | Declare conflict, prep pack, submit rubric and verdict, monthly log export |
-| profiles | Vetted Profiles | Read own profile, edit allowed fields, pause or resume, status |
-| clients | Companies and users | Onboard, verify business, accept agreement, billing contact and GST |
-| jobs | Jobs, Job Profiles | Create by skill or role, paste description, confirm, approve, pause, cancel |
-| matching | Matches, invites | Rank, invite top 10, opt in within 24 hours, job-fit interview |
-| shortlists | Shortlist links, views | Pick 3 per opening (Ops), open link, decide Book interview or Not a fit |
-| offers | Offers | Record offer, answer within 72 hours, joining confirmation |
-| placements | Placements | Track states, request replacement, guarantee claim |
-| billing | Invoices, payments, credits, refunds | Generate on joining confirmation, send payment link, track TDS, apply credit or refund through rules |
-| outcomes | Ratings, outcome records | Submit day 30, 60, 90 ratings, joining check, exit reason |
-| ops | Queues, pipeline board, overrides | List timed queues, resolve items, override with reason, search |
-| admin-settings | Versioned settings | Read, change (Admin), history |
-| notifications | Messages | Send with quiet hours, fallback, preferences |
-| analytics | Metrics | Dashboard reads, monthly fairness report |
-| integrations | Webhook receivers | Razorpay, Persona, GitHub, LiveKit |
+| GitHub | Pull request opened, updated or merged events for trial repositories; commits after the deadline are ignored (FR-4.6) | Signature verified; handled idempotently. Detection can also be polled; the choice is not specified in the PRD |
+| Email provider (SES) | Delivery status for the email log (FR-11.4) and inbound replies to the Ops inbox (FR-11.2) | Verified and idempotent |
+| Razorpay | Not used for status in this release. The Super admin adds a payment link by hand and marks the invoice Paid, Part paid or Cancelled by hand (FR-13.2, FR-13.4). If a Razorpay webhook is added later, it needs an ADR | Payment status is marked by hand |
+| Voice and calendar | Session events from the voice service; calendar events from the scheduler agent's calendar provider | Details of the scheduler agent are Not specified in the PRD |
 
-Routes under `ops` and `admin-settings` are for the `(ops)` portal; the other portals are `(candidate)`, `(client)` and `(interviewer)`.
+All webhook endpoints verify a signature, are idempotent on the event id, and write an audit entry for state changes.
 
-## Testing the API
+## Rate limits and abuse protection
 
-| Level | Tool |
+| Surface | Protection |
 |---|---|
-| Unit | Vitest |
-| API | Supertest (contract, guard and RLS checks) |
-| End to end | Playwright with axe |
-| Load | k6 |
-| Provider isolation | Mocks from `packages/adapters`, MSW handlers from `packages/testing` |
+| One-time code requests | Rate limited per account and per address |
+| I'm Hiring form | Spam protection (FR-14.2); email and phone validated |
+| Public link endpoints | Rate limited; constant-time token compare |
+| Sign-up uploads | File type and size checks at upload; too small or non-image files refused (FR-1.11) |
+
+Numeric limits other than the one-time code rules are not specified in the PRD.
 
 ## Related
 
 - [API domain modules](/docs/architecture/api-domain-modules)
-- [Auth and sessions](/docs/architecture/auth-and-sessions)
-- [Money and billing engine](/docs/architecture/money-and-billing-engine)
+- [Data model](/docs/database/data-model)
+- [Ops board and approvals](/docs/architecture/ops-board-and-approvals)
 - [Providers and adapters](/docs/architecture/providers-and-adapters)
-- [Audit and events](/docs/database/audit-and-events)
+- [Threat model](/docs/security/threat-model)
+
+Source: Ingested from the PRD dated Dec 9, 2026, sections Users and roles, Candidate stages and the Ops board, FR-1, FR-9, FR-11, FR-13 and FR-14; engineering structure from the architecture baseline.

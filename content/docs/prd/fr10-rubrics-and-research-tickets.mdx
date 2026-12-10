@@ -1,0 +1,60 @@
+---
+title: "FR-10 Rubrics and research tickets"
+description: "Every score comes from a researched, founder-signed, versioned rubric. Includes the rubric table, FR-10.1 to FR-10.6 and research tickets RT-1 to RT-10."
+---
+
+<RoleBadge roles={["sde","ai","qa","mgmt"]} />
+
+Every score in the product comes from a rubric our team researched and justified. No rubric goes live until the founders have reviewed and approved the reasoning behind it.
+
+## Rubrics
+
+| Rubric | Used in | Must cover at least | Research ticket |
+| --- | --- | --- | --- |
+| Pre-screening | [FR-2](/docs/prd/fr2-pre-screening) | Relevant experience for the track, project substance, public code evidence | RT-1, RT-2 |
+| Screening interview | [FR-3](/docs/prd/fr3-screening-voice-interview) | Communication clarity, depth and truth of resume claims | RT-3 |
+| Work trial | [FR-4](/docs/prd/fr4-work-trial) | Requirements met, code quality, architecture, planning, testing, use of AI, written explanation | RT-4, RT-5, RT-6 |
+| Technical interview form | [FR-5](/docs/prd/fr5-technical-interview) | Ownership of the code, depth of reasoning, code review response, AI judgment, communication | RT-7 |
+| Matching | [FR-7](/docs/prd/fr7-job-intake-and-matching) | Skill fit, experience fit, engagement type, location and time zone | RT-8 |
+| Fitment | [FR-8](/docs/prd/fr8-fitment-voice-interview) | Motivation, interest in the domain, working style, expectations | RT-9 |
+
+## Requirements
+
+| ID | Requirement |
+| --- | --- |
+| FR-10.1 | Each rubric has dimensions, a 1 to 5 scale per dimension with a description of what 1, 3 and 5 look like, weights, and a recommendation rule. |
+| FR-10.2 | Each rubric comes with a written justification: why each dimension is there, what evidence supports it, and what it deliberately leaves out. |
+| FR-10.3 | A rubric is used only after founder sign-off. Sign-off, author and date are stored. |
+| FR-10.4 | Rubrics are versioned settings that Super admin can edit without engineering work. Every score stores the rubric version used. Changes apply to new scores only. |
+| FR-10.5 | Before an AI-scored rubric goes live, senior engineers score a sample by hand and the AI's agreement with them is checked (RT-10). |
+| FR-10.6 | No rubric uses institution name, gender, age, religion, caste, nationality or photo to score a candidate. Nationality is used only to filter jobs by eligibility. |
+
+## Research tickets
+
+Each ticket ends in a written recommendation and justification that the founders review. Rubric tickets end with a rubric ready for sign-off under FR-10.
+
+| ID | Ticket | Question to answer | Done when |
+| --- | --- | --- | --- |
+| RT-1 | What a strong profile is | Which signals in experience, projects and code predict a strong engineer, per track and level? What are the red flags? | Pre-screening rubric with justification, tested on profiles labelled by senior engineers |
+| RT-2 | GitHub as evidence | Which public GitHub signals are reliable, and how do we discount forks, tutorial clones and generated code? | List of signals, how each is read, and how each can be gamed |
+| RT-3 | Screening interview design | How do we judge communication clarity and test resume claims in 10 to 15 dynamic minutes? | Screening interview rubric, question strategy and sample transcripts scored |
+| RT-4 | Work trial tasks | What makes a task fit the effort, test real skill and resist copying, per track and level? | Pool of at least 3 tasks per track, each tried by 2 internal engineers |
+| RT-5 | Judging code, architecture and planning | How do we score code quality, architecture and planning from a pull request? What is automatic, what needs AI or human judgment? | Work trial rubric tried on 10 sample pull requests |
+| RT-6 | How candidates use AI | What can we learn about AI use from the pull request and write-up? Is an editor plugin (VS Code and others) worth it, and what would candidates consent to? | Recommendation, with a feasibility and privacy note |
+| RT-7 | Technical interview form | What should the interviewer judge, and how do we keep interviewers consistent? | Interview rubric, interviewer guide and a calibration plan |
+| RT-8 | Matching | Which factors and weights rank members for a job? How do we explain a score to Ops? | Matching rubric tested on 5 real job descriptions |
+| RT-9 | Fitment | What predicts a good fit and a candidate who stays: motivation, working style, expectations? What is fair to ask? | Fitment rubric with justification and question bank |
+| RT-10 | Trusting AI scores | How closely must AI scores agree with expert scores before we rely on them, and how do we keep checking? | Agreement measure, go-live bar and a review routine |
+
+> [!NOTE]
+> The source PDF interleaves the columns of this table. Each ticket was paired with its question and "done when" by order and meaning.
+
+## Related
+
+- [Decisions](/docs/prd/decisions) (D2, D4, D6, D13)
+- [FR-6 Community profile and dashboard](/docs/prd/fr6-community-profile-and-dashboard)
+- [FR-12 Data, audit and privacy](/docs/prd/fr12-data-audit-and-privacy)
+- [Rubrics and scoring architecture](/docs/architecture/rubrics-and-scoring)
+- [Rubrics and research (knowledge base)](/docs/knowledge-base/12-rubrics-and-research)
+
+Source: Ingested from the PRD dated Dec 9, 2026, section FR-10 Rubrics and Research tickets.

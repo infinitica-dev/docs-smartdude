@@ -1,0 +1,53 @@
+---
+title: "FR-6 Community profile and candidate dashboard"
+description: "Spec: the community member profile fields, what companies see, and the dashboard of job matches with opt in and opt out."
+---
+
+<RoleBadge roles={["sde","ai","qa","mgmt"]} />
+
+A community member gets a profile, prefilled from their CV, that they can edit, and a simple dashboard of job matches they can opt in to or out of.
+
+## Profile fields
+
+| Field | Filled from | Member can edit | Shown to companies |
+| --- | --- | --- | --- |
+| Name, photo | Sign-up | Photo only | Yes |
+| Headline, such as "Senior Front-End Engineer" | Track and CV | Yes | Yes |
+| Location (city, country) and time zone | Sign-up | Yes | Yes |
+| Nationality | Asked on joining the community | Yes | No; used only to filter jobs by eligibility |
+| Bio | Member writes it; a draft is offered from the CV | Yes | Yes |
+| Skills with years of experience | CV | Yes | Yes |
+| Work experience: title, company, dates, highlights, technologies | CV | Yes | Yes |
+| Projects with links | CV and GitHub | Yes | Yes |
+| Education | CV | Yes | Yes |
+| Engagement interest: full-time hire, full-time contract, part-time contract, remote work (choose any) | Asked on joining | Yes | Yes |
+| Availability and notice period | Asked on joining | Yes | Yes |
+| Expected compensation | Asked on joining | Yes | No; used for matching only |
+| Smartdude member since | Admission date | No | Yes |
+| Scores, rubric results, interview notes | Evaluation stages | No | No |
+
+> [!NOTE]
+> The PDF prints this table with its columns interleaved. The rows above are reconstructed by meaning; the "Filled from" value for the headline, location and education rows is the best reading of the layout.
+
+## Requirements
+
+| ID | Requirement |
+| --- | --- |
+| FR-6.1 | On admission, the member is asked to complete nationality, engagement interest, availability, notice period and expected compensation before seeing matches. |
+| FR-6.2 | The member can preview their profile exactly as a company will see it. |
+| FR-6.3 | The dashboard lists matched jobs: role, engagement type, location or remote, and a short description. The company name is shown once the member opts in. |
+| FR-6.4 | Each match has Opt in and Opt out buttons. Opting in starts the fitment interview (FR-8). Opting out asks for an optional reason. |
+| FR-6.5 | Each match shows its status: New, Opted in, Fitment interview done, Shared with company, Interview requested, Closed. |
+| FR-6.6 | The member can pause matches and resume them with one click. |
+
+This section has no acceptance criteria in the PRD.
+
+## Related
+
+- [Community profile and dashboard (KB)](/docs/knowledge-base/09-community-profile-and-dashboard)
+- [Jobs and matching (KB)](/docs/knowledge-base/10-jobs-and-matching)
+- [Security, privacy and compliance (KB)](/docs/knowledge-base/18-security-privacy-and-compliance)
+- [API domain modules (architecture)](/docs/architecture/api-domain-modules)
+- [FR-7 Job intake and matching](/docs/prd/fr7-job-intake-and-matching), [FR-8 Fitment voice interview](/docs/prd/fr8-fitment-voice-interview) and [FR-9 Shortlist link](/docs/prd/fr9-shortlist-link-and-company-profile)
+
+Source: Ingested from the PRD dated Dec 9, 2026, section FR-6.

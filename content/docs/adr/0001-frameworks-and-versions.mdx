@@ -7,11 +7,11 @@ description: "Decision to build on Next.js 16, NestJS 12 (on Fastify) and TypeSc
 
 ## Status
 
-Accepted. Records the framework choices of the architecture baseline v1.0. The NestJS HTTP platform was later changed to Fastify; see [ADR 0003](/docs/adr/0003-fastify-http-layer).
+Accepted. Records the framework choices of the architecture baseline v1.0. The NestJS HTTP platform was later changed to Fastify; see [ADR 0003](/docs/adr/0003-fastify-http-layer). The framework choices are unchanged by the Dec 9, 2026 PRD; the route groups are used differently this release (see [release scope vs baseline](/docs/architecture/release-scope-vs-baseline), [ADR 0005](/docs/adr/0005-dec-9-release-scope)).
 
 ## Context
 
-SmartDude has four web portals for five roles (Candidate, Client, Interviewer, Ops, Admin), a single API holding every business domain, and background workers and AI services around it. The team needs one language across web, API, workers and shared contracts, strict typing so that contract changes surface as compile errors (principle P9), and frameworks with a clear module structure for a modular monolith. See [system architecture](/docs/architecture/system-architecture).
+SmartDude has four web portals for five baseline roles (Candidate, Client, Interviewer, Ops, Admin; the Dec 9 PRD has six, see the role mapping in [release scope vs baseline](/docs/architecture/release-scope-vs-baseline)), a single API holding every business domain, and background workers and AI services around it. The team needs one language across web, API, workers and shared contracts, strict typing so that contract changes surface as compile errors (principle P9), and frameworks with a clear module structure for a modular monolith. See [system architecture](/docs/architecture/system-architecture).
 
 ## Decision
 

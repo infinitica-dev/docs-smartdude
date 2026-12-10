@@ -1,0 +1,71 @@
+---
+title: "End-to-end flow and the Ops board"
+description: "The vetting and matching flow, the Kanban board columns and the board requirements BD-1 to BD-7 from the PRD (Dec 9, 2026)."
+---
+
+<RoleBadge roles={["sde","ai","qa","mgmt"]} />
+
+## End-to-end flow
+
+A candidate is vetted once, through five gates, and then matched to many jobs. Each gate is a Super admin decision.
+
+```mermaid
+flowchart LR
+  A["Sign-up and government ID"] --> B["ID review (gate)"]
+  B --> C["Pre-screening"]
+  C --> D["Pre-screened (gate)"]
+  D --> E["Voice interview"]
+  E --> F["Voice interview done (gate)"]
+  F --> G["Work trial"]
+  G --> H["Trial submitted (gate)"]
+  H --> I["Technical interview (gate)"]
+  I --> J["Community"]
+  J --> K["Matched to jobs"]
+  B -. "decline" .-> N["Not selected"]
+  D -. "decline" .-> N
+  F -. "decline" .-> N
+  H -. "decline" .-> N
+  I -. "decline" .-> N
+```
+
+A decline at any gate sends the neutral not-selected email and keeps the record. Missed deadlines and expired links move the card to Removed, which Ops can reverse.
+
+## Candidate stages and the Ops board
+
+Every candidate is a card on one Kanban board, visible to Ops and Super admin. A card moves forward only when a Super admin approves it. Approving or declining sends the right email automatically.
+
+### Board columns
+
+| # | Column | A card is here when | Leaves when |
+|---|--------|---------------------|-------------|
+| 1 | ID review | Sign-up is complete and the government ID images are uploaded | Super admin approves the ID (to 2), asks for a new upload, or declines |
+| 2 | Pre-screening | ID is approved and pre-screening is running | Pre-screening score is ready |
+| 3 | Pre-screened | Pre-screening score and reasoning are ready | Super admin approves (to 4) or declines |
+| 4 | Voice interview invited | Welcome email and interview link are sent | Candidate completes the interview |
+| 5 | Voice interview done | Interview score and transcript are ready | Super admin approves (to 6) or declines |
+| 6 | Work trial assigned | Task, repository and deadline are sent | Candidate submits, or the deadline passes |
+| 7 | Trial submitted | Work is in and the trial report is ready | Super admin approves (to 8) or declines |
+| 8 | Technical interview | Interview is booked, held, and the evaluation form is submitted | Super admin admits (to 9) or declines |
+| 9 | Community | Candidate is a community member | Member leaves or is removed |
+| - | Not selected | Super admin declined at any gate; the card shows which gate | Super admin reopens the card |
+| - | Removed | Candidate missed a deadline or an interview | Ops reinstates the card |
+| - | On hold | Ops or Super admin paused the card, with a reason | Card is moved back |
+
+### Board requirements
+
+| ID | Requirement |
+|----|-------------|
+| BD-1 | Each card shows name, track, days in the current column, the latest score and any flag. Cards over a target time per column are highlighted. |
+| BD-2 | Columns 1, 3, 5, 7 and 8 are approval gates. Only a Super admin can approve or decline there, by button, never by dragging. A decline needs a reason from a short list plus an optional note. |
+| BD-3 | A Super admin can approve or decline several cards at once. |
+| BD-4 | Opening a card shows the full record: sign-up details, CV, links, every score with its evidence, transcripts and recordings, the trial submission and report, the interview form, notes, emails sent and stage history with who moved it and when. |
+| BD-5 | The board filters by track, column, date applied, score range and assigned interviewer, and searches by name or email. |
+| BD-6 | Not selected and Removed cards keep every record and score. Nothing on the board deletes data. |
+| BD-7 | Ops can add notes, resend an invite, change a deadline and assign tasks or interviewers on any card. |
+
+## Related
+
+- Knowledge base: [The candidate journey](/docs/knowledge-base/04-the-candidate-journey), [The Ops board](/docs/knowledge-base/14-the-ops-board), [Lifecycles at a glance](/docs/knowledge-base/16-lifecycles-at-a-glance)
+- Architecture: [Ops board and approvals](/docs/architecture/ops-board-and-approvals), [State machines](/docs/architecture/state-machines)
+
+Source: Ingested from the PRD dated Dec 9, 2026, sections End-to-end flow, Candidate stages and the Ops board, Board columns and Requirements (BD-1 to BD-7, numbered in PRD order).

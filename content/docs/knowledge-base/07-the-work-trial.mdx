@@ -1,0 +1,67 @@
+---
+title: "The Work Trial"
+description: "Stage four of vetting: a real task from the track's pool, a private repository, a pull request hand-in and an internal trial report."
+---
+
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+
+Each track has a pool of tasks. The candidate gets one task, a GitHub repository and a deadline, works in their own editor with their own AI tools, and hands in a pull request. A Super admin reviews the trial report and decides. Spec: [FR-4](/docs/prd/fr4-work-trial).
+
+## The task pool
+
+| Item | Rule |
+|---|---|
+| Pool | Each track has a pool of trial items (FR-4.1). |
+| An item holds | A detailed task brief, a repository template, any resources, the expected effort and the default deadline (FR-4.1). |
+| Who manages it | Super admin manages the pool (FR-4.1). |
+| Brief contents | The goal, acceptance criteria, constraints, what the pull request must contain (code, plan, decisions, how AI was used) and the deadline (FR-4.2). |
+
+The pool target from research ticket RT-4 is at least 3 tasks per track, each tried by 2 internal engineers.
+
+## From assignment to hand-in
+
+| Step | What happens |
+|---|---|
+| Assignment | On voice interview approval, a task from the candidate's track pool is assigned, by Ops or automatically. A candidate never gets a task they had before (FR-4.3). |
+| Delivery | The candidate gets a private repository from the template and the brief by email. The card moves to Work trial assigned (FR-4.4). |
+| Reminders | Emails go out before the deadline; proposed at the halfway point and 24 hours before (FR-4.5). |
+| Hand-in | The candidate opens a pull request in their repository. Commits after the deadline are not evaluated (FR-4.6). |
+| No pull request | If no pull request exists at the deadline, the card moves to Removed and the candidate gets the not-selected email. Ops can extend a deadline once, with a reason (FR-4.7). |
+| Report | On submission, a trial report is produced against the work trial rubric. Each score cites lines, commits or the write-up. The card moves to Trial submitted (FR-4.8). |
+| Decision | Super admin approves: the technical interview is scheduled. Super admin declines: card moves to Not selected; not-selected email sent (FR-4.9). |
+
+```mermaid
+flowchart LR
+    A["Voice interview approved"] --> B["Task assigned from track pool"]
+    B --> C["Private repo + brief emailed"]
+    C --> D{"Pull request by deadline?"}
+    D -->|Yes| E["Trial report produced"]
+    D -->|No| F["Removed + not-selected email"]
+    E --> G["Trial submitted"]
+    G --> H{"Super admin decision"}
+    H -->|Approve| I["Technical interview"]
+    H -->|Decline| J["Not selected"]
+```
+
+## Trial report dimensions
+
+The report is scored against the work trial rubric (FR-10). It covers requirements met, code quality, architecture, planning, testing, how AI was used, and the pull request write-up. Each score cites lines, commits or the write-up. Candidates never see it.
+
+## Own editor and own AI tools
+
+- The trial runs in the candidate's own editor and AI tools. SmartDude builds no editor, workspace or AI gateway (D7, FR-4.10).
+- Candidates may use any AI tool, at their own cost, and disclose it in the pull request. Scoring rewards judgment, not the tool (D11).
+- Whether an editor plugin (VS Code and others) should capture AI use is decided by research ticket RT-6, which also asks what candidates would consent to.
+- Candidate code is not run on SmartDude servers; only the repository and pull request are read.
+
+## Acceptance scenarios
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| AC-4.1 | Task assigned | Candidate gets brief, repository access and deadline within 5 minutes |
+| AC-4.2 | Pull request opened before the deadline | Card moves to Trial submitted; report ready within 24 hours |
+| AC-4.3 | Deadline passes with no pull request | Card moves to Removed; email sent; repository access ends |
+| AC-4.4 | Candidate asks for more time before the deadline | Ops can extend once; new deadline emailed |
+| AC-4.5 | Two submissions are highly similar | Both flagged on their cards for the Super admin |
+
+Ingested from the PRD dated Dec 9, 2026, section FR-4.

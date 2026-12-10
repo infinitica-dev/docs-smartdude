@@ -1,0 +1,31 @@
+---
+title: "FR-12 Data, audit and privacy"
+description: "Requirements FR-12.1 to FR-12.7: nothing is deleted, every action is audited, scores stay internal."
+---
+
+<RoleBadge roles={["sde","ai","qa","mgmt"]} />
+
+Every candidate, score and decision is kept and traceable. Only the candidate's own deletion request, as the law requires, removes data.
+
+## Requirements
+
+| ID | Requirement |
+| --- | --- |
+| FR-12.1 | Declining, removing or pausing a candidate never deletes their record, scores, recordings or history. |
+| FR-12.2 | The audit record stores who did what and when for every score, approval, decline, override, stage move, rubric change, shortlist share and view of a recording. It cannot be edited. |
+| FR-12.3 | Scores, rubric results, interview notes and recordings are visible only to Ops, Super admin and the assigned interviewer. |
+| FR-12.4 | Candidates can view, download and correct their data, and ask for deletion, from their account. Retention periods are confirmed by legal counsel before launch. |
+| FR-12.5 | Profiles are shared with a company only after the member opts in to that company's job. |
+| FR-12.6 | Every stage records an event (who, card, from, to, score, time) so the team can measure conversion and time in each stage from day one. |
+| FR-12.7 | Government ID images are visible only to Super admin, and every view is logged. Images are deleted after a retention period set with legal counsel; the approval decision is kept. |
+
+## Related
+
+- [FR-1 Sign-up and government ID](/docs/prd/fr1-sign-up-and-government-id)
+- [FR-10 Rubrics and research tickets](/docs/prd/fr10-rubrics-and-research-tickets)
+- [Decisions](/docs/prd/decisions) (D3, D4, D13)
+- [Audit and events](/docs/database/audit-and-events)
+- [RLS and access](/docs/database/rls-and-access)
+- [Security, privacy and compliance (knowledge base)](/docs/knowledge-base/18-security-privacy-and-compliance)
+
+Source: Ingested from the PRD dated Dec 9, 2026, section FR-12 Data, audit and privacy.

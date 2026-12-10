@@ -1,0 +1,87 @@
+---
+title: "Appendix A: requirement map"
+description: "Every requirement group in the Dec 9 PRD mapped to its spec page, knowledge-base chapter and proposed owning API modules, with acceptance criteria."
+---
+
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+
+Use this table to jump from a requirement ID to the spec page that holds it, the chapter that explains it, and the part of `apps/api` that would own it. IDs follow the PRD dated Dec 9, 2026. Where the PDF omits an ID, the IDs are numbered in PRD order within each section.
+
+> [!NOTE]
+> The owning-module column is a **proposed mapping**. The PRD does not assign modules. Names in plain text exist in the architecture baseline module list (`auth`, `audit`, `consent`, `privacy`, `candidates`, `cv`, `interviews`, `scoring`, `trials`, `profiles`, `clients`, `jobs`, `matching`, `shortlists`, `billing`, `ops`, `admin-settings`, `notifications`, `analytics`, `integrations`, `rate-limit`). Names marked (new) are proposed for this release and are not in the baseline.
+
+## The map
+
+| ID group | Topic | Spec page | KB chapter | Proposed owning modules | Acceptance criteria |
+|---|---|---|---|---|---|
+| BD-1 to BD-7 | Ops board: card content, approval gates, bulk approve, full record, filters, no deletion, Ops actions | [End-to-end flow and board](/docs/prd/end-to-end-flow-and-board) | [04](/docs/knowledge-base/04-the-candidate-journey), [14](/docs/knowledge-base/14-the-ops-board) | ops, candidates, audit, notifications | None in the PRD |
+| FR-1.1 to FR-1.9 | Sign-up: email or Google with one-time code, required and optional fields, consent, CV reading, GitHub data, validation and duplicate flags, submit message, saved progress | [FR-1](/docs/prd/fr1-sign-up-and-government-id) | [05](/docs/knowledge-base/05-sign-up-and-government-id) | auth, rate-limit, candidates, cv, consent | AC-1.1 to AC-1.4 |
+| FR-1.10 to FR-1.15 | Government ID: type list, front and back upload, submit block, ID review decision, outcomes, wait message | [FR-1](/docs/prd/fr1-sign-up-and-government-id) | [05](/docs/knowledge-base/05-sign-up-and-government-id) | candidates, ops, id-review (new), audit | AC-1.5 to AC-1.8 |
+| FR-2.1 to FR-2.8 | Pre-screening engine: trigger, inputs, rubric scoring, output, approve or decline, fairness limits, hidden score | [FR-2](/docs/prd/fr2-pre-screening) | [06](/docs/knowledge-base/06-pre-screening-and-voice-interview) | scoring, candidates, interviews, ops | AC-2.1 to AC-2.4 |
+| FR-3.1 to FR-3.8 | Screening voice interview: invite, link window, reminders, dynamic interview, rubric dimensions, output, decision, expiry, agent guardrails | [FR-3](/docs/prd/fr3-screening-voice-interview) | [06](/docs/knowledge-base/06-pre-screening-and-voice-interview) | interviews, scoring, notifications | AC-3.1 to AC-3.5 |
+| FR-4.1 to FR-4.10 | Work trial: task pool, brief, assignment, private repository, reminders, pull request submission, deadline, trial report, decision, no editor or gateway | [FR-4](/docs/prd/fr4-work-trial) | [07](/docs/knowledge-base/07-the-work-trial) | trials, scoring, integrations, notifications | AC-4.1 to AC-4.5 |
+| FR-5.1 to FR-5.7 | Technical interview: interviewer assignment, scheduler agent, repository access, hidden AI scores, evaluation form, recording, admit or decline | [FR-5](/docs/prd/fr5-technical-interview) | [08](/docs/knowledge-base/08-technical-interview-and-community) | interviews, interviewers (new), integrations, ops | AC-5.1 to AC-5.4 |
+| FR-6.1 to FR-6.6 | Community profile and dashboard: profile fields, onboarding questions, preview, matched jobs, opt in or out, status, pause | [FR-6](/docs/prd/fr6-community-profile-and-dashboard) | [09](/docs/knowledge-base/09-community-profile-and-dashboard) | profiles, candidates, matching | None in the PRD |
+| FR-7.1 to FR-7.7 | Job intake and matching: job creation, JD reading, job approval and the 48 to 72 hour start, match scores, ranked list, invitations, per-job counts | [FR-7](/docs/prd/fr7-job-intake-and-matching) | [10](/docs/knowledge-base/10-jobs-and-matching) | jobs, matching, clients, notifications | AC-7.1 to AC-7.3 |
+| FR-8.1 to FR-8.6 | Fitment voice interview: link and 24 hour window, interview design, length, output, Ops comparison view, unpicked members | [FR-8](/docs/prd/fr8-fitment-voice-interview) | [11](/docs/knowledge-base/11-fitment-interview-and-shortlist-link) | interviews, matching, shortlists | AC-8.1 to AC-8.2 |
+| FR-9.1 to FR-9.6 | Shortlist link and company profile view: build and order, approval and email, link rules, page contents, interview request, responsive pages | [FR-9](/docs/prd/fr9-shortlist-link-and-company-profile) | [11](/docs/knowledge-base/11-fitment-interview-and-shortlist-link) | shortlists, profiles, clients, integrations, audit | AC-9.1 to AC-9.5 |
+| FR-10.1 to FR-10.6 | Rubrics: structure, justification, founder sign-off, versioning, agreement check, fairness limits | [FR-10](/docs/prd/fr10-rubrics-and-research-tickets) | [12](/docs/knowledge-base/12-rubrics-and-research) | scoring, admin-settings, rubrics (new), audit | None in the PRD |
+| FR-11.1 to FR-11.5 | Emails and notifications: trigger table, editable text, Ops inbox for replies, 24 hour not-selected delay, email log, dashboard notification | [FR-11](/docs/prd/fr11-emails-and-notifications) | [13](/docs/knowledge-base/13-emails-and-notifications) | notifications, admin-settings, ops | None in the PRD |
+| FR-12.1 to FR-12.7 | Data, audit and privacy: no deletion, audit record, visibility, candidate rights and retention, sharing only after opt-in, stage events, government ID visibility and retention | [FR-12](/docs/prd/fr12-data-audit-and-privacy) | [18](/docs/knowledge-base/18-security-privacy-and-compliance) | audit, privacy, consent, analytics | None in the PRD |
+| FR-13.1 to FR-13.6 | Invoicing: hand-built invoice, fee and Razorpay link typed by Super admin, email and PDF, status changes, invoices list, Super admin only | [FR-13](/docs/prd/fr13-invoicing-and-payment) | [15](/docs/knowledge-base/15-leads-crm-and-invoicing) | billing, clients, audit | AC-13.1 to AC-13.3 |
+| FR-14.1 to FR-14.9 | Company leads and CRM: I'm Hiring button, form, confirmation, lead creation, CRM lists and statuses, link mapping, timeline, permissions, duplicate enquiries | [FR-14](/docs/prd/fr14-company-leads-and-crm) | [15](/docs/knowledge-base/15-leads-crm-and-invoicing) | clients, crm (new), notifications, rate-limit | AC-14.1 to AC-14.4 |
+| RT-1 to RT-10 | Research tickets feeding the rubrics | [FR-10](/docs/prd/fr10-rubrics-and-research-tickets) | [12](/docs/knowledge-base/12-rubrics-and-research), [20](/docs/knowledge-base/20-roadmap-and-what-follows) | Not code; research work | Done-when conditions per ticket |
+| D1 to D18 | Decisions | [Decisions](/docs/prd/decisions) | [20](/docs/knowledge-base/20-roadmap-and-what-follows) | See the decision map below | None |
+
+## Acceptance criteria index
+
+| Range | Count | Belongs to |
+|---|---|---|
+| AC-1.1 to AC-1.4 | 4 | FR-1 sign-up |
+| AC-1.5 to AC-1.8 | 4 | FR-1 government ID |
+| AC-2.1 to AC-2.4 | 4 | FR-2 pre-screening |
+| AC-3.1 to AC-3.5 | 5 | FR-3 voice interview |
+| AC-4.1 to AC-4.5 | 5 | FR-4 work trial |
+| AC-5.1 to AC-5.4 | 4 | FR-5 technical interview |
+| AC-7.1 to AC-7.3 | 3 | FR-7 job intake and matching |
+| AC-8.1 to AC-8.2 | 2 | FR-8 fitment interview |
+| AC-9.1 to AC-9.5 | 5 | FR-9 shortlist link |
+| AC-13.1 to AC-13.3 | 3 | FR-13 invoicing |
+| AC-14.1 to AC-14.4 | 4 | FR-14 leads and CRM |
+
+The PRD has no acceptance criteria for the board, FR-6, FR-10, FR-11 or FR-12. There are no AC-6, AC-10, AC-11 or AC-12 groups. Each AC lists a scenario and an exact expected result in its spec page.
+
+## Decision map
+
+| Decision | Subject | Where it bites |
+|---|---|---|
+| D1, D2 | Super admin approves every move; no automatic rejection | BD-2, FR-2, FR-3, FR-4, FR-5, state machines |
+| D3, FR-12.1 | Nothing deleted | FR-12, BD-6 |
+| D4 | Scores never shown | FR-2.8, FR-9.4, FR-12.3 |
+| D5 | Removed for withdrawal | AC-1.8, FR-3, FR-4, FR-5 |
+| D6 | Founder sign-off on rubrics | FR-10 |
+| D7 | Own editor, no workspace or gateway | FR-4 |
+| D8, D14 | Private link, no account, no email code | FR-9 |
+| D9 | 48 to 72 hour aim | FR-7.3 |
+| D10, D17 | Hand ID check; hand invoices; Razorpay link | FR-1.13, FR-13 |
+| D11 | Any AI tool in the trial | FR-4 |
+| D12 | Reapply after 3 months | AC-2.4 |
+| D13 | No nationality for companies | FR-6, FR-9 |
+| D15 | Interviewers paid manually | FR-5 |
+| D16 | Scheduler agent | FR-5.2, FR-9.5 |
+| D18 | Front and back ID | FR-1.11 |
+
+## Cross-cutting modules
+
+| Module | Used by |
+|---|---|
+| analytics | Every stage move records an event through one `track()` call (FR-12.6) |
+| audit | Every write path writes an audit entry (FR-12.2) |
+| consent | Sign-up consent and any place data is collected (FR-1.4) |
+| integrations | Provider adapters: GitHub App, Razorpay link storage, SES email, calendar provider for the scheduler agent, LiveKit, Claude |
+
+## Numbering note
+
+The PDF drops some requirement IDs. They are numbered in PRD order within each section, so FR-12.6 is the stage-event requirement and FR-12.7 is government ID visibility. If the original numbering differs, the KB governance process lets the pages be corrected. See [Knowledge base governance](/docs/operations/knowledge-base-governance).
+
+Related pages: [Appendix B](/docs/knowledge-base/24-appendix-b-analytics-events), [Appendix C](/docs/knowledge-base/25-appendix-c-what-changed-since-dec-7), [API domain modules](/docs/architecture/api-domain-modules).

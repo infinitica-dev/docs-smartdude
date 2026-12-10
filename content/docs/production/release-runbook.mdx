@@ -1,14 +1,14 @@
 ---
 title: "Release runbook"
-description: "Generic procedure for releasing SmartDude from dev to prod: Terraform, ECS Fargate rolling deploys, GitHub OIDC CI/CD, migrations, feature flags, smoke tests and rollback."
+description: "Generic procedure for releasing SmartDude from dev to prod: Terraform, ECS Fargate rolling deploys, GitHub OIDC CI/CD, migrations, settings, smoke tests for the Dec 9 flows, and rollback."
 ---
 
 <RoleBadge roles={["sde", "qa", "mgmt"]} />
 
-This runbook describes how a release moves from `dev` to `prod`. It is deliberately generic and uses only the tooling in the architecture: Terraform, AWS ECS Fargate, GitHub Actions with OIDC, Drizzle migrations, versioned settings, OpenTelemetry and Sentry. Branch and environment naming rules are in [Branching and environments](/docs/operations/branching-and-environments).
+This runbook describes how a release moves from `dev` to `prod`. It is deliberately generic and uses only the tooling in the architecture baseline: Terraform, AWS ECS Fargate, GitHub Actions with OIDC, Drizzle migrations, versioned settings, OpenTelemetry and Sentry. Branch and environment naming rules are in [Branching and environments](/docs/operations/branching-and-environments).
 
 > [!NOTE]
-> Steps are a template to adapt, not a record of a specific pipeline. Exact job names, approvers and thresholds are set by the team and are not specified in the PRD or architecture.
+> Steps are a template to adapt, not a record of a specific pipeline. Exact job names, approvers and thresholds are set by the team and are Not specified in the PRD or architecture.
 
 ## Environments and artefacts
 
@@ -16,9 +16,10 @@ This runbook describes how a release moves from `dev` to `prod`. It is deliberat
 |---|---|
 | Hosting | AWS ap-south-1 (Mumbai) |
 | Environments | Separate `dev` and `prod`, both defined in Terraform |
-| Compute | ECS Fargate services: web, api, workers, gateway, ai (voice agents run as the `services/voice` LiveKit agents) |
+| Compute | ECS Fargate services for web, api, workers and ai; the voice agents run as the `services/voice` LiveKit agents. There is no gateway service in this release (D7) |
 | Data | RDS Postgres 16, ElastiCache Redis, S3 with KMS |
 | Edge | CloudFront and WAF |
+| Email | SES |
 | Secrets | AWS Secrets Manager; none in the repo |
 | CI/CD | GitHub Actions authenticating to AWS through GitHub OIDC (no static AWS keys) |
 | Observability | OpenTelemetry and Sentry, with dashboards and alarms |
@@ -45,30 +46,30 @@ flowchart LR
 
 - [ ] Scope confirmed: every change references a contract in `packages/contracts` that is frozen for the iteration (P9)
 - [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass in CI
-- [ ] Playwright with axe passes (WCAG 2.1 AA), including role portals
+- [ ] Playwright with axe passes for the role portals and the public shortlist link pages
 - [ ] RLS tests pass (see [RLS and access](/docs/database/rls-and-access))
-- [ ] Promptfoo suites pass if any prompt, rubric or grader changed; graders stay in shadow mode until Cohen's kappa 0.6 or more
+- [ ] Promptfoo suites pass if any prompt, rubric or grader changed; AI-scored rubrics have founder sign-off and an agreement check (FR-10.3, FR-10.5)
 - [ ] Any architecture change has an ADR (see [Changing the architecture](/docs/architecture/changing-the-architecture))
-- [ ] Migrations reviewed for backward compatibility (see step 4)
-- [ ] Settings changes listed (thresholds, fees, weights, flags) with who will apply them
+- [ ] Migrations reviewed for backward compatibility (step 4)
+- [ ] Settings changes listed (rubric versions, windows, email text, link expiry) with who applies them
 - [ ] Release owner and rollback owner named; QA sign-off recorded (see [QA SOP](/docs/operations/qa-sop))
-- [ ] Release not scheduled during a peak window for candidate, client or interviewer flows (availability is measured 8 am to 11 pm IST)
+- [ ] Release is not scheduled while a batch of interview links or trial deadlines is due, if avoidable
 
 ## 2. Infrastructure (Terraform)
 
 1. Run a Terraform plan for the target environment from CI using the GitHub OIDC role.
 2. Read the plan. Any destroy or replace of RDS, ElastiCache, S3 buckets or KMS keys stops the release for review.
-3. Apply to `dev` first, confirm, then repeat the plan and apply for `prod` after approval.
+3. Apply to `dev` first, confirm, then plan and apply for `prod` after approval.
 4. Secrets are created or rotated in Secrets Manager outside the repo; never commit values.
 
 Infrastructure and application changes can ship separately. When both are needed, apply infrastructure first if the application depends on it.
 
 ## 3. Build and deploy to dev
 
-1. CI builds container images for the changed services (web, api, workers, gateway, ai, voice).
+1. CI builds container images for the changed services (web, api, workers, ai, voice).
 2. Images are pushed and tagged with the commit identifier.
 3. ECS Fargate services in `dev` are updated and checked healthy.
-4. Run smoke tests against `dev` (see below). Use mocks from `packages/adapters` or test-mode providers (for example Razorpay test mode).
+4. Run the smoke tests against `dev` (below). Use mocks from `packages/adapters` or test-mode providers.
 
 ## 4. Database migrations
 
@@ -76,67 +77,73 @@ Migrations are Drizzle migrations in `packages/db`, applied before the new appli
 
 | Rule | Reason |
 |---|---|
-| Expand then contract | Add columns and tables first; remove old ones in a later release, so the previous version keeps working during a rolling deploy and after a rollback |
+| Expand then contract | Add columns and tables first; remove old ones in a later release, so the previous version works during a rolling deploy and after a rollback |
 | Policies ship with the migration | Any table with personal data gets its RLS policy and test in the same change |
-| No destructive migration without a verified backup | Deletions cannot be undone; the PRD forbids losing any submitted trial, recording, score or signed agreement |
+| No destructive migration without a verified backup | The PRD forbids deleting candidate records, scores or recordings (FR-12.1) |
 | `audit_log` is never altered destructively | Append-only, hash-chained |
-| Dry run on a copy of recent data or on `dev` first | Detects lock and timing problems |
+| Dry run on `dev` or a copy of recent data first | Detects lock and timing problems |
 | Record the migration version in the release notes | Needed for rollback decisions |
 
 Take or confirm a recent RDS backup before applying a migration in `prod`.
 
-## 5. Feature flags and settings
+## 5. Settings and feature flags
 
-Release toggles are versioned settings (P4 config is data): a change is recorded in the audit log, is made by Admin without engineering help, and takes effect only for new decisions.
+Release toggles and config are versioned settings (P4): a change is audited, is made by the Super admin without engineering work where the PRD says so (rubrics, tracks, email text, link expiry), and applies to new decisions only.
 
 | Practice | Detail |
 |---|---|
-| Ship dark | Deploy the code with the flag off; enable it for new decisions after verification |
-| Decision stamping | Decisions store the settings version they used, so a later flag or threshold change never rewrites history |
+| Ship dark | Deploy with the flag off; enable after verification |
+| Decision stamping | Scores store the rubric version they used; a later change never rewrites history (FR-10.4) |
 | Settings are not rolled back by redeploying code | Revert by publishing a new setting version |
-| Do not use flags to bypass consent, audit or RLS | Those are always on |
+| No flag bypasses consent, audit or RLS | Those are always on |
 
 ## 6. Production rolling deploy (ECS Fargate)
 
-1. Trigger the production deploy from CI after approval. It uses the GitHub OIDC role scoped to `prod`.
-2. ECS replaces tasks gradually: new tasks start, pass health checks, then old tasks drain. Order: api and workers first, then gateway and ai, then web, unless a contract change requires otherwise.
+1. Trigger the production deploy from CI after approval, using the GitHub OIDC role scoped to `prod`.
+2. ECS replaces tasks gradually: new tasks start, pass health checks, then old tasks drain. Order: api and workers first, then ai and voice, then web, unless a contract change requires otherwise.
 3. Watch OpenTelemetry dashboards and Sentry during the roll for error rate, latency and queue depth.
-4. Workers: confirm queues keep draining. Clocks (72-hour approval, 7-day invite windows, quiet hours 9 pm to 8 am IST) must not skip or duplicate across the deploy.
-5. In-flight sessions: the gateway and voice services should not be restarted mid-trial or mid-interview where avoidable. Live sessions save their work; prefer a quiet window.
-6. Stop the roll and roll back if health checks fail, error rate rises, or the smoke tests below fail.
+4. Workers: confirm queues keep draining. Timers (interview link expiry and reminders, trial deadlines and reminders, shortlist link expiry, the delayed not-selected email, the 3-month hold) must not skip or duplicate across the deploy.
+5. Live voice sessions: avoid restarting `services/voice` mid-interview. A dropped connection lets the candidate rejoin within 15 minutes (AC-3.2), but prefer a quiet window.
+6. Stop the roll and roll back if health checks fail, error rate rises, or the smoke tests fail.
 
 ## 7. Smoke tests
 
-Run automatically against `dev` and again against `prod` immediately after deploy. Use test accounts only.
+Run against `dev` and again against `prod` immediately after deploy, with test accounts only.
 
 | Check | Expected |
 |---|---|
-| Web loads for each portal route group | Candidate, client, interviewer and ops portals render within about 2 seconds |
-| API health and OpenAPI | `/api/docs` is reachable; health check green |
-| Sign-in with one-time code | Code arrives by email, verifies, user signed in; second device signs the first out |
+| Web loads for each portal route group | Candidate or Community dashboard, Ops board, Super admin, Interviewer console and public landing page render |
+| API health and OpenAPI | `/api/docs` reachable; health green |
+| Sign-in with one-time code | Code arrives by email and verifies |
 | Database | api connects; RLS denies a cross-role read |
 | Redis and queue | A test job is enqueued and processed by workers |
-| CV read | A sample CV upload is read and fields appear (within 15 seconds for a normal CV) |
-| Gateway | A test virtual key proxies a request and `trial_events` records it |
-| Razorpay test payment | A test-mode invoice link pays; status becomes Paid through the webhook |
-| Providers | Persona, LiveKit, GitHub App and Rekognition adapters respond or are correctly mocked in `dev` |
-| Audit and events | An action writes an audit entry and a `track()` event |
+| Sign-up with CV read | A sample CV (PDF or DOCX) is read into fields; an unreadable CV lets the candidate fill fields by hand (AC-1.2) |
+| ID review | A test sign-up with ID front and back appears as a card in ID review; a Super admin can open the images and the view is logged; Ask for a new upload sends the email with reason |
+| Approve and decline | Approve sends the next email; decline sends the neutral not-selected email no sooner than 24 hours later (FR-11.3); only a Super admin can do either |
+| Pre-screening engine | Approving an ID starts pre-screening and the card reaches Pre-screened with a score and reason |
+| Shortlist link | An approved shortlist emails the link to the mapped contacts; it opens the list and a profile page with no scores, no compensation, no nationality and no resume; the view is logged |
+| Link expiry | A test link past its expiry, and a revoked link, show "This link has expired" with the contact email (AC-9.4) |
+| Interview request | Interview with this person starts the scheduler flow and Ops is notified |
+| I'm Hiring form | Submission shows "Thanks. We will connect with you soon.", emails the visitor, creates a lead and notifies the Super admin (AC-14.1) |
+| Invoice email | A test invoice is emailed to the company contact as a page with the typed payment link; status Sent; PDF downloads; the edit keeps the old version (AC-13.1, AC-13.3) |
+| Providers | LiveKit, GitHub App, Claude and SES adapters respond or are mocked in `dev` |
+| Audit and events | An action writes an audit entry and a `track()` event; the stage event records who, card, from, to, score and time |
 
 ## 8. Post-release verification
 
-Perform these in `prod` with test accounts and confirm each acceptance behaviour. Keep a record for the release notes.
+Perform in `prod` with test accounts and record results for the release notes.
 
-- [ ] **Sign-in OTP:** sign in with password, receive a code by email and by SMS, verify; wrong code 3 times stops the code; resend rules hold (AC-1.2)
-- [ ] **One active device:** second sign-in signs out the first within 1 minute with a reason (AC-1.5)
-- [ ] **CV read:** upload a PDF CV under 5 MB; fields read, low-confidence fields highlighted, edits recorded
-- [ ] **ID check path:** Persona session opens and returns a result to the callback
-- [ ] **Interview and trial path:** an interview room starts; a trial workspace opens with the gateway recording events
-- [ ] **Role access:** an Interviewer cannot see institution names; a Client cannot see CTC; only Ops and Admin can open ID images and recordings, and each access appears in the audit log
-- [ ] **Shortlist link:** opens only for the client's email domain
-- [ ] **Razorpay test payment:** invoice created from a test joining confirmation, amount calculated by code (for example Rs 12,00,000 CTC gives Rs 1,41,600), payment link works, status updates automatically
-- [ ] **Notifications:** an email and a WhatsApp send; quiet hours respected
+- [ ] **Sign-up:** complete a sign-up; the card appears in ID review and the confirmation email arrives (AC-1.1)
+- [ ] **CV read:** fields prefilled; duplicates flagged, not blocked (AC-1.4)
+- [ ] **ID review:** blurred ID leads to a new upload request with link and reason (AC-1.6); name mismatch needs a note (AC-1.7)
+- [ ] **Voice interview:** link works, scores and transcript land on the card within 1 hour (AC-3.1)
+- [ ] **Work trial:** task, repository access and deadline within 5 minutes of assignment (AC-4.1); a pull request before the deadline moves the card to Trial submitted
+- [ ] **Role access:** an interviewer cannot see AI scores before submitting; Ops cannot open ID images or invoices; only Super admin can approve
+- [ ] **Shortlist:** link opens, is logged, expires and can be revoked
+- [ ] **Invoice:** email received; Overdue highlighting works for a past due date (AC-13.2); payment status is marked by hand
+- [ ] **Notifications:** emails appear on the card and on the candidate dashboard
 - [ ] **Observability:** Sentry receives a test event, dashboards show traffic, alarms are armed
-- [ ] **Queues and clocks:** no stuck jobs; the Ops queue board shows items with due times
+- [ ] **Queues and timers:** no stuck jobs
 
 Close the release only when all pass or each failure has an owner and a decision.
 
@@ -145,10 +152,10 @@ Close the release only when all pass or each failure has an owner and a decision
 | Situation | Action |
 |---|---|
 | Health checks fail during the roll | ECS stops replacing tasks; redeploy the previous image tag for the affected service |
-| Smoke or verification fails after the roll | Redeploy the previous image tags for all changed services |
-| Migration problem | Because migrations are expand-first, the previous application version still works against the new schema. Do not drop new columns. If a data fix is needed, write a forward migration. Restore from backup only as a last resort (target recovery within 4 hours after an outage) |
-| A feature misbehaves | Switch it off through the versioned setting; no redeploy needed |
-| Terraform change misbehaves | Revert the Terraform change and apply; do not edit resources by hand in the console |
+| Smoke or verification fails after the roll | Redeploy previous image tags for all changed services |
+| Migration problem | Migrations are expand-first, so the previous application version still works. Do not drop new columns. Fix forward with a new migration; restore from backup only as a last resort |
+| A feature misbehaves | Switch it off through the versioned setting |
+| Terraform change misbehaves | Revert the Terraform change and apply; do not edit resources by hand |
 | Data affected | Do not delete evidence. Audit entries and events are append-only |
 
 After a rollback: tell stakeholders, open an incident record (see [Incident response](/docs/operations/incident-response)), and add a regression test before retrying.
@@ -156,8 +163,8 @@ After a rollback: tell stakeholders, open an incident record (see [Incident resp
 ## 10. After the release
 
 1. Update the release notes and the [release history](/docs/operations/release-history).
-2. Watch dashboards and Sentry for the first day, especially queue depth, sign-in success, CV read time, payment webhook success and provider error rates.
-3. Confirm that no new personal data appears in logs.
+2. Watch dashboards and Sentry for the first day: queue depth, sign-in success, CV read time, email delivery, shortlist link errors, provider errors.
+3. Confirm no personal data appears in logs.
 4. Note any manual steps that should be automated.
 
 ## Roles in a release
@@ -167,7 +174,7 @@ After a rollback: tell stakeholders, open an incident record (see [Incident resp
 | Release owner | Runs this procedure and decides go or no-go |
 | QA | Verifies smoke and post-release checks, signs off |
 | Management | Approves the production step and any exception |
-| Ops | Informed of settings changes and any queue impact |
+| Ops and Super admin | Informed of settings changes and any queue impact |
 
 ## Related
 

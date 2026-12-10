@@ -1,0 +1,60 @@
+---
+title: "Metrics and analytics events (Dec 7 draft)"
+description: "Spec: dashboard metrics and the analytics events the product records from launch."
+---
+
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+
+<Callout type="warn">
+**Carried over from the Dec 7 draft.** This page is not restated in the Dec 9, 2026 PRD, which is the current definition. It is kept for reference pending confirmation whether its content is deferred or dropped. Rows marked "(Dec 7 feature; not in the current release)" refer to features the current release does not include. See the [Dec 7 draft comparison](/docs/prd/dec-7-draft).
+</Callout>
+
+# Metrics and analytics events (Dec 7 draft)
+
+In the Dec 9 PRD the only analytics requirement is FR-12.6: every stage records an event (who, card, from, to, score, time) so conversion and time in each stage can be measured from day one. The Dec 7 draft listed the metrics and events below. It said the product records the events below from launch, so funnel conversion, speed, quality and fraud can be measured from week one.
+
+## Dashboard metrics
+
+| Metric | Definition |
+|---|---|
+| Stage conversion | Share of candidates moving from each stage to the next: sign-up, light ID, AI interview, ID check, trial submitted, session Q&A, defense invited, vetted (these stages are Dec 7 stages; the current stages are the board columns). The overall acceptance rate (vetted divided by sign-ups) is the figure published to clients, once measured |
+| Time in stage | Median and 90th percentile hours per stage |
+| Supply by skill and role | Vetted candidates per skill, role and level |
+| Shortlist speed | Hours from job approval to shortlist sent, by hire type (skill or role) (hire types: Dec 7 feature; not in the current release; the current aim is 48 to 72 hours from approval) |
+| Shortlist acceptance | Shortlisted profiles booked for interview divided by profiles sent |
+| Hire rate | Accepted offers divided by shortlists sent (offers are tracked outside the product in the current release) |
+| Guarantee outcome | Hires still employed at 30, 60 and 90 days; replacements and refunds issued (Dec 7 feature; not in the current release) |
+| Integrity | Flags raised and confirmed per stage; proxies found after hire (proxy checks: Dec 7 feature; not in the current release) |
+| Score validity | Correlation between trial and defense scores and later client ratings (Dec 7 feature; not in the current release; see RT-10 for the current agreement check) |
+| Candidate experience | Feedback report usefulness rating; drop-off per stage (feedback reports: Dec 7 feature; not in the current release) |
+| Revenue | Placement fees invoiced, collected and refunded; days to collect (refunds: Dec 7 feature; not in the current release; invoices are manual under FR-13) |
+
+## Events to record
+
+| Event | Records |
+|---|---|
+| signup_completed | Sign-in method, track, claimed level, claimed skills |
+| signin_completed / device_signed_out | Method, code channel, devices affected (device sign-out: Dec 7 feature; not in the current release) |
+| cv_read | Seconds taken, fields read, flags |
+| light_id_result | Pass, flagged or review, with reason (Dec 7 feature; not in the current release) |
+| ai_interview_completed | Duration, six scores, recommendation, flags (the six-dimension rubric is a Dec 7 feature) |
+| trial_started / trial_submitted | Track, level, variant, time used, valid or not (time used and level: Dec 7 feature; not in the current release) |
+| trial_scored | Total, rubric and per-skill scores, flags, defense invite or not (defense invite: Dec 7 feature; not in the current release) |
+| full_id_result | Pass, fail or review (Persona check: Dec 7 feature; not in the current release) |
+| defense_booked / defense_completed | Interviewer, lead time, rubric, verdict, level (Dec 7 feature; not in the current release) |
+| job_approved | Hire type, skills or role, level, openings, budget band (hire type and level: Dec 7 feature; not in the current release) |
+| match_invite_sent / match_opt_in | Job, candidate, rank, score, response time |
+| shortlist_sent / shortlist_viewed | Job, profiles included, viewer, time |
+| client_interview_booked / client_decision | Job, candidate, outcome, reason (client decision: Dec 7 feature; not in the current release) |
+| offer_recorded / offer_answered | Offered CTC band, joining date, answer (Dec 7 feature; not in the current release) |
+| joining_confirmed | Who confirmed, date, face match result (Dec 7 feature; not in the current release) |
+| invoice_issued / payment_received / refund_issued | Amounts calculated, days to pay, reason for refund (automatic amounts and refunds: Dec 7 feature; not in the current release) |
+| rating_submitted | Party, day 30/60/90, ratings (Dec 7 feature; not in the current release) |
+| override_made | Object, old and new value, reason, author |
+
+## Related
+
+- Comparison: [Dec 7 draft: carry-over and comparison](/docs/prd/dec-7-draft)
+- Current release: [FR-12 Data, audit and privacy](/docs/prd/fr12-data-audit-and-privacy)
+- Knowledge base: [Appendix B: analytics events](/docs/knowledge-base/24-appendix-b-analytics-events), [Appendix A: requirement map](/docs/knowledge-base/23-appendix-a-requirement-map)
+- Architecture: [Audit and events](/docs/database/audit-and-events), [Rubrics and scoring](/docs/architecture/rubrics-and-scoring), [Observability](/docs/operations/observability)

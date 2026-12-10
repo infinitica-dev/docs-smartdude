@@ -1,0 +1,51 @@
+---
+title: "Technical Interview and Admission to the Community"
+description: "Stage five of vetting: a senior engineer reviews the trial and interviews the candidate; a Super admin then admits them to the Community."
+---
+
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+
+A senior engineer reviews the candidate's trial repository and interviews them live, then fills in an evaluation form built on the technical interview rubric. After an internal discussion, a Super admin admits the candidate to the Community or declines. Spec: [FR-5](/docs/prd/fr5-technical-interview).
+
+## Steps
+
+| Step | Rule |
+|---|---|
+| Assign interviewer | On trial approval, Ops assigns an interviewer qualified for the track. An interviewer with a conflict of interest is never assigned (FR-5.1). |
+| Scheduling | The scheduler agent offers the candidate slots from the interviewer's availability and books the video call for both (FR-5.2). The agent's internals are Not specified in the PRD (see D16). |
+| Code access | Before the interview, the interviewer gets read access to the candidate's trial repository and pull request, and can comment on the code (FR-5.3). |
+| What the interviewer sees | The candidate's profile, CV and trial brief. They do not see AI scores until they submit their own form (FR-5.4). |
+| Evaluation form | After the interview: a score per rubric dimension, notes, and a recommendation of Admit or Do not admit. Submission is due within 24 hours (FR-5.5). |
+| Recording | The interview is recorded with the candidate's consent (FR-5.6). |
+| Decision | Super admin admits: card moves to Community and the candidate gets the welcome-to-community email. Super admin declines: card moves to Not selected; not-selected email sent (FR-5.7). |
+
+The technical interview form rubric must cover at least ownership of the code, depth of reasoning, code review response, AI judgment and communication (research ticket RT-7 produces the interview rubric, interviewer guide and calibration plan). Interviewers are paid manually each month from the interview log (D15).
+
+```mermaid
+flowchart LR
+    A["Trial approved"] --> B["Ops assigns interviewer (no conflict)"]
+    B --> C["Scheduler agent books call"]
+    C --> D["Interview held and recorded"]
+    D --> E["Evaluation form within 24 h"]
+    E --> F{"Super admin decision"}
+    F -->|Admit| G["Community + welcome email"]
+    F -->|Decline| H["Not selected"]
+```
+
+## Acceptance scenarios
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| AC-5.1 | Interview booked | Both get calendar invites and the call link; interviewer gets repository access |
+| AC-5.2 | Candidate does not join within 10 minutes | First time: one rebooking; second time: card moves to Removed |
+| AC-5.3 | Interviewer cannot attend | Candidate is offered new slots with another interviewer |
+| AC-5.4 | Form not submitted after 24 hours | Reminder to interviewer; Ops alerted at 48 hours |
+
+## What happens on admission
+
+1. The card moves to column 9, Community.
+2. The candidate becomes a Community member and receives the welcome-to-community email ("Welcome to the community; complete your profile").
+3. On first sign-in the member is asked for nationality, engagement interest, availability, notice period and expected compensation before seeing any matches. See [Community Profile and Dashboard](/docs/knowledge-base/09-community-profile-and-dashboard).
+4. The member leaves the Community only if they leave or are removed.
+
+Ingested from the PRD dated Dec 9, 2026, section FR-5.

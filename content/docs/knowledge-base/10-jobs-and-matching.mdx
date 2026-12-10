@@ -1,0 +1,46 @@
+---
+title: "Jobs and Matching"
+description: "How Ops turns a company's job description into structured fields, how members are scored and how Ops chooses who is invited."
+---
+
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+
+Ops enters a company's job description; the product turns it into structured fields and scores every Community member against it. Ops picks who receives the opportunity. Spec: [FR-7](/docs/prd/fr7-job-intake-and-matching).
+
+## Steps
+
+| Step | Rule |
+|---|---|
+| Create | Ops or Super admin creates a job for a client in the CRM, picks the client contacts for it, and pastes or uploads the job description (FR-7.1). See [Leads, CRM and Invoicing](/docs/knowledge-base/15-leads-crm-and-invoicing). |
+| Read the JD | The product reads the description into fields: role, track, required and nice-to-have skills, level or years, engagement type, location or remote, time zone overlap, and budget if given. Ops confirms or corrects them (FR-7.2). |
+| Approve | Super admin approves the job. The 48 to 72 hour aim starts at approval (FR-7.3). |
+| Score | Every available Community member gets a match score against the job, using the matching rubric (FR-7.4). |
+| Exclude | A member whose engagement interest or location does not fit is excluded, with the reason shown (FR-7.4). |
+| Rank and select | Ops sees a ranked list with each member's match score and the reasons behind it, and selects who receives the opportunity (FR-7.5). |
+| Invite | Selected members get an email and a new match on their dashboard (FR-7.6). |
+| Track | Ops sees for each job: members invited, opted in, opted out, no response, fitment done (FR-7.7). |
+
+The matching rubric covers skill fit, experience fit, engagement type, location and time zone. Nationality is used only to filter jobs by eligibility and never to score (FR-10.6). Research ticket RT-8 defines the factors and weights.
+
+The aim is to share matched profiles within 48 to 72 hours of Super admin approval of the job. No number of candidates is promised (D9).
+
+```mermaid
+flowchart LR
+    A["Job created in CRM"] --> B["JD read into fields"]
+    B --> C["Ops confirms fields"]
+    C --> D["Super admin approves job (48-72 h aim starts)"]
+    D --> E["Match scores for all available members"]
+    E --> F["Ranked list + exclusions with reasons"]
+    F --> G["Ops selects members"]
+    G --> H["Email + dashboard match"]
+```
+
+## Acceptance scenarios
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| AC-7.1 | Job description is vague | Ops fills the missing fields before approval |
+| AC-7.2 | Few members score well | Ops sees the gap at approval and can widen the selection |
+| AC-7.3 | Member does not respond in 48 hours | One reminder; then the match shows No response to Ops |
+
+Ingested from the PRD dated Dec 9, 2026, section FR-7.

@@ -1,0 +1,64 @@
+---
+title: "Emails and notifications"
+description: "Every automatic email in Smartdude: trigger, recipient and message, plus the rules for editing, replies, delay and logging."
+---
+
+<RoleBadge roles={["sde","ai","qa","mgmt"]} />
+
+Every stage move sends one email automatically. Candidates are never told they failed a stage; anyone who does not move forward gets the same neutral message (FR-11).
+
+## The email table
+
+| Trigger | To | Message |
+|---|---|---|
+| Sign-up submitted | Candidate | "Please wait. We'll get back to you on that." |
+| Pre-screening approved | Candidate | "Welcome to Smartdude." Start your voice interview: link and expiry date |
+| Voice interview link about to expire | Candidate | Reminder with the link and expiry date |
+| Voice interview link expired | Candidate | The link has expired; reply to this email for a new one |
+| Voice interview approved | Candidate | Work trial brief, repository link and deadline |
+| Trial deadline approaching | Candidate | Reminder with the deadline |
+| Trial approved | Candidate | Book your technical interview (scheduler link) |
+| Technical interview booked | Candidate, interviewer | Time, call link; interviewer also gets repository access |
+| Admitted to community | Candidate | Welcome to the community; complete your profile |
+| Declined at any gate, or removed | Candidate | "Currently, we don't have any openings or projects for you at the moment. Stay tuned, or you can apply later." |
+| New job match | Member | You are a fit for a new opportunity; opt in or out from your dashboard |
+| Opted in | Member | Fitment interview link, due in 24 hours |
+| Shortlist approved | Company contact | Link to the shortlist |
+| Company requests an interview | Company contact, member, Ops | Booking confirmation |
+| ID needs a new upload | Candidate | We could not verify your ID; the reason and a link to upload it again |
+| Invoice sent | Company contact | Invoice with amount, due date and payment link |
+| I'm Hiring form submitted | Visitor | "Thanks. We will connect with you soon." |
+| New lead | Super admin | Lead name, email, phone and a link to the CRM record |
+
+The proposed reminder timings are set in the stage pages: voice interview link 7 days with reminders at 3 days and 1 day before expiry (FR-3), trial reminders at the halfway point and 24 hours before the deadline (FR-4). The link window is an Admin setting.
+
+## The rules
+
+| ID | Rule |
+|---|---|
+| FR-11.1 | A Super admin can edit every email's text without engineering work. |
+| FR-11.2 | Replies to any email land in an Ops inbox and attach to the candidate's card. |
+| FR-11.3 | The not-selected email is sent no sooner than 24 hours after the candidate's last step, so it never reads as an instant automatic decision. |
+| FR-11.4 | Every email sent is logged on the card with time and delivery status. |
+| FR-11.5 | Each email also appears as a notification on the candidate's dashboard. |
+
+## Neutral messaging in practice
+
+- A decline at any gate, and a removal, use the same not-selected message. The candidate is not told which gate, and is not told about the 3-month waiting period (D12).
+- During ID review the candidate sees only "Please wait. We'll get back to you on that."
+- Members who are not picked for a job receive no rejection email for that job (FR-8.6).
+
+```mermaid
+flowchart LR
+    A["Super admin declines at a gate"] --> B["Card moves to Not selected"]
+    B --> C["Wait at least 24 hours after last step"]
+    C --> D["Neutral not-selected email"]
+    D --> E["Logged on the card + dashboard notification"]
+```
+
+## Related pages
+
+- [When things go wrong](/docs/knowledge-base/17-when-things-go-wrong)
+- [Notifications and workers](/docs/architecture/notifications-and-workers)
+
+Source: Ingested from the PRD dated Dec 9, 2026, section FR-11.

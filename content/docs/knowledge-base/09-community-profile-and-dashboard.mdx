@@ -1,0 +1,63 @@
+---
+title: "Community Profile and Dashboard"
+description: "What a Community member's profile contains, who can see each field, and how the dashboard of job matches works."
+---
+
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+
+A Community member gets a profile, prefilled from their CV, that they can edit, and a simple dashboard of job matches they can opt in to or out of. Spec: [FR-6](/docs/prd/fr6-community-profile-and-dashboard).
+
+## Profile fields
+
+| Field | Filled from | Member can edit | Shown to companies |
+|---|---|---|---|
+| Name, photo | Sign-up | Photo only | Yes |
+| Headline, such as "Senior Front-End Engineer" | Track and CV | Yes | Yes |
+| Location (city, country) and time zone | Sign-up | Yes | Yes |
+| Nationality | Asked on joining the community | Yes | No; used only to filter jobs by eligibility |
+| Bio | Member writes it; a draft is offered from the CV | Yes | Yes |
+| Skills with years of experience | CV | Yes | Yes |
+| Work experience: title, company, dates, highlights, technologies | CV | Yes | Yes |
+| Projects with links | CV and GitHub | Yes | Yes |
+| Education | CV | Yes | Yes |
+| Engagement interest: full-time hire, full-time contract, part-time contract, remote work (choose any) | Asked on joining | Yes | Yes |
+| Availability and notice period | Asked on joining | Yes | Yes |
+| Expected compensation | Asked on joining | Yes | No; used for matching only |
+| Smartdude member since | Admission date | No | Yes |
+| Scores, rubric results, interview notes | Evaluation stages | No | No |
+
+Scores, rubric results and notes are never shown to the member or to companies. The company page shows only fields marked Yes above (see [Fitment Interview and Shortlist Link](/docs/knowledge-base/11-fitment-interview-and-shortlist-link)).
+
+## On admission and preview
+
+| Rule | Detail |
+|---|---|
+| Questions before matches | On admission, the member completes nationality, engagement interest, availability, notice period and expected compensation before seeing matches (FR-6.1). |
+| Preview | The member can preview their profile exactly as a company will see it (FR-6.2). |
+
+## The dashboard
+
+| Rule | Detail |
+|---|---|
+| Match list | Lists matched jobs: role, engagement type, location or remote, and a short description. The company name is shown once the member opts in (FR-6.3). |
+| Buttons | Each match has Opt in and Opt out. Opting in starts the fitment interview (FR-8). Opting out asks for an optional reason (FR-6.4). |
+| Status | Each match shows its status (FR-6.5). |
+| Pause | The member can pause matches and resume them with one click (FR-6.6). |
+| Notifications | Each email also appears as a notification on the dashboard (FR-11). |
+
+### Match statuses
+
+| Status | Meaning |
+|---|---|
+| New | Ops selected the member; waiting for the member to respond |
+| Opted in | Member chose Opt in; fitment interview link sent, due in 24 hours |
+| Fitment interview done | Interview taken; score ready for Ops |
+| Shared with company | Member is on an approved shortlist link |
+| Interview requested | The company asked to interview the member |
+| Closed | Not picked, opted out, or no longer open; no rejection email is sent for the job |
+
+The PRD names the six statuses but does not define each in a table; the meanings above are drawn from the flow in FR-7 to FR-9.
+
+Profiles are shared with a company only after the member opts in to that company's job (FR-12.5).
+
+Ingested from the PRD dated Dec 9, 2026, section FR-6.

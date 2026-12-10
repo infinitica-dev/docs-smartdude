@@ -1,0 +1,92 @@
+---
+title: "Invoicing and payments"
+description: "FR-13 manual invoices: typed amounts, a Razorpay payment link added by the Super admin, statuses, PDF download and audit. The money calculator is not used this release."
+---
+
+<RoleBadge roles={["sde", "qa", "mgmt"]} />
+
+# Invoicing and payments
+
+In this release a Super admin builds each invoice by hand in the product and sends the company a link to pay. **The product does not calculate fees** (FR-13, D10, D17). The architecture baseline's money calculator is not used; see [ADR 0006](/docs/adr/0006-manual-invoicing-and-principle-p2).
+
+> [!NOTE]
+> Sketches are **illustrative**. This page describes how to implement FR-13 inside the baseline `billing` module.
+
+## Requirements
+
+| ID | Requirement |
+|---|---|
+| FR-13.1 | Super admin creates an invoice for a client and job from the CRM: line items (description and amount), tax, total, due date and notes. Every amount is typed by the Super admin |
+| FR-13.2 | The Super admin writes the fee on each invoice and adds a Razorpay payment link for it |
+| FR-13.3 | The invoice is emailed to the company contact as a page with the payment link, and can be downloaded as a PDF |
+| FR-13.4 | Super admin marks an invoice Paid, Part paid or Cancelled, with the date and payment reference. Every change goes to the audit record |
+| FR-13.5 | An invoices list shows every invoice with company, job, amount, due date and status. Overdue invoices are highlighted |
+| FR-13.6 | Only Super admin can create, edit or see invoices |
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| AC-13.1 | Super admin sends an invoice | Company contact gets the email with the payment link; status Sent |
+| AC-13.2 | Due date passes unpaid | Invoice highlighted as Overdue for the Super admin |
+| AC-13.3 | Super admin edits a sent invoice | Company gets the revised invoice; old version kept in the audit record |
+
+## Flow
+
+```mermaid
+sequenceDiagram
+    participant S as Super admin
+    participant W as apps/web
+    participant A as apps/api billing
+    participant R as Razorpay dashboard
+    participant E as SES
+    participant K as Company contact
+    S->>R: Create payment link by hand
+    S->>W: Build invoice, type amounts, paste the link
+    W->>A: Save invoice
+    A->>A: Audit entry and client timeline entry
+    S->>A: Send
+    A->>E: Email invoice page with payment link
+    E-->>K: Invoice
+    K->>R: Pays through the link
+    S->>A: Mark Paid or Part paid with date and reference
+    A->>A: Audit entry
+```
+
+The Razorpay payment link is created by the Super admin outside the platform and pasted in; the PRD does not say the product calls Razorpay. Automatic payment reconciliation by webhook is therefore out of scope; status changes are manual (FR-13.4).
+
+## Statuses
+
+| Status | Set by | Note |
+|---|---|---|
+| Draft | Super admin | Status name before sending is Not specified in the PRD; "Draft" is illustrative |
+| Sent | Send action | AC-13.1 |
+| Paid | Super admin | With date and payment reference |
+| Part paid | Super admin | With date and payment reference |
+| Cancelled | Super admin | With date and payment reference |
+| Overdue | Derived from the due date | Highlighting only; AC-13.2 |
+
+## Rules for the implementation
+
+| Rule | Detail |
+|---|---|
+| Typed amounts | The invoice API accepts amounts typed by the Super admin. This is the release-scoped exception to principle P2 |
+| Storage | Integer paise is still recommended so a future calculator can reuse the data; currency presentation uses the rupee sign |
+| Role | Only Super admin can create, edit or see invoices; Ops and every other role are denied by RLS (FR-13.6) |
+| Edits | A change to a sent invoice creates a new version, sends the revised invoice, and keeps the old version in the audit record (AC-13.3) |
+| Audit | Every change is audited (FR-13.4, FR-12.2) |
+| Timeline | Invoices sent and payments marked are recorded on the client timeline (FR-14.7) |
+| PDF | Download of the invoice as a PDF (FR-13.3); renderer Not specified in the PRD |
+| Tax | A tax field is typed by hand; no GST engine runs |
+| Notification | Emailed to the company contact with amount, due date and payment link (FR-11) |
+
+## Baseline calculator (future, not used)
+
+The baseline money engine computes amounts in integer paise and basis points in `packages/contracts`: fee = max(10% of offered CTC, ₹50,000) plus 18% GST, split into CGST and SGST in the same state or IGST across states, with TDS tracked on net payments (example: CTC ₹12,00,000 gives ₹1,41,600). Its place in this release is **none**; the baseline principle P2 (no API accepts a typed amount) resumes if automatic fee calculation returns. That depends on ADR 0006, status Proposed, needing confirmation by Tino.
+
+## Related pages
+
+- [FR-13 requirements](/docs/prd/fr13-invoicing-and-payment)
+- [Leads, CRM and invoicing (knowledge base)](/docs/knowledge-base/15-leads-crm-and-invoicing)
+- [Design principles](/docs/architecture/design-principles)
+- [Providers and adapters](/docs/architecture/providers-and-adapters)
+
+Source: Ingested from the PRD dated Dec 9, 2026, section FR-13 and Decisions D10 and D17.

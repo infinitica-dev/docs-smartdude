@@ -1,0 +1,55 @@
+---
+title: "ADR 0005: Dec 9 release scope narrows the v1.0 baseline"
+description: "Proposed decision: build only the parts of the architecture baseline v1.0 that the PRD dated Dec 9, 2026 needs, and do not build the gateway, Persona, Rekognition, Codespaces or automatic fees this release."
+---
+
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+
+- Status: **Proposed**. Needs Tino's confirmation as System Architect.
+- Date: Not specified (proposed alongside the Dec 9, 2026 PRD ingest).
+- Deciders: Tino (proposed); engineering review by Vishal V and Prithivi (proposed).
+
+## Context
+
+The architecture baseline (`ARCHITECTURE.md` v1.0) was written for an earlier product scope (the Dec 7 draft): Persona ID check, face matching, a 3 to 4 hour work trial in GitHub Codespaces behind an AI gateway, automatic screening, a live defense, a self-serve client portal, automatic fee calculation with a guarantee, and WhatsApp notifications.
+
+The PRD dated Dec 9, 2026 is a different release scope. It states:
+
+- D7: the work trial runs in the candidate's own editor and AI tools, handed in as a pull request. "We build no workspace or AI gateway."
+- D10: Government IDs are checked by hand by a Super admin, with no third-party service. Invoices are built by hand and paid through a payment link; nothing is calculated automatically.
+- D8: companies see shortlists through a private link with no account; company accounts and a portal are out of scope.
+- Out of scope: automatic movement of candidates between stages.
+- Email is the only notification channel defined (FR-11).
+
+The two documents conflict on scope. The baseline is frozen at v1.0 and must not be silently edited ([changing the architecture](/docs/architecture/changing-the-architecture)), so the reconciliation needs a decision record.
+
+## Decision
+
+For the Dec 9, 2026 release:
+
+1. **Do not build `apps/gateway`.** No AI proxy, virtual keys, token budget or trial activity capture (D7).
+2. **Do not build the Persona and AWS Rekognition adapters.** A Super admin reviews the front and back images of the government ID by hand (D10, D18, FR-1.10 to FR-1.15).
+3. **Do not provision GitHub Codespaces.** Use the GitHub App only for a private repository from a task template, interviewer read access and pull request detection (FR-4, FR-5). Principle P8 does not apply; candidate code is still never executed on SmartDude servers.
+4. **Do not use automatic fee calculation.** The money calculator in `packages/contracts` is kept but not used; invoice amounts are typed (see [ADR 0006](/docs/adr/0006-manual-invoicing-and-principle-p2)).
+5. **Do not build the WhatsApp BSP adapter.** Not in the PRD.
+6. Keep everything else in the baseline: `apps/web`, `apps/api` (NestJS on Fastify), `apps/workers`, `services/ai`, `services/voice`, Postgres 16 with RLS, Redis, S3 with KMS, Claude, SES, Razorpay (links only) and the shared packages.
+7. Add a scheduler agent and calendar provider behind an adapter (D16). Its internals are Not specified in the PRD; engineering confirms it covers both technical and company interviews.
+8. Map roles: Client to Company viewer, Admin to Super admin, add Community member (six roles).
+9. Replace the baseline candidate, defense and placement machines with the board, job, match, invoice and lead machines in [state machines](/docs/architecture/state-machines).
+
+Nothing is deleted from the baseline. Items not built stay documented so that a later PRD version can bring them back through a new ADR.
+
+## Consequences
+
+- Fewer providers and one fewer deployable (`apps/gateway`), which simplifies [infrastructure on AWS](/docs/architecture/infrastructure-aws).
+- Module names change; the proposed mapping is in [API domain modules](/docs/architecture/api-domain-modules).
+- RLS policies and web route groups follow six roles.
+- The architecture docs describe both the baseline and the release; the comparison page is [release scope vs baseline](/docs/architecture/release-scope-vs-baseline).
+- If a later PRD version re-adds a dropped capability, a new ADR is needed to restore it.
+- Risk: the baseline may already have code for the dropped parts; leaving it unused but compiled needs a decision on whether it ships. Not specified in the PRD.
+
+## Alternatives
+
+- **Build the full baseline anyway.** Not chosen: it builds a gateway, Codespaces integration and Persona flow that the PRD explicitly excludes.
+- **Edit ARCHITECTURE.md v1.0 to match the PRD.** Not chosen: the baseline is frozen; changes go through ADRs.
+- **Ignore the conflict.** Not chosen: engineering would build against two different scopes.

@@ -1,0 +1,37 @@
+---
+title: "FR-2 Pre-screening"
+description: "Requirements FR-2.1 to FR-2.8 and acceptance criteria AC-2.1 to AC-2.4 for the pre-screening engine (PRD Dec 9, 2026)."
+---
+
+<RoleBadge roles={["sde","ai","qa","mgmt"]} />
+
+## FR-2 Pre-screening
+
+The pre-screening engine scores every new profile against the pre-screening rubric and explains its score. A Super admin reads it and decides. The engine never rejects anyone.
+
+| ID | Requirement |
+|----|-------------|
+| FR-2.1 | Pre-screening starts automatically when a Super admin approves the candidate's government ID (FR-1.13). |
+| FR-2.2 | Inputs: the confirmed CV fields, public GitHub data, LinkedIn URL, optional links, and the chosen track. |
+| FR-2.3 | The engine scores the profile against the active pre-screening rubric for the track (FR-10). |
+| FR-2.4 | Output: a score per rubric criterion with the evidence behind it (CV line, project, repository link), an overall score, a recommendation (Proceed or Do not proceed), and a written reason. |
+| FR-2.5 | The output appears on the card, which moves to Pre-screened. |
+| FR-2.6 | Super admin approves: the candidate gets the welcome email and voice interview invite (FR-3). Super admin declines: the card moves to Not selected and the candidate gets the not-selected email (FR-11). |
+| FR-2.7 | Pre-screening never uses institution name, gender, age, religion, caste or photo. A profile with no public GitHub activity is judged on its CV and projects. |
+| FR-2.8 | The candidate never sees the score, recommendation or reason. |
+
+## Acceptance criteria
+
+| ID | Scenario | Expected result |
+|----|----------|-----------------|
+| AC-2.1 | Engine recommends Do not proceed | Card waits in Pre-screened; nothing is sent until a Super admin decides |
+| AC-2.2 | Super admin approves a profile the engine marked Do not proceed | Approval stands; both are recorded |
+| AC-2.3 | Engine is unavailable | Card stays in Pre-screening; it runs when service returns; Ops alerted if it waits over 24 hours |
+| AC-2.4 | Not-selected candidate applies again | Duplicate flag links the accounts. Within 3 months of the decline, the card waits in On hold and moves to ID review once 3 months have passed. The candidate sees only "Please wait" and is never told about the waiting period |
+
+## Related
+
+- Knowledge base: [Pre-screening and voice interview](/docs/knowledge-base/06-pre-screening-and-voice-interview), [Rubrics and research](/docs/knowledge-base/12-rubrics-and-research)
+- Architecture: [AI architecture](/docs/architecture/ai-architecture), [Rubrics and scoring](/docs/architecture/rubrics-and-scoring)
+
+Source: Ingested from the PRD dated Dec 9, 2026, section FR-2 Pre-screening. The PDF drops the requirement IDs, so they are numbered in PRD order.

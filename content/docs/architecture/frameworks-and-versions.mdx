@@ -7,11 +7,13 @@ description: "The frameworks, libraries and tools SmartDude uses, their major ve
 
 Versions below are the major versions fixed by the architecture baseline and recorded in [ADR 0001](/docs/adr/0001-frameworks-and-versions) and [ADR 0002](/docs/adr/0002-libraries-and-tooling). Exact patch versions are pinned in the lockfiles, not in this page.
 
+The Dec 9, 2026 PRD does not change any framework or version. Technology used only by components that are not built this release (for example Fastify in `apps/gateway`) stays listed as baseline; see [release scope vs baseline](/docs/architecture/release-scope-vs-baseline).
+
 ## Frontend
 
 | Technology | Version | Used in | Notes |
 |---|---|---|---|
-| Next.js | 16 (App Router) | `apps/web` | Four route groups: `(candidate)`, `(client)`, `(interviewer)`, `(ops)`. |
+| Next.js | 16 (App Router) | `apps/web` | Baseline route groups: `(candidate)`, `(client)`, `(interviewer)`, `(ops)`. This release uses them differently; see [monorepo and packages](/docs/architecture/monorepo-and-packages). |
 | React | 19 | `apps/web`, `packages/ui` | |
 | Tailwind CSS | v4 | `apps/web`, `packages/ui` | |
 | shadcn/ui | - | `packages/ui`, `apps/web` | The design system in `packages/ui` is shadcn-based. |
@@ -23,7 +25,7 @@ Versions below are the major versions fixed by the architecture baseline and rec
 | Technology | Version | Used in | Notes |
 |---|---|---|---|
 | NestJS | 12 on **Fastify** | `apps/api` | One module per domain. Fastify replaced Express; see [ADR 0003](/docs/adr/0003-fastify-http-layer). OpenAPI at `/api/docs`. |
-| Fastify | - | `apps/gateway`, `apps/api` (platform adapter) | |
+| Fastify | - | `apps/api` (platform adapter); `apps/gateway` (baseline, not used this release) | |
 | Drizzle ORM | - | `apps/api`, `packages/db` | Schema, migrations and RLS policies in `packages/db`. |
 | BullMQ | - | `apps/workers` | Queues on Redis. |
 | Effect | 4 | `packages/adapters` only | Used only at the edges. See [ADR 0002](/docs/adr/0002-libraries-and-tooling). |
@@ -38,7 +40,7 @@ Versions below are the major versions fixed by the architecture baseline and rec
 | Python | 3.12 | `services/ai`, `services/voice` | |
 | FastAPI | - | `services/ai` | CV parsing, grading, consistency engine, question generation, summaries, evals. |
 | LiveKit Agents | - | `services/voice` | Speech-to-text, Claude, text-to-speech loop. |
-| Anthropic Claude | API | `services/ai`, `services/voice`, `apps/gateway` | Extraction, interviewing, grading, summaries. |
+| Anthropic Claude | API | `services/ai`, `services/voice` (and `apps/gateway` in the baseline) | Extraction, interviewing, grading, summaries. |
 
 ## Data and infrastructure
 
@@ -71,4 +73,4 @@ Where a table shows "-" the architecture baseline does not fix a major version; 
 
 ## Changing a version or tool
 
-Framework and tooling choices are recorded decisions. To change one, write an ADR; see [changing the architecture](/docs/architecture/changing-the-architecture).
+Framework and tooling choices are recorded decisions. To change one, write an ADR; see [changing the architecture](/docs/architecture/changing-the-architecture). Scope decisions for the Dec 9 release are in [ADR 0005](/docs/adr/0005-dec-9-release-scope) and [ADR 0006](/docs/adr/0006-manual-invoicing-and-principle-p2).

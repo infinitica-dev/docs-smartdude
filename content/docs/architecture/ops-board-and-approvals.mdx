@@ -1,0 +1,119 @@
+---
+title: "Ops board and approvals"
+description: "The Kanban board as the candidate journey: columns, approval gates at 1, 3, 5, 7 and 8, decline reasons, the state engine, Removed, reinstate and On hold."
+---
+
+<RoleBadge roles={["sde", "qa", "mgmt"]} />
+
+# Ops board and approvals
+
+Every candidate is a **card** on one Kanban board, the **Ops board**, visible to Ops and Super admin. A card moves forward only when a Super admin approves it (D1). Approving or declining sends the right email automatically. The board is served by the `ops` module of `apps/api` and the Ops portal in `apps/web`.
+
+> [!NOTE]
+> State ids and sketches are **illustrative**; the PRD gives column names, not ids.
+
+## Columns
+
+| # | Column | Card is here when | Leaves when |
+|---|---|---|---|
+| 1 | ID review | Sign-up is complete and the government ID images are uploaded | Super admin approves (to 2), asks for a new upload, or declines |
+| 2 | Pre-screening | ID is approved and pre-screening is running | Pre-screening score is ready |
+| 3 | Pre-screened | Score and reasoning are ready | Super admin approves (to 4) or declines |
+| 4 | Voice interview invited | Welcome email and interview link are sent | Candidate completes the interview |
+| 5 | Voice interview done | Interview score and transcript are ready | Super admin approves (to 6) or declines |
+| 6 | Work trial assigned | Task, repository and deadline are sent | Candidate submits, or the deadline passes |
+| 7 | Trial submitted | Work is in and the trial report is ready | Super admin approves (to 8) or declines |
+| 8 | Technical interview | Interview booked, held and the evaluation form submitted | Super admin admits (to 9) or declines |
+| 9 | Community | Candidate is a community member | Member leaves or is removed |
+| - | Not selected | Super admin declined at any gate; the card shows which gate | Super admin reopens the card |
+| - | Removed | Candidate missed a deadline or an interview | Ops reinstates the card |
+| - | On hold | Ops or Super admin paused the card, with a reason | Card is moved back |
+
+## Board requirements
+
+| ID | Requirement |
+|---|---|
+| BD-1 | Each card shows name, track, days in the current column, the latest score and any flag. Cards over a target time per column are highlighted |
+| BD-2 | Columns 1, 3, 5, 7 and 8 are approval gates. Only a Super admin can approve or decline there, by button, never by dragging. A decline needs a reason from a short list plus an optional note |
+| BD-3 | A Super admin can approve or decline several cards at once |
+| BD-4 | Opening a card shows the full record: sign-up details, CV, links, every score with its evidence, transcripts and recordings, the trial submission and report, the interview form, notes, emails sent and stage history with who moved it and when |
+| BD-5 | The board filters by track, column, date applied, score range and assigned interviewer, and searches by name or email |
+| BD-6 | Not selected and Removed cards keep every record and score. Nothing on the board deletes data |
+| BD-7 | Ops can add notes, resend an invite, change a deadline and assign tasks or interviewers on any card |
+
+The target time per column and the decline reasons list are Not specified in the PRD (configurable settings; the list is described as short).
+
+## Approval gates
+
+```mermaid
+flowchart LR
+    C1["1 ID review"] -->|approve| C2["2 Pre-screening"]
+    C2 -->|score ready| C3["3 Pre-screened"]
+    C3 -->|approve| C4["4 Voice interview invited"]
+    C4 -->|completed| C5["5 Voice interview done"]
+    C5 -->|approve| C6["6 Work trial assigned"]
+    C6 -->|submitted| C7["7 Trial submitted"]
+    C7 -->|approve| C8["8 Technical interview"]
+    C8 -->|admit| C9["9 Community"]
+    C1 -.->|decline| NS["Not selected"]
+    C3 -.->|decline| NS
+    C5 -.->|decline| NS
+    C7 -.->|decline| NS
+    C8 -.->|decline| NS
+    C4 -.->|expiry| RM["Removed"]
+    C6 -.->|deadline| RM
+    C8 -.->|second no-show| RM
+```
+
+At column 1 a Super admin can also **Ask for a new upload** with a reason; the card stays in ID review (FR-1.12). At each gate a decline requires a reason from the list plus an optional note, moves the card to Not selected showing which gate, and queues the neutral not-selected email, delayed at least 24 hours (FR-11.3). Bulk approve (BD-3) runs the same single-card transition for each selected card, each with its own audit entry.
+
+## The state engine
+
+Every transition goes through one state engine in `apps/api`; there is no other write path to a card's column.
+
+| Rule | Detail |
+|---|---|
+| Permission | Gate transitions require the Super admin role; Ops cannot approve or decline (roles table) |
+| Audit | Every transition writes an audit entry: who, card, from, to, score and time (FR-12.2, FR-12.6) |
+| Event | Every transition calls `track()` (principle P10) |
+| Email | The transition enqueues the matching email (FR-11) |
+| Data | No transition deletes data (BD-6, FR-12.1) |
+| Automatic moves | Only Removed on a missed deadline or expired link (D5), and the On hold release after 3 months (AC-2.4). Nothing else moves automatically |
+
+```text
+// Illustrative only
+transition(card, to, actor, reason?):
+    assert allowed(card.column, to, actor.role)
+    if gate(card.column) and decline: assert reason in declineReasons
+    db.update(card.column = to)
+    audit.write(actor, card, from, to, score)
+    track("stage_moved", ...)
+    emails.enqueue(trigger(from, to))
+```
+
+## Removed, reinstate, reopen and On hold
+
+| Case | Rule | PRD |
+|---|---|---|
+| Removed automatically | Expired voice interview link, missed trial deadline, or a second technical interview no-show. A withdrawal, not a quality decision | D5, FR-3.7, AC-4.3, AC-5.2 |
+| ID re-upload | One reminder at 7 days; after 14 days the card moves to Removed | AC-1.8 |
+| Reinstate | Ops reinstates a Removed card | Board columns |
+| Fresh link | Ops resends a voice interview link with one click; the card returns to Voice interview invited | FR-3.7 |
+| Reopen | Super admin reopens a Not selected card | Board columns |
+| On hold | Ops or Super admin pauses a card with a reason; it is moved back later | Board columns |
+| Applies again within 3 months | A duplicate flag links the accounts; the card waits in On hold and moves to ID review once 3 months have passed; the candidate sees only "Please wait" and is never told about the waiting period | AC-2.4, D12 |
+
+The 3-month hold release is a worker job; see [Notifications and workers](/docs/architecture/notifications-and-workers).
+
+## Target-time highlighting
+
+Cards over a target time per column are highlighted (BD-1). The days-in-column value is computed from the last transition timestamp. Alerts tied to waits: Ops is alerted if pre-screening waits over 24 hours (AC-2.3) and when a technical interview form is not submitted at 48 hours (AC-5.4).
+
+## Related pages
+
+- [State machines](/docs/architecture/state-machines)
+- [The Ops board (knowledge base)](/docs/knowledge-base/14-the-ops-board)
+- [End-to-end flow and board (PRD)](/docs/prd/end-to-end-flow-and-board)
+- [Audit and events](/docs/database/audit-and-events)
+
+Source: Ingested from the PRD dated Dec 9, 2026, section Candidate stages and the Ops board.

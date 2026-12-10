@@ -1,0 +1,32 @@
+---
+title: "Users and roles"
+description: "The six roles in the Smartdude PRD (Dec 9, 2026) with what each can and cannot do, and how they sign in."
+---
+
+<RoleBadge roles={["sde","ai","qa","mgmt"]} />
+
+## Roles
+
+| Role | Who | Can | Cannot |
+|------|-----|-----|--------|
+| Candidate | An engineer applying to join | Sign up, take interviews, do the work trial, edit their profile, opt in or out of matched jobs | See any score, rubric or evaluation note |
+| Community member | A candidate who passed every stage | Everything a candidate can, plus receive job matches | See other members or company details before opting in |
+| Ops | Internal team member | See the board and every candidate record, add notes, resend invites, assign tasks and interviewers, manage leads and clients, enter jobs, build shortlists | Approve or decline a stage move |
+| Super admin | Founder or designated lead | Everything Ops can, plus approve or decline every stage move, admit members to the community, verify government IDs, build invoices, manage rubrics, tracks, task pools and settings | Delete a candidate record or a score |
+| Interviewer | Senior engineer running technical interviews | See assigned candidates' profile and repository, review the code, run the interview, submit the evaluation form | See other candidates, AI scores before submitting, or company data |
+| Company viewer | Hiring contact at a client company | Open the shortlist link, view profiles, request an interview, pay an invoice through its link | See scores, rubrics, resumes, or candidates not on their link |
+
+> [!NOTE]
+> The PDF prints the Candidate and Community member rows with interleaved columns. The cells above follow the order of the text: the Candidate row carries the profile and opt-in actions, and the Community member row adds receiving job matches. FR-6 describes the member profile and opt-in dashboard.
+
+## Sign-in
+
+All internal roles sign in with email and a one-time code. Company viewers have no account (FR-9).
+
+## Related
+
+- Knowledge base: [Who uses the platform](/docs/knowledge-base/03-who-uses-the-platform)
+- Architecture: [Auth and sessions](/docs/architecture/auth-and-sessions), [Release scope vs baseline](/docs/architecture/release-scope-vs-baseline)
+- Database: [RLS and access](/docs/database/rls-and-access)
+
+Source: Ingested from the PRD dated Dec 9, 2026, section Users and roles.

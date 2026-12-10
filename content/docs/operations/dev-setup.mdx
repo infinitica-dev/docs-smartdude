@@ -13,13 +13,13 @@ SmartDude is one pnpm workspaces + Turborepo monorepo. You can run the whole sta
 
 | Tool | Version | Used for |
 |---|---|---|
-| Node.js | 22 | web, api, workers, gateway, packages |
+| Node.js | 22 | web, api, workers, packages |
 | pnpm | Current stable (workspace package manager) | Installing and running tasks |
 | TypeScript | 5 (strict), installed by the workspace | Language |
 | Python | 3.12 | `services/ai` (FastAPI) and `services/voice` (LiveKit Agents) |
 | Git | Current | Source control |
 
-Docker or equivalent local services for Postgres 16 and Redis may be needed by the local stack. The exact local-stack mechanism is not specified in the architecture source; follow the repo README.
+Local Postgres 16 and Redis are needed by the local stack. The exact local-stack mechanism (for example containers) is not specified in the architecture source; follow the repo README.
 
 ## 2. Commands
 
@@ -42,27 +42,28 @@ Before opening a PR, run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm bu
 
 | Piece | Local behavior |
 |---|---|
-| `apps/web` | Next.js 16 portals: `(candidate)`, `(client)`, `(interviewer)`, `(ops)` |
+| `apps/web` | Next.js 16 portals: candidate and community dashboard, Ops board, Super admin, interviewer console, public shortlist links, and the landing page with "I'm Hiring" |
 | `apps/api` | NestJS 12 on Fastify, OpenAPI at `/api/docs` |
-| `apps/workers` | BullMQ on Redis for clocks, reminders, quiet hours, webhooks and retention |
-| `apps/gateway` | Fastify AI proxy for work trials |
-| `services/ai`, `services/voice` | Python 3.12 services |
+| `apps/workers` | BullMQ on Redis for deadlines, reminders, link expiries, the delayed not-selected email and the 3-month hold |
+| `services/ai` | Python 3.12 FastAPI: CV reading, pre-screening, trial report, JD reading, match scoring, summaries, evals |
+| `services/voice` | LiveKit Agents: screening interview and fitment interview |
 | Postgres 16, Redis | System of record and queues |
 | Providers | Mocks from `packages/adapters`, with fixtures and MSW handlers from `packages/testing` |
 
-## 4. Mocks for every provider
+`apps/gateway` is not built in this release (decision D7). Do not set up a trial workspace or AI gateway locally.
 
-| Purpose | Real provider | Local |
+## 4. Mocks for the providers in use
+
+| Purpose | Real provider | Local mock should simulate |
 |---|---|---|
-| AI | Anthropic Claude | Mock adapter |
-| Voice | LiveKit | Mock adapter |
-| Government ID check | Persona | Mock adapter |
-| Selfie and face match | AWS Rekognition | Mock adapter |
-| Trial repos and Codespaces | GitHub App | Mock adapter |
-| Payments | Razorpay | Mock adapter |
-| Email | SES | Mock adapter |
-| WhatsApp | WhatsApp BSP | Mock adapter |
-| Calendar | Calendar provider | Mock adapter |
+| AI | Anthropic Claude | CV fields, pre-screening output with scores and reasons, trial report, JD fields, match scores. Include an "unavailable" mode for AC-2.3. |
+| Voice | LiveKit | A screening or fitment interview that returns a recording reference, transcript and rubric scores. Include dropped-connection and incomplete-interview modes. |
+| GitHub | GitHub App | Creating a private repository from a template, granting and ending access, detecting a pull request before and after a deadline. |
+| Payment link | Razorpay | A payment link string typed on an invoice. No payment collection is built, so there is nothing to simulate beyond storing the link and a Super admin marking the status. |
+| Email | SES | Sending, delivery status (sent, delivered, failed) and an Ops inbox for replies. |
+| Calendar and scheduler | Calendar provider and the scheduler agent | Offering slots and booking a call. How the scheduler agent works is Not specified in the PRD. |
+
+Not used this release: Persona, AWS Rekognition and a WhatsApp provider. Their adapters from the baseline are not built (see [Release scope vs baseline](/docs/architecture/release-scope-vs-baseline)).
 
 Build against the mocks first. A change to a provider interface starts in `packages/contracts` and `packages/adapters` (principle P9).
 
@@ -76,8 +77,8 @@ Build against the mocks first. A change to a provider interface starts in `packa
 - No secrets in the repo, ever. Production and shared-environment secrets live in AWS Secrets Manager.
 - Local development uses mocks, so it needs no real provider keys. If you ever need a key locally, keep it in an untracked local environment file and never commit it.
 - Shared env configuration comes from `packages/config`.
-- Never paste real candidate data, ID images, recordings or payment data into tickets, chats or prompts. See [Data classification](/docs/security/data-classification).
-- Thresholds, fees, weights and taxonomy are versioned settings (principle P4), not environment variables.
+- Never paste real candidate data, government ID images, recordings or invoice data into tickets, chats or prompts. See [Data classification](/docs/security/data-classification).
+- Thresholds, windows, rubrics and email text are versioned settings (principle P4), not environment variables.
 
 ## 7. Troubleshooting checklist
 

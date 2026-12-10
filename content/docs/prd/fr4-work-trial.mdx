@@ -1,0 +1,41 @@
+---
+title: "FR-4 Work trial"
+description: "Requirements FR-4.1 to FR-4.10 and acceptance criteria AC-4.1 to AC-4.5 for the pull-request work trial (PRD Dec 9, 2026)."
+---
+
+<RoleBadge roles={["sde","ai","qa","mgmt"]} />
+
+## FR-4 Work trial
+
+Each track has a pool of tasks. The candidate gets one task, a GitHub repository and a deadline, works in their own editor with their own AI tools, and hands in a pull request. A Super admin reviews the trial report and decides.
+
+| ID | Requirement |
+|----|-------------|
+| FR-4.1 | Each track has a pool of trial items. An item holds a detailed task brief, a repository template, any resources, the expected effort and the default deadline. Super admin manages the pool. |
+| FR-4.2 | The brief states the goal, acceptance criteria, constraints, what the pull request must contain (code, plan, decisions, how AI was used) and the deadline. |
+| FR-4.3 | On voice interview approval, a task from the candidate's track pool is assigned, by Ops or automatically. A candidate never gets a task they had before. |
+| FR-4.4 | The candidate gets a private repository from the template and the brief by email. The card moves to Work trial assigned. |
+| FR-4.5 | Reminder emails go out before the deadline; proposed at the halfway point and 24 hours before. |
+| FR-4.6 | The candidate submits by opening a pull request in their repository. Commits after the deadline are not evaluated. |
+| FR-4.7 | If no pull request exists at the deadline, the card moves to Removed and the candidate gets the not-selected email. Ops can extend a deadline once, with a reason. |
+| FR-4.8 | On submission, a trial report is produced against the work trial rubric (FR-10): requirements met, code quality, architecture, planning, testing, how AI was used, and the pull request write-up. Each score cites lines, commits or the write-up. The card moves to Trial submitted. |
+| FR-4.9 | Super admin approves: technical interview is scheduled (FR-5). Super admin declines: card moves to Not selected; not-selected email sent. |
+| FR-4.10 | We build no editor, workspace or AI gateway. An editor plugin to capture AI use is decided by research ticket RT-6. |
+
+## Acceptance criteria
+
+| ID | Scenario | Expected result |
+|----|----------|-----------------|
+| AC-4.1 | Task assigned | Candidate gets brief, repository access and deadline within 5 minutes |
+| AC-4.2 | Pull request opened before the deadline | Card moves to Trial submitted; report ready within 24 hours |
+| AC-4.3 | Deadline passes with no pull request | Card moves to Removed; email sent; repository access ends |
+| AC-4.4 | Candidate asks for more time before the deadline | Ops can extend once; new deadline emailed |
+| AC-4.5 | Two submissions are highly similar | Both flagged on their cards for the Super admin |
+
+## Related
+
+- Knowledge base: [The work trial](/docs/knowledge-base/07-the-work-trial)
+- Architecture: [Work trial and GitHub](/docs/architecture/work-trial-and-github), [Rubrics and scoring](/docs/architecture/rubrics-and-scoring)
+- Decisions: [Decisions D1 to D18](/docs/prd/decisions)
+
+Source: Ingested from the PRD dated Dec 9, 2026, section FR-4 Work trial. The PDF drops the requirement IDs, so they are numbered in PRD order.

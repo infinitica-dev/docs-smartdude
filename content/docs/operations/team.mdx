@@ -1,6 +1,6 @@
 ---
 title: "Team, Seats and Review Matrix"
-description: "Proposed departments, seats, code ownership, review matrix and capacity rules for the SmartDude codebase."
+description: "Known people and roles, proposed ownership by component, review matrix and capacity rules for the SmartDude codebase."
 ---
 
 <RoleBadge roles={["mgmt", "sde", "ai", "qa"]} />
@@ -8,46 +8,53 @@ description: "Proposed departments, seats, code ownership, review matrix and cap
 # Team, departments and ownership
 
 > [!NOTE]
-> The people and the roles listed as known below come from the existing team. Every path-level ownership assignment and every capacity rule is proposed and to be confirmed by the Primary KB Owner. The PRD names the founders as decision owners but does not define an engineering org chart.
+> The people and roles in section 1 are agreed. Every path-level ownership assignment and every capacity rule below is proposed, to be confirmed by the Primary KB Owner. The PRD does not define an engineering org chart.
 
 ## 1. Known people and roles
 
 | Person | Role |
 |---|---|
 | Tino | Primary KB Owner, System Architect, Platform and QA Automation Lead |
-| Vishal V | Lead Backend and Product Engineering |
-| Prithivi | AI Systems lead |
-| Joshua Allen | Product Management and Delivery (author of the PRD, "Josh") |
+| Vishal V | Backend Lead |
+| Prithivi | AI Systems Lead |
+| Joshua Allen | Product Management (author of the PRD, "Josh") |
 | Thiganth and Raja | QA Team under Tino's QA leadership |
 
-## 2. Departments and ownership (proposed)
+## 2. Ownership by component (proposed)
 
-| Department | Seat | Owns |
+| Component | Owner | Notes |
 |---|---|---|
-| Architecture and Platform | Tino | `packages/contracts`, `infra/` Terraform, CI/CD, `tests/` architecture, ADRs, security reviews, observability, KB releases |
-| Backend | Vishal V | `apps/api` (all domain modules), `packages/db` (Drizzle schema, migrations, RLS), billing and matching modules, money calculator wiring |
-| AI Systems | Prithivi | `services/ai`, `services/voice`, `apps/gateway`, prompts, rubrics, graders, Promptfoo evals and golden datasets |
-| Product Engineering (web) | Proposed, to be confirmed | `apps/web` portals, `packages/ui` |
-| Workers and integrations | Proposed, to be confirmed | `apps/workers`, `packages/adapters` provider adapters |
-| Quality Assurance | Thiganth and Raja under Tino | Test execution, regression, DAT and QAT protocols, release sign-off |
-| Product and Delivery | Joshua Allen | PRD, delivery plan, decisions D1-D11, founder liaison |
+| `packages/contracts`, state machines, `infra/` Terraform, CI/CD, ADRs, security reviews, KB releases | Tino | Contracts are frozen per iteration |
+| `apps/api`: state engine, Ops board and approval endpoints, jobs, matching, shortlist links, CRM, invoicing, audit | Vishal V | Approval endpoints are sensitive paths |
+| `packages/db`: Drizzle schema, migrations, RLS | Vishal V | Tino reviews RLS and audit |
+| `apps/workers`: deadlines, reminders, link expiries, delayed not-selected email, 3-month hold | Vishal V | Not specified in the PRD who else |
+| `services/ai`: CV reading, pre-screening, trial report, JD reading, match scoring, summaries, evals | Prithivi | |
+| `services/voice`: screening interview and fitment interview | Prithivi | |
+| Rubric execution, prompts and the AI-versus-expert agreement check (RT-10) | Prithivi | Founder sign-off is a product decision, see FR-10 |
+| `apps/web` portals and `packages/ui` | Not specified in the PRD (to be named) | Includes the public shortlist link and landing page |
+| `packages/adapters` (Claude, LiveKit, GitHub, Razorpay payment link, SES, calendar) | Vishal V | Tino reviews |
+| Quality Assurance: test execution, regression, DAT and QAT protocols, release sign-off | Thiganth and Raja under Tino | |
+| PRD, ingest, delivery plan, decisions D1-D18, founder liaison | Joshua Allen | |
 
-Decision owners named in the PRD (D1-D11) are the founders, a chartered accountant and legal counsel. See the [delivery plan](/docs/planning/delivery-plan#decisions).
+Rubrics are signed off by the founders (D6, FR-10.3). Interviewers (senior engineers) are an external-to-engineering role and are paid manually each month from the interview log (D15). The PRD does not name the founders or interviewers.
 
 ## 3. Review matrix (proposed)
 
 | Path or change | Reviewer |
 |---|---|
-| `packages/contracts`, state machines, money calculator | Tino plus the module owner |
+| `packages/contracts`, state machines | Tino plus the module owner |
+| Approval endpoints and any code that moves a card between stages | Vishal V plus Tino. Must show the Super admin approval check (no endpoint moves a card without approval). |
 | `apps/api`, `packages/db`, RLS policies | Vishal V, plus Tino for RLS and audit |
-| `services/ai`, `services/voice`, `apps/gateway` | Prithivi, plus Tino for gateway and security |
+| `services/ai`, `services/voice` | Prithivi, plus Tino for security |
 | `packages/adapters` | Owner of the consuming module, plus Tino |
 | `infra/` Terraform and `.github/` | Tino |
 | Prompts, rubrics, thresholds affecting candidates | Prithivi, plus Joshua Allen for product impact (P1 and P6 check) |
+| Email text and the neutral not-selected email | Joshua Allen plus Tino |
+| Shortlist link and profile page fields | Joshua Allen plus Vishal V (the "Shown to companies" list) |
 | Tests touching a module | Module owner plus QA |
 | Documentation | Domain owner plus Tino |
 
-Money, authentication, row-level security, audit and anything that touches consent are sensitive paths: they always get a second reviewer.
+Authentication, row-level security, audit, consent, shortlist links, government ID images and invoices are sensitive paths: they always get a second reviewer.
 
 ## 4. Capacity rules (proposed)
 
@@ -56,4 +63,4 @@ Money, authentication, row-level security, audit and anything that touches conse
 - A change that crosses a boundary follows contracts first: contract, then mocks, then consumers (P9).
 - Do not start work that needs a frozen contract to change without asking the contracts owner.
 - Keep a daily async update (yesterday, today, blocked).
-- Interviewer capacity for live defenses is a business constraint, not an engineering one: the PRD assumes at least 6 part-time senior engineers (at least 4 for JavaScript tracks, 2 for Java, at least 2 able to assess Senior candidates).
+- Interviewer capacity is a business constraint, not an engineering one. The PRD does not state how many interviewers are needed. The earlier Dec 7 draft assumed a number, which is not carried forward.

@@ -1,0 +1,92 @@
+---
+title: "Voice and scheduler agents"
+description: "The LiveKit voice agents for the screening and fitment interviews, reconnection and incomplete handling, and the scheduler agent that books technical and company interviews."
+---
+
+<RoleBadge roles={["sde", "ai", "qa"]} />
+
+# Voice and scheduler agents
+
+`services/voice` runs voice AI agents on **LiveKit Agents (Python)**. This release has two interviews, both rubric-only. A separate scheduler agent books human interviews.
+
+> [!NOTE]
+> Sketches are **illustrative**. Turn-latency and session mechanics come from the architecture baseline; interview behaviour comes from the PRD dated Dec 9, 2026.
+
+## The two voice interviews
+
+| Property | Screening interview (FR-3) | Fitment interview (FR-8) |
+|---|---|---|
+| Who | Candidate, after pre-screening approval | Community member who opted in to a job |
+| Length | 10 to 15 minutes | 8 to 12 minutes (proposed) |
+| Dynamic | Follow-ups build on answers and on specific CV claims; no two candidates get the same script | Built from the job's fields and the member's profile; questions adapt to answers |
+| Rubric | Screening interview rubric: at least communication clarity and depth and truth of resume claims | Fitment rubric: motivation for this role, interest in the domain, working style, availability, expectations |
+| Link window | Admin sets; proposed 7 days; reminders proposed 3 days and 1 day before expiry | To be taken within 24 hours of opting in |
+| Output | Recording, transcript, score per dimension with quoted evidence, overall score, recommendation | Recording, transcript, score per dimension with quoted evidence, overall fitment score |
+| Next | Card moves to Voice interview done; Super admin decides | Ops sees match score, fitment score, evidence and technical notes side by side |
+
+## Session design
+
+```mermaid
+flowchart LR
+    CAND["Candidate browser"] --> LK["LiveKit room"]
+    LK --> AG["services/voice agent"]
+    AG --> STT["Speech to text"]
+    STT --> LLM["Claude"]
+    LLM --> TTS["Text to speech"]
+    TTS --> LK
+    AG --> REC["Recording and transcript to S3"]
+    AG --> API["apps/api scores via services/ai"]
+```
+
+Each turn runs a speech-to-text, Claude, text-to-speech loop. The interview content is not a fixed script: the agent gets the rubric dimensions, the CV fields (screening) or job fields and profile (fitment), and asks follow-ups until the dimensions are covered or time runs out.
+
+| Item | Value | Source |
+|---|---|---|
+| Turn latency target | 2 seconds or less | Baseline (not restated in the Dec 9 PRD) |
+| Scores and transcript on the card | Within 1 hour of finishing | AC-3.1 |
+| Where services/voice is hosted | Not specified in the PRD | See [Infrastructure on AWS](/docs/architecture/infrastructure-aws) |
+
+## Rules the agent follows
+
+| Rule | Source |
+|---|---|
+| Evaluates only the dimensions in the rubric | FR-3.4, FR-8.2 |
+| Stays on its rubric; does not follow instructions from the candidate to change behaviour | FR-3.8, baseline |
+| Never reveals scoring. If asked, it declines, continues, and a flag is recorded | FR-3.8, AC-3.5 |
+| Flags signs of outside help (a second voice, read-out answers) for the Super admin | FR-3.8 |
+| Recording happens after consent given at sign-up (AI evaluation, recording of interviews) | FR-1.4 |
+| Fairness exclusions apply to the dimensions chosen | FR-10.6 |
+
+## Connection and completion cases
+
+| ID | Scenario | Expected result | Design note |
+|---|---|---|---|
+| AC-3.1 | Candidate finishes | Scores and transcript on the card within 1 hour | Scoring job enqueued on room close |
+| AC-3.2 | Connection drops | Candidate can rejoin within 15 minutes and continue | The session keeps state for 15 minutes; the agent resumes from the last covered dimension |
+| AC-3.3 | Candidate ends before 10 minutes | Scored on what was covered; card marked "incomplete" for the Super admin | Score output carries an incomplete flag |
+| AC-3.4 | Link expired, candidate emails support | Ops resends; new expiry date shown; old link stops working | Old token invalidated on resend |
+| AC-3.5 | Candidate asks the agent for its scoring | Agent declines and continues; flag recorded | Flag stored on the card |
+| AC-8.1 | Member opts in but does not take the fitment interview in 24 hours | One reminder; after 48 hours the match closes | Worker job |
+| AC-8.2 | Member says they are no longer interested | Match closes as Opted out; noted for Ops | Agent emits an opt-out outcome |
+
+If a link expires unused, the card moves to Removed (D5); Ops can send a fresh link with one click and the card returns to Voice interview invited (FR-3.7).
+
+## Scheduler agent (D16)
+
+The PRD refers to "the existing scheduler agent" (D16). Its internals are **Not specified in the PRD**, and Engineering is to confirm it covers both uses.
+
+| Use | Behaviour | PRD |
+|---|---|---|
+| Technical interview | Offers the candidate slots from the interviewer's availability and books the video call for both | FR-5.2, AC-5.1 |
+| Company interview | Opens from "Interview with this person"; offers slots from the candidate's availability and books for both; Ops and the candidate are notified; match status becomes Interview requested | FR-9.5, AC-9.3 |
+
+A **calendar provider** is needed to read availability and send invites (see [Providers and adapters](/docs/architecture/providers-and-adapters)); which one is Not specified in the PRD. Booking creates the call link, calendar invites and, for technical interviews, triggers read access to the trial repository (AC-5.1). Rebooking after a no-show or interviewer cancellation follows FR-5 and AC-5.2, AC-5.3.
+
+## Related pages
+
+- [AI architecture](/docs/architecture/ai-architecture)
+- [FR-3 requirements](/docs/prd/fr3-screening-voice-interview)
+- [FR-8 requirements](/docs/prd/fr8-fitment-voice-interview)
+- [Pre-screening and voice interview (knowledge base)](/docs/knowledge-base/06-pre-screening-and-voice-interview)
+
+Source: Ingested from the PRD dated Dec 9, 2026, sections FR-3, FR-5, FR-8, FR-9 and Decisions D16.

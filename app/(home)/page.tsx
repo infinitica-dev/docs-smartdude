@@ -92,9 +92,9 @@ export default function HomePage() {
         </h1>
 
         <p className="text-[#9ca3af] text-base sm:text-lg max-w-2xl mt-8 leading-relaxed animate-fade-rise-delay">
-          SmartDude is Talent-as-a-Service for AI-native engineering teams. Every engineer
-          is vetted on real work with AI tools and a live human defense, and companies
-          receive three vetted candidates within 72 hours.
+          SmartDude is Talent-as-a-Service for AI-native engineering teams. Engineers are
+          vetted once through gated, rubric-based stages, join the community, and are
+          matched to company jobs, with a human decision at every gate.
         </p>
 
         <Link
@@ -107,7 +107,7 @@ export default function HomePage() {
 
       {/* Footer subtle brandmark */}
       <footer className="relative z-10 w-full py-6 text-center text-xs text-[#9ca3af]/60 font-mono tracking-wider">
-        SmartDude • Talent-as-a-Service for AI-native engineering teams. Documentation v1.0.0
+        SmartDude • Talent-as-a-Service for AI-native engineering teams. Documentation v1.1.0
       </footer>
     </div>
   );

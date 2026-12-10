@@ -1,0 +1,115 @@
+---
+title: "Platform architecture, conceptually"
+description: "How Smartdude is built, explained in plain words for people who do not write code."
+---
+
+<RoleBadge roles={["sde","ai","qa","mgmt"]} />
+
+This chapter explains how the platform is put together without any code. Engineers who need the detail should go to [System architecture](/docs/architecture/system-architecture). What this release builds, and what it leaves out compared with the earlier baseline, is on [Release scope vs baseline](/docs/architecture/release-scope-vs-baseline).
+
+## The shape of the system
+
+Smartdude is a modular monolith plus separate AI services.
+
+- One main application (the API) holds the business rules: who can sign in, which column a card is in, who may approve. It is divided into modules, one per business area, and deployed as one unit.
+- AI work (reading CVs and job descriptions, pre-screening, trial reports, match scoring, summaries) lives in separate Python services.
+- Voice interviews (the screening interview and the fitment interview) run in a separate voice service.
+- Background workers handle anything time based: deadlines, reminders, link expiries, the delayed not-selected email and the 3-month hold.
+- Everything is in one code repository.
+
+## The components in plain words
+
+| Component | Plain-words role |
+|---|---|
+| Web app | What people see: candidate and community dashboard, Ops board, Super admin area, interviewer console, public shortlist links and the landing page with "I'm Hiring" |
+| API | The brain. Every rule lives here, one module per area. |
+| Workers | The timekeepers: deadlines, reminders, link expiries, the delayed not-selected email, the 3-month hold |
+| AI services | Python services for CV reading, pre-screening, trial reports, job description reading, match scoring, summaries and evaluation checks |
+| Voice service | The voice AI for the screening interview and the fitment interview |
+| Scheduler agent | The existing scheduler agent books technical and company interviews (D16). Its internals are Not specified in the PRD, and it needs a calendar provider |
+| Database | The system of record, with row-level rules so each role reaches only its own rows |
+| Queue and cache | A fast store for background job queues |
+| File storage | Encrypted storage for CVs, ID images and recordings |
+| Claude | The AI model behind extraction, interviewing, scoring and summaries |
+
+## The big picture
+
+```mermaid
+flowchart LR
+    subgraph People["People"]
+        C["Candidates and members"]
+        CO["Company viewers (link only)"]
+        I["Interviewers"]
+        O["Ops and Super admin"]
+    end
+    W["Web app"]
+    API["API (all business rules)"]
+    WK["Workers (deadlines, reminders, expiries)"]
+    AI["AI services"]
+    V["Voice service"]
+    DB[("Database")]
+    S3[("Encrypted file storage")]
+    Q[("Queue and cache")]
+    P["Outside providers (GitHub, Razorpay, Claude, email, calendar)"]
+    C --> W
+    CO --> W
+    I --> W
+    O --> W
+    W --> API
+    API --> DB
+    API --> S3
+    API --> Q
+    WK --> Q
+    WK --> API
+    API --> AI
+    API --> V
+    API --> P
+    V --> P
+```
+
+## Business areas
+
+| Business area | What it covers |
+|---|---|
+| Sign-up and ID review | Sign-up, consent, CV reading, government ID images and Super admin review |
+| Candidate journey | Pre-screening, voice interview, work trial, technical interview, community |
+| Jobs and shortlists | Job intake, matching, fitment interview, shortlist links, company profile pages |
+| Leads and money | I'm Hiring leads, CRM, hand-built invoices with a Razorpay payment link |
+| Platform | Ops board, rubrics and settings, emails, audit and stage events |
+
+## Principles in plain words
+
+| Principle | What it means for people |
+|---|---|
+| No automatic rejection | AI scores and recommends; a Super admin decides |
+| Immutable audit | Important actions are written to a record that cannot be altered |
+| Config is data | Rubrics, tracks, email text and windows are settings a Super admin can change without engineering. Each score remembers the version used |
+| Fairness by construction | Institution, gender, age, religion, caste, nationality and photo are never used in scoring |
+| Least privilege | Only the right role sees scores, recordings and ID images, and views are logged |
+| Candidate code is never run on Smartdude servers | The work trial is done in the candidate's own editor; only a GitHub repository and pull request are read |
+| Amounts typed by hand (this release only) | Invoice amounts are typed by a Super admin; code-computed amounts return later (ADR 0006, proposed) |
+
+See [Design principles](/docs/architecture/design-principles) and [ADR 0006](/docs/adr/0006-manual-invoicing-and-principle-p2).
+
+## Every change leaves a trail
+
+Every card move goes through one state engine, which writes an audit entry and a stage event. That is why the Ops board and the numbers always agree. See [Lifecycles at a glance](/docs/knowledge-base/16-lifecycles-at-a-glance) and [State machines](/docs/architecture/state-machines).
+
+## Where it runs
+
+Hosting is on AWS with separate development and production environments, managed Postgres and Redis, encrypted S3 storage and email through SES. See [Infrastructure on AWS](/docs/architecture/infrastructure-aws).
+
+## Outside providers
+
+| Purpose | Provider |
+|---|---|
+| AI model | Claude |
+| Code repositories for the work trial | GitHub (private repositories from a template, read access for interviewers, pull request detection) |
+| Voice interviews | LiveKit Agents |
+| Payment links | Razorpay (links added by hand by a Super admin) |
+| Email | SES |
+| Calendar | Needed by the scheduler agent; provider Not specified in the PRD |
+
+Not built this release: an AI gateway and hosted workspace (D7), third-party ID verification (D10), automatic fee calculation and a company portal. See [Providers and adapters](/docs/architecture/providers-and-adapters).
+
+Source: Ingested from the PRD dated Dec 9, 2026, and the architecture baseline; see Release scope vs baseline.

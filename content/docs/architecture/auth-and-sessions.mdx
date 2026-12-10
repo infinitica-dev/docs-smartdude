@@ -1,32 +1,35 @@
 ---
 title: "Auth and sessions"
-description: "How SmartDude signs users in: password or Google, mandatory one-time code, one active device, five roles and row-level security."
+description: "How SmartDude signs users in: email or Google with a one-time code, internal roles, the Company viewer link with no account, and row-level security per role."
 ---
 
 <RoleBadge roles={["sde", "qa", "mgmt"]} />
 
 # Auth and sessions
 
-Authentication is built in-house inside the `auth` module of `apps/api` (with `rate-limit`, `consent`, `privacy` and `audit` beside it). The product rules come from PRD section 5.2 (FR-1.1 to FR-1.5, as numbered on the FR-1 specification page) and the non-functional security row. This page describes the design that satisfies them.
+Authentication is built inside the `auth` module of `apps/api`, with `rate-limit`, `consent`, `privacy` and `audit` beside it. The product rules come from the PRD dated Dec 9, 2026: FR-1.1 (sign-up and sign-in use email or Google with a one-time code), the roles table ("All internal roles sign in with email and a one-time code. Company viewers have no account") and decisions D8 and D14.
 
 > [!NOTE]
-> Pseudo-code and sketches on this page are **illustrative**. They show intent, not existing code.
+> Pseudo-code and sketches on this page are **illustrative**. They show intent, not existing code. Values marked "baseline" come from the architecture baseline v1.0, because the Dec 9 PRD does not restate them.
 
 ## Rules at a glance
 
-| Topic | Rule |
-|---|---|
-| Methods | Email and password, or Google. LinkedIn and GitHub are never sign-in methods. |
-| Account merge | A Google account and a password account with the same email are one account (FR-1.1, AC-1.7). |
-| Password | At least 10 characters, hashed with Argon2id, refused if found in breached-password lists (FR-1.2). |
-| Reset | Email link plus a one-time code (FR-1.3). |
-| One-time code | Required on every sign-in, by password or Google. Valid 5 minutes, 3 attempts, resend after 30 seconds, at most 5 per hour. The user picks email or SMS each time (FR-1.4). |
-| Devices | One active device per account. A new sign-in signs out every other device, except a device running a live session (FR-1.5). |
-| Notification | The user is emailed whenever a new device signs in, and can see the current device and last sign-in time in their account (FR-1.5). |
-| Roles | Candidate, Client, Interviewer, Ops, Admin. Data access per role is enforced by Postgres row-level security. |
-| Audit | Every sign-in and device sign-out writes an audit entry (principle P3). |
+| Topic | Rule | Source |
+|---|---|---|
+| Candidate sign-up and sign-in | Email (or Google) with a one-time code | FR-1.1 |
+| Internal roles (Ops, Super admin, Interviewer) | Email and a one-time code | PRD roles section |
+| Company viewer | No account. Access is the private shortlist link only | FR-9, D8 |
+| Company link | Opens without an email code in this release | D14 |
+| One-time code parameters | Valid 5 minutes, 3 attempts, resend after 30 seconds, at most 5 per hour | Baseline (not restated in the PRD) |
+| Passwords | Argon2id hash and breached-password check, only if passwords are used | Baseline (the PRD names no password) |
+| Roles | Candidate, Community member, Ops, Super admin, Interviewer, Company viewer | PRD |
+| Data access | Postgres row-level security per role | Baseline, principle P7 |
+| One active device | Not in the Dec 9 PRD. Appears only in the baseline and the Dec 7 draft | See release scope page |
+| Audit | Sign-ins and sensitive views go to the append-only audit record | FR-12.2 |
 
 ## Sign-in flow
+
+The Dec 9 PRD names email or Google plus a one-time code. The flow below shows that design. Whether the code is also mandatory after a Google sign-in is Not specified in the PRD; the sketch keeps the baseline behaviour (code on every sign-in).
 
 ```mermaid
 sequenceDiagram
@@ -34,102 +37,76 @@ sequenceDiagram
     participant W as apps/web
     participant A as apps/api (auth)
     participant R as Redis
-    participant M as SES or SMS adapter
+    participant M as SES adapter
     participant D as Postgres
-    U->>W: Submit email and password, or Google credential
-    W->>A: POST sign-in
-    A->>A: Verify Argon2id hash or Google token
-    A->>A: Merge by email if account exists
-    A-->>W: Challenge issued, choose channel
-    U->>W: Choose email or SMS
-    W->>A: Request code for channel
-    A->>R: Store code hash, TTL 5 min, attempts 3, resend counters
-    A->>M: Send code
+    U->>W: Enter email, or choose Google
+    W->>A: Start sign-in
+    A->>R: Store code hash, TTL 5 min, attempt and resend counters
+    A->>M: Email the one-time code
     U->>W: Enter code
     W->>A: Verify code
     A->>R: Check attempts and expiry
-    A->>R: Acquire session lock for account
-    A->>D: Write audit entry and track signin_completed
-    A->>M: Email new-device notice
-    A-->>W: Session issued
+    A->>D: Write audit entry and track sign-in event
+    A-->>W: Session issued with the user role
 ```
 
-## One-time code
+## One-time code (baseline values)
 
-The code is the second step of every sign-in, including Google. The rate rules live in the `rate-limit` module and are backed by Redis counters.
+The rate rules live in the `rate-limit` module, backed by Redis counters. The PRD says only "one-time code"; the numbers below are the baseline defaults and should be confirmed before launch.
 
 | Rule | Value | Behaviour |
 |---|---|---|
-| Validity | 5 minutes | The code is useless after expiry. |
-| Attempts | 3 | After 3 wrong entries that code stops working (AC-1.2). |
-| Resend | After 30 seconds | A resend before 30 seconds is refused. |
-| Hourly cap | 5 per hour | A sixth request in an hour is refused. |
-| Channel | Email or SMS, chosen each time | The user can switch channel at once if one does not arrive (AC-1.3). |
+| Validity | 5 minutes | The code is useless after expiry |
+| Attempts | 3 | After 3 wrong entries that code stops working |
+| Resend | After 30 seconds | An earlier resend is refused |
+| Hourly cap | 5 per hour | A sixth request in an hour is refused |
 
-Related acceptance criteria:
+Only a hash of the code is stored. The code, its attempt counter and the resend counters share a short TTL in Redis so an abandoned challenge disappears on its own. Delivery channel: email through SES. SMS delivery is Not specified in the PRD.
 
-| ID | Scenario | Expected result |
-|---|---|---|
-| AC-1.2 | Wrong code entered 3 times | That code stops working; a new code can be requested after 15 minutes |
-| AC-1.3 | Code does not arrive | User can switch to the other channel (email or mobile) at once |
-| AC-1.4 | User has lost access to both email and mobile | Account recovery through Ops, which checks the selfie against a new one before restoring access |
+## Passwords (only if used)
 
-Only a hash of the code is stored. The code, its attempt counter and the resend counters share a short TTL in Redis so an abandoned challenge disappears on its own.
+The Dec 9 PRD uses email or Google with a one-time code and does not describe passwords. If a password option is ever added, the baseline rule applies: Argon2id hashing, refusal of passwords found in breached-password lists, and no plain password in logs or storage. Until then this section is a baseline note, not a requirement.
 
-## Passwords and reset
+## Company viewer: link token, no account
 
-- Argon2id is the hash. Plain passwords are never logged or stored.
-- On set and on change, the candidate password is checked against breached-password lists and refused if found. Minimum length is 10 characters.
-- Reset sends an email link and still requires a one-time code, so a stolen mailbox link alone does not grant access.
+A Company viewer has no account and no password. The shortlist link is the credential.
 
-## One active device
+| Property | Rule (FR-9.3) |
+|---|---|
+| Account | None |
+| Token | Private and unguessable |
+| Expiry | 14 days (Admin setting) |
+| Revocation | Ops can revoke |
+| Logging | Every view is logged |
+| Email code | None in this release (D14) |
+| Invalid link | "This link has expired" page with a contact email (AC-9.4) |
 
-The single-device rule is enforced with a **session lock in Redis**, one key per account that names the active session.
-
-1. A successful sign-in (after the one-time code) takes the lock for the new device.
-2. Any other session of that account is marked for sign-out.
-3. If the other session is a **live session** (AI interview, job-fit interview, live defense), it keeps its device until the live session ends and is then signed out (AC-1.6).
-4. Otherwise the first device is signed out within 1 minute and shows why (AC-1.5).
-
-```text
-// Illustrative only
-on sign_in_success(account, newSession):
-    current = redis.get(lockKey(account))
-    if current exists and not liveSessionRunning(current):
-        revoke(current, reason = "signed in on another device")
-    else if current exists:
-        markForSignOutAfterLive(current)
-    redis.set(lockKey(account), newSession)
-    audit.write(signin, account, device)
-    email.newDeviceNotice(account, device)
-```
-
-| ID | Scenario | Expected result |
-|---|---|---|
-| AC-1.5 | User signs in on a second device | The first device is signed out within 1 minute and shows why |
-| AC-1.6 | User signs in on a phone while a live interview or defense runs on the laptop | The phone is signed in; the laptop keeps the live session until it ends, then is signed out |
-| AC-1.7 | Google sign-in uses an email that already has a password account | Both methods open the same account after the one-time code |
-
-The `signin_completed` event records method, code channel and devices affected; `device_signed_out` is recorded when a device is revoked (PRD section 15.2).
+The token is checked server-side on every request and maps to one client and one job (FR-14.6). Pages return only fields marked "Shown to companies" in FR-6; the API never returns scores, rubric results, interview notes, compensation, nationality or a resume file on these routes.
 
 ## Roles and row-level security
 
 | Role | Who |
 |---|---|
-| Candidate | An engineer joining the pool |
-| Client | A hiring manager or founder at a client company |
-| Interviewer | A part-time senior engineer running defenses |
-| Ops | An internal team member |
-| Admin | Founder or designated lead; everything Ops can plus settings |
+| Candidate | An engineer applying to join |
+| Community member | A candidate who passed every stage; can also receive job matches |
+| Ops | Internal team member; sees the board and every candidate record, but cannot approve or decline a stage move or delete a record |
+| Super admin | Founder or designated lead; everything Ops can plus approvals, admission, government ID checks, invoices, rubrics, tracks, task pools and settings |
+| Interviewer | Senior engineer; sees assigned candidates' profile and repository, no AI scores before submitting the form |
+| Company viewer | Hiring contact; shortlist link only |
 
-The role comes from the authenticated session. The API sets the actor identity on each database connection and **Postgres row-level security** decides which rows that role can read or write, so a bug in an API handler cannot widen access. Only Ops and Admin see ID images and recordings, and every access is logged (P7). See [RLS and access](/docs/database/rls-and-access) for the policy design and [API domain modules](/docs/architecture/api-domain-modules) for where the code sits.
+The role comes from the authenticated session (or, for a Company viewer, from the link token). The API sets the actor identity on each database connection and **Postgres row-level security** decides which rows that role can read or write, so a handler bug cannot widen access. Per FR-12.3, scores, rubric results, interview notes and recordings are visible only to Ops, Super admin and the assigned interviewer. Per FR-12.7, government ID images are visible only to Super admin and every view is logged. Invoices are Super admin only (FR-13.6). See [RLS and access](/docs/database/rls-and-access) and [API domain modules](/docs/architecture/api-domain-modules).
+
+The baseline listed five roles (Candidate, Client, Interviewer, Ops, Admin); the mapping is on [Release scope vs baseline](/docs/architecture/release-scope-vs-baseline).
 
 ## Audit
 
-Sign-ins and device sign-outs are in the audit scope of FR-11 (who, what, when and why), written to the append-only, hash-chained `audit_log`. See [Audit and events](/docs/database/audit-and-events).
+Sign-ins and views of recordings and government IDs belong in the audit scope (FR-12.2, FR-12.7). See [Audit and events](/docs/database/audit-and-events).
 
 ## Related pages
 
-- [Sign-up and sign-in (knowledge base)](/docs/knowledge-base/05-sign-up-and-sign-in)
-- [FR-1 requirements](/docs/prd/fr1-sign-in-and-sign-up)
+- [Sign-up and government ID (knowledge base)](/docs/knowledge-base/05-sign-up-and-government-id)
+- [FR-1 requirements](/docs/prd/fr1-sign-up-and-government-id)
+- [FR-9 requirements](/docs/prd/fr9-shortlist-link-and-company-profile)
 - [Design principles](/docs/architecture/design-principles)
+
+Source: Ingested from the PRD dated Dec 9, 2026, sections Users and roles, FR-1, FR-9 and Decisions.

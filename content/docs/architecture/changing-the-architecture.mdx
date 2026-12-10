@@ -25,10 +25,18 @@ description: "ARCHITECTURE.md is frozen at v1.0. How to propose a change with an
 | [0002](/docs/adr/0002-libraries-and-tooling) | Libraries and tooling: Effect 4 only at the edges, Zod 4 contracts, Biome | Accepted |
 | [0003](/docs/adr/0003-fastify-http-layer) | NestJS runs on Fastify instead of Express | Accepted |
 | [0004](/docs/adr/0004-modular-monolith-and-ai-services) | Modular monolith plus separate AI services (baseline v1.0 decision documented retroactively) | Accepted |
+| [0005](/docs/adr/0005-dec-9-release-scope) | The Dec 9, 2026 release scope narrows the v1.0 baseline | Proposed |
+| [0006](/docs/adr/0006-manual-invoicing-and-principle-p2) | Manual invoicing (FR-13) as a release-scoped exception to principle P2 | Proposed |
 
-## The one change since v1.0
+## The one architecture change since v1.0
 
 The only change made since v1.0 is that the NestJS API now runs on **Fastify instead of Express**. The modules are the same; the HTTP layer is faster. No other architecture was decided. See [ADR 0003](/docs/adr/0003-fastify-http-layer).
+
+ADR 0005 and ADR 0006 do not change the architecture. They record which parts of the baseline are used by the Dec 9, 2026 PRD and one release-scoped exception to a principle. Both are Proposed and need Tino's confirmation. The comparison is in [release scope vs baseline](/docs/architecture/release-scope-vs-baseline).
+
+## Architecture changes need an ADR
+
+Any change to a component, package, provider, principle or state machine, including re-adding something that is not built this release (for example `apps/gateway`, Persona or automatic fee calculation), needs an ADR. A later PRD version that changes scope is merged into the knowledge base first (see [knowledge base governance](/docs/operations/knowledge-base-governance)) and, if it changes architecture, comes with an ADR.
 
 ## ADR template
 

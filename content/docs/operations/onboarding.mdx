@@ -1,13 +1,13 @@
 ---
 title: "Onboarding"
-description: "Reading path and first-week checklist for new SmartDude team members."
+description: "Reading path and first-week checklist for new SmartDude team members, based on the PRD dated Dec 9, 2026."
 ---
 
 <RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
 
 # Onboarding
 
-Welcome to SmartDude, a Talent-as-a-Service platform for Indian companies. A candidate is vetted once, gets a Vetted Profile, and clients hire from that pool: they ask by skill or role, receive 3 vetted candidates within 72 hours, interview them, and pay a placement fee through Razorpay when the hire joins.
+Welcome to SmartDude, a Talent-as-a-Service platform. Smartdude vets engineers once through a gated, rubric-based process, keeps them in a community, matches them to company jobs and shares a clean profile link with the company. Every stage move needs Super admin approval, no candidate is rejected automatically, and nothing is deleted when a candidate does not move forward. The aim is to share matched profiles within 48 to 72 hours of an approved job, without promising a number of candidates.
 
 ## 1. Reading path
 
@@ -16,28 +16,33 @@ Read in this order. Each step builds on the last.
 | Step | Read | Why |
 |---|---|---|
 | 1 | [Start here](/docs/knowledge-base/00-start-here), [The product](/docs/knowledge-base/01-the-product), [Core concepts](/docs/knowledge-base/02-core-concepts) | The product in plain words |
-| 2 | [The candidate journey](/docs/knowledge-base/04-the-candidate-journey) and [How a client hires](/docs/knowledge-base/10-how-a-client-hires) | The two flows the platform serves |
-| 3 | [Glossary](/docs/knowledge-base/21-glossary) and [Roles and glossary (PRD)](/docs/prd/roles-and-glossary) | Shared vocabulary |
-| 4 | [PRD overview](/docs/prd/overview) and [Scope and launch configuration](/docs/prd/scope-and-launch-config) | What the MMP includes and excludes |
-| 5 | [System architecture](/docs/architecture/system-architecture) and [Monorepo and packages](/docs/architecture/monorepo-and-packages) | How the code is organized |
-| 6 | [Design principles](/docs/architecture/design-principles) (P1-P10) and [State machines](/docs/architecture/state-machines) | The rules every change must respect |
-| 7 | Your role page: [SDE](/docs/roles/sde), [AI](/docs/roles/ai), [QA](/docs/roles/qa) or [Managing](/docs/roles/managing) | Your playbook |
-| 8 | [Dev setup](/docs/operations/dev-setup), [Branching and environments](/docs/operations/branching-and-environments), [Team](/docs/operations/team) | How to work here |
-| 9 | [Delivery plan](/docs/planning/delivery-plan) | Where the project is in time |
+| 2 | [Who uses the platform](/docs/knowledge-base/03-who-uses-the-platform) and [The candidate journey](/docs/knowledge-base/04-the-candidate-journey) | The six roles and the gated path to the community |
+| 3 | [The Ops board](/docs/knowledge-base/14-the-ops-board) and [Lifecycles at a glance](/docs/knowledge-base/16-lifecycles-at-a-glance) | Where every decision is made |
+| 4 | [Jobs and matching](/docs/knowledge-base/10-jobs-and-matching) and [Fitment interview and shortlist link](/docs/knowledge-base/11-fitment-interview-and-shortlist-link) | How companies are served |
+| 5 | [Glossary](/docs/knowledge-base/22-glossary) | Shared vocabulary |
+| 6 | [PRD overview](/docs/prd/overview), [End-to-end flow and board](/docs/prd/end-to-end-flow-and-board) and [Decisions D1-D18](/docs/prd/decisions) | The requirements and why |
+| 7 | [System architecture](/docs/architecture/system-architecture), [Release scope vs baseline](/docs/architecture/release-scope-vs-baseline) and [Monorepo and packages](/docs/architecture/monorepo-and-packages) | How the code is organized and what is not built this release |
+| 8 | [Design principles](/docs/architecture/design-principles) (P1-P10), [State machines](/docs/architecture/state-machines) and [Ops board and approvals](/docs/architecture/ops-board-and-approvals) | The rules every change must respect |
+| 9 | Your role page: [SDE](/docs/roles/sde), [AI](/docs/roles/ai), [QA](/docs/roles/qa) or [Managing](/docs/roles/managing) | Your playbook |
+| 10 | [Dev setup](/docs/operations/dev-setup), [Branching and environments](/docs/operations/branching-and-environments), [Team](/docs/operations/team) | How to work here |
+| 11 | [Delivery plan](/docs/planning/delivery-plan) and [Knowledge base governance](/docs/operations/knowledge-base-governance) | Open work, and how this knowledge base is kept true |
 
 Then go deeper into your area:
 
-- Backend: [API domain modules](/docs/architecture/api-domain-modules), [Data model](/docs/database/data-model), [RLS and access](/docs/database/rls-and-access), [Money and billing engine](/docs/architecture/money-and-billing-engine).
-- AI: [AI architecture](/docs/architecture/ai-architecture), [Voice interviewers](/docs/architecture/voice-interviewers), [Work trial and gateway](/docs/architecture/work-trial-and-gateway), [Scoring and evals](/docs/architecture/scoring-and-evals).
-- QA: [QA SOP](/docs/operations/qa-sop), [Acceptance criteria in the PRD](/docs/prd/fr1-sign-in-and-sign-up), [Incident response](/docs/operations/incident-response).
+- Backend: [API domain modules](/docs/architecture/api-domain-modules), [Data model](/docs/database/data-model), [RLS and access](/docs/database/rls-and-access), [Invoicing and payments](/docs/architecture/invoicing-and-payments).
+- AI: [AI architecture](/docs/architecture/ai-architecture), [Voice and scheduler agents](/docs/architecture/voice-and-scheduler-agents), [Rubrics and scoring](/docs/architecture/rubrics-and-scoring), [Work trial and GitHub](/docs/architecture/work-trial-and-github).
+- QA: [QA SOP](/docs/operations/qa-sop), the acceptance criteria in [FR-1](/docs/prd/fr1-sign-up-and-government-id), and [Incident response](/docs/operations/incident-response).
 
 ## 2. Ideas to hold on to
 
-- No automated rejection: AI only recommends, and every harmful outcome goes to a human queue with a reason and an appeal path (P1).
-- Code computes every amount in integer paise and basis points (P2).
-- Every write path writes an audit entry, calls `track()` and checks consent.
+- A Super admin approves every stage move. Gates are buttons on the Ops board, never drag and drop. No endpoint may move a card without Super admin approval.
+- No automatic rejection: AI scores and recommends, and a Super admin decides (P1, D2).
+- Scores, rubrics and evaluation notes are never shown to candidates or companies (D4).
+- Every write path writes an audit entry and calls `track()`.
 - Every provider sits behind an adapter with a mock (P5), so you can build without any vendor account.
 - Change the Zod contract first, then mocks, then consumers (P9).
+- In this release amounts on invoices are typed by a Super admin. Principle P2 is a release-scoped exception, see [ADR 0006](/docs/adr/0006-manual-invoicing-and-principle-p2).
+- The knowledge base is the source of truth. The PRD PDF is an input that is ingested into it.
 
 ## 3. First-week checklist
 
@@ -47,9 +52,9 @@ Then go deeper into your area:
 | - | Install Node 22, pnpm, and (for services) Python 3.12 |
 | - | Clone the repo, run `pnpm install`, then `pnpm dev` and open the local stack |
 | - | Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` once on a clean checkout |
-| - | Read the reading path above through step 8 |
-| - | Walk the candidate flow locally with the mocks, from sign-up to Vetted Profile |
-| - | Find your code owner paths and your reviewer in the [team](/docs/operations/team) page |
+| - | Read the reading path above through step 10 |
+| - | Walk the card journey locally with the mocks, from sign-up to Community, approving each gate as a Super admin |
+| - | Find your code owner paths and your reviewer on the [team](/docs/operations/team) page |
 | - | Pick a starter ticket and open a small PR using the [branching rules](/docs/operations/branching-and-environments) |
 | - | Fix one documentation gap you noticed, through the [governance workflow](/docs/operations/knowledge-base-governance) |
 | - | Review the [security checklist](/docs/security/launch-security-checklist) and confirm no secrets are on your machine in the repo |

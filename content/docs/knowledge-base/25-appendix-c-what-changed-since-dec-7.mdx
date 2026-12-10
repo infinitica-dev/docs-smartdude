@@ -1,0 +1,95 @@
+---
+title: "Appendix C: what changed since Dec 7"
+description: "A topic-by-topic comparison of the Dec 7 draft (MMP) and the Dec 9 PRD, with the status of each item in the current release."
+---
+
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+
+The Dec 7, 2026 draft described the MMP: a company hires a work-vetted engineer by skill or role, receives 3 vetted candidates within 72 hours, and pays an automatically calculated placement fee. The PRD dated Dec 9, 2026 describes a different release: a gated, human-approved vetting process, a Community, and a clean profile link for companies. The Dec 9 PRD is the product definition. The Dec 7 draft is archived at [Dec 7 draft](/docs/prd/dec-7-draft).
+
+> [!NOTE]
+> The Dec 9 PRD does not say whether an item it no longer mentions is deferred or dropped. The status column therefore uses three labels. **Replaced** means the Dec 9 PRD states a different behaviour. **Not restated** means the Dec 9 PRD is silent and the item is not part of the current release; whether it is deferred or dropped is to be confirmed. **Kept** means both documents agree.
+
+## Comparison table
+
+| Topic | Dec 7 draft | Dec 9 PRD | Status in current release |
+|---|---|---|---|
+| Release shape | MMP: hire a vetted engineer by skill or role, 3 candidates in 72 hours, fee paid on joining | Vet once, keep in a Community, match to jobs, share a profile link | Replaced |
+| Sign-in | Email and password (always available), Google or GitHub; every sign-in needs a one-time code by email or SMS; one active device per account | Email (or Google) with a one-time code (FR-1.1). All internal roles use email and a one-time code | Replaced. Password, GitHub sign-in, SMS and the one-device rule are not restated |
+| Sign-up data | Selfie, light ID check, CV reading, GitHub data, consent per purpose | Required fields, optional links, consent, CV reading, GitHub data, duplicate flags (flag, not block) | Replaced; light ID check and selfie not restated |
+| ID check | Persona government ID check plus ID-to-selfie face match after the AI interview, before the trial; live face match at the defense | Candidate uploads front and back of a government ID at sign-up; a Super admin checks it by eye in ID review (D10, D18). No third-party service | Replaced |
+| Interview | 20 to 30 minute AI voice entry interview, six communication dimensions, 7-day window, text alternative, human review of low results | Voice interview of 10 to 15 minutes, rubric from research (at least communication clarity and truth of resume claims), 7-day link proposed, Super admin decides | Replaced. Text alternative not restated |
+| Trial environment | 3 to 4 hour unpaid trial in a hosted workspace (for example Codespaces), AI gateway with token budget, activity capture | Own editor, own AI tools, private repository from a template, pull request hand-in (D7, D11). No workspace or gateway built | Replaced |
+| Trial scoring | Parameters such as correctness and AI direction, feedback report to the candidate | Trial report against the work trial rubric, never shown to the candidate | Replaced. Candidate feedback report not restated |
+| Automatic screening | Session Q and A and a consistency score across CV, interview, trial and Q and A, with an automatic defense invite rule | Pre-screening engine at the start, and a Super admin decision at each gate | Replaced. Session Q and A and consistency score not restated |
+| Defense versus technical interview | Live defense by a human interviewer to catch proxies; Pass, Suspected proxy or Fail; second review; automatic scheduling and a pool console | Technical interview by a senior engineer with an evaluation form, then a Super admin admits or declines. Scheduler agent books it (D16) | Replaced |
+| Profile | Vetted Profile with skills marked Vetted or Claimed and a Vetted level (Junior, Mid, Senior) | Community profile with listed fields and a "Smartdude vetted" badge. No levels | Replaced |
+| Matching | Client request by skill or role, job profile approval, 72-hour clock, matching engine, top candidates opt in, job-fit interview, Ops picks 3 | Ops enters the job description, Super admin approves, match scores, Ops invites, member opts in, fitment interview, Ops picks, Super admin approves shortlist. No count promised | Replaced |
+| Client access | Client users with accounts, shortlist link, booking, offers | No accounts: private shortlist link with 14 day expiry (D8, D14). Company can request an interview | Replaced |
+| Fees and invoicing | Fee is the greater of 10 percent of first-year CTC and a minimum, plus GST, calculated by the product, collected through Razorpay | Super admin types every amount and adds a Razorpay payment link (FR-13, D10, D17) | Replaced |
+| Guarantee | 90 day replacement guarantee with a refund scale if no replacement | None | Not restated |
+| Non-circumvention | Introductions and non-circumvention clause in the client agreement draft | None | Not restated |
+| After the hire | Joining-day face match, day 30, 60 and 90 ratings, outcomes, alumni programme | None | Not restated |
+| Notifications | WhatsApp and email with in-product messages, quiet hours of 9 pm to 8 am IST, WhatsApp fallback to email after 15 minutes | One email per stage move, neutral not-selected email after 24 hours, editable text, replies to an Ops inbox, dashboard notifications | Replaced. WhatsApp and quiet hours not restated |
+| Data retention | Proposed defaults: ID images deleted 30 days after the check, rejected candidates' records deleted after 6 months, recordings kept 12 months | Nothing deleted on rejection (D3). ID images deleted after a retention period set with legal counsel. Retention confirmed before launch | Replaced |
+| Audit | Unchangeable audit record, ID and recording view logs, monthly fairness report by region and institution group, appeals for rejections | Unchangeable audit record including recording views and rubric changes; ID views logged; no automatic rejection | Kept in part. Fairness report and appeals not restated |
+| Roles | Candidate, Interviewer, Ops, Client user, Admin | Candidate, Community member, Ops, Super admin, Interviewer, Company viewer (no account) | Replaced. Client user maps to Company viewer; Admin to Super admin |
+| Ops tools | Pipeline board with timed queues, 72-hour clocks, overrides, interviewer pool, admin settings | Kanban board with approval gates, filters, bulk approve, notes, CRM, settings edited by Super admin | Replaced |
+| Fairness | No use of institution, gender, age, religion, caste, location of origin or photo | Same, plus nationality (used only to filter jobs by eligibility) | Kept and extended |
+| Rubrics | Fixed parameters and thresholds, set after grading the first 50 candidates by hand | Researched rubrics, founder sign-off, versions, agreement check (FR-10, RT-1 to RT-10) | Replaced |
+| Leads | Client onboarding with business verification | "I'm Hiring" button, leads and clients in a CRM (FR-14) | Replaced |
+| Tracks | React, Node.js, JavaScript, Next.js, Java as skills; Front-End, Back-End, Full-Stack roles; tracks the same five | Same five tracks; Admin can add more | Kept |
+| Non-functional targets | 99.5 percent availability, 1 Mbps support, 2 second replies, WCAG 2.1 AA, and others | Not restated | Not restated; see the archived [non-functional requirements](/docs/prd/dec-7-draft/non-functional-requirements) |
+| Contract drafts | Client, candidate and interviewer agreement outlines | Not restated | Not restated; see [contract drafts](/docs/prd/dec-7-draft/contract-drafts) |
+| Metrics | Funnel, supply, hire, guarantee and revenue metrics and six-month targets | FR-12.6 stage events for conversion and time in stage | Replaced. See [Appendix B](/docs/knowledge-base/24-appendix-b-analytics-events) |
+| Release plan | Three sprints, Dec 9 to Dec 26, 2026, demo on Dec 21 | No plan or dates | Not restated |
+| Decisions | D1 to D11 (fee, guarantee, thresholds, interviewer pay, Persona, GST, contracts, retention, accessibility, next skills, contract pricing) | D1 to D18, listed in the [roadmap](/docs/knowledge-base/20-roadmap-and-what-follows) | Replaced. Only interviewer pay carries over in spirit (D15) |
+
+## Decisions side by side
+
+| Dec 7 decision | Dec 9 counterpart |
+|---|---|
+| D1 Placement fee of 10 percent with a minimum, plus GST | D10 and D17: the Super admin writes the fee; nothing is calculated |
+| D2 90 day guarantee and refund scale | None |
+| D3 Thresholds set after the first 50 candidates | D6 and FR-10: rubrics signed off by the founders |
+| D4 Interviewer pay from a monthly log | D15 |
+| D5 Persona programme | D10: no third-party ID service |
+| D6 GST and TDS confirmed by an accountant | Not restated |
+| D7 Contract drafts reviewed by a lawyer | Not restated |
+| D8 Retention periods confirmed by legal counsel | FR-12: retention confirmed by legal counsel before launch |
+| D9 Accessible live defense | Not restated |
+| D10 Next skills TypeScript, then Python | Admin can add tracks without engineering work |
+| D11 Contract engagement pricing | Not restated |
+
+## Dec 7 items not restated in the Dec 9 PRD
+
+Each item below is absent from the Dec 9 PRD. For each one the product owner should confirm **deferred** or **dropped**. Until then the current release does not include it.
+
+| Item | Archived in | Confirm deferred or dropped |
+|---|---|---|
+| Persona ID check and face matching | [Dec 7 draft](/docs/prd/dec-7-draft) | To be confirmed |
+| Hosted trial workspace, AI gateway and trial event capture | Dec 7 draft | To be confirmed |
+| Session Q and A and consistency score | Dec 7 draft | To be confirmed |
+| Live defense, integrity verdicts, second review | Dec 7 draft | To be confirmed |
+| Interviewer pool console and defense log | Dec 7 draft | To be confirmed |
+| Hire by skill or role and the 3-candidate shortlist promise | Dec 7 draft | To be confirmed |
+| Client accounts and the client portal | Dec 7 draft; the Dec 9 PRD lists the portal as out of scope | Out of scope this release; later release not stated |
+| Automatic placement fee calculation and GST | Dec 7 draft; the Dec 9 PRD lists it as out of scope | Out of scope this release; later release not stated |
+| Replacement guarantee and refunds | Dec 7 draft | To be confirmed |
+| Non-circumvention terms | [Contract drafts](/docs/prd/dec-7-draft/contract-drafts) | To be confirmed |
+| Joining check, day 30, 60 and 90 ratings, alumni programme | Dec 7 draft | To be confirmed |
+| WhatsApp notifications, quiet hours | Dec 7 draft | To be confirmed |
+| One active device per account | Dec 7 draft | To be confirmed |
+| Monthly fairness report and appeals | Dec 7 draft | To be confirmed |
+| Candidate feedback report | Dec 7 draft | To be confirmed |
+| Skill levels (Junior, Mid, Senior) | Dec 7 draft | To be confirmed |
+| Contract engagements (hourly, part-time, full-time) | Dec 7 draft | To be confirmed |
+| Sprint plan and demo date | Dec 7 draft | To be confirmed |
+
+## What this means for engineering
+
+- The architecture baseline was written for the Dec 7 flow. [Release scope versus baseline](/docs/architecture/release-scope-vs-baseline) records which baseline components still serve the Dec 9 PRD and which are not built.
+- [ADR 0005](/docs/adr/0005-dec-9-release-scope) records the scope change. [ADR 0006](/docs/adr/0006-manual-invoicing-and-principle-p2) records the exception to principle P2 for manual invoicing (status Proposed).
+- The knowledge base is the source of truth. A later PRD version is merged into these pages and the archived draft is not edited. See [Knowledge base governance](/docs/operations/knowledge-base-governance).
+
+Related pages: [Roadmap](/docs/knowledge-base/20-roadmap-and-what-follows), [Appendix A](/docs/knowledge-base/23-appendix-a-requirement-map), [The product](/docs/knowledge-base/01-the-product).

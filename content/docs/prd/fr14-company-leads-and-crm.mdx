@@ -1,0 +1,49 @@
+---
+title: "FR-14 Company leads and CRM"
+description: "The I'm Hiring button, lead capture and a simple CRM: FR-14.1 to FR-14.9 and AC-14.1 to AC-14.4."
+---
+
+<RoleBadge roles={["sde","ai","qa","mgmt"]} />
+
+Companies reach us through an "I'm Hiring" button on the landing page. Every enquiry becomes a lead in a simple CRM. There, a Super admin turns leads into clients, and each client holds its jobs, shortlist links and invoices.
+
+## Flow
+
+1. A visitor clicks I'm Hiring at the top right of the landing page.
+2. They enter name, email and phone number and see "Thanks. We will connect with you soon."
+3. A lead is created and the Super admin is notified.
+4. Our team contacts them and converts the lead to a client.
+5. Jobs, shortlist links and invoices are created against the client. Every link is emailed automatically and recorded on the client's timeline.
+
+## Requirements
+
+| ID | Requirement |
+| --- | --- |
+| FR-14.1 | The landing page shows an "I'm Hiring" button at the top right, on desktop and phone. |
+| FR-14.2 | The form asks for name, email and phone number (required) and company name (optional). Email and phone are validated, and the form is protected against spam. |
+| FR-14.3 | On submit, the page shows "Thanks. We will connect with you soon." and the same message is emailed to the visitor. |
+| FR-14.4 | A lead is created and the Super admin is notified by email and in the product. |
+| FR-14.5 | The CRM lists leads and clients. Lead status: New, Contacted, Qualified, Converted to client, Lost (with a reason). A client record holds company name, contacts (name, email, phone, role), notes, an owner and a timeline. |
+| FR-14.6 | Every shortlist link is mapped to one client and one job. When the link is sent, it is emailed automatically to the client's mapped contacts. The timeline records the link, job, recipients, time sent, delivery status and first view. |
+| FR-14.7 | The client timeline also records jobs created, interviews requested, invoices sent and payments marked. |
+| FR-14.8 | Ops and Super admin can view and edit leads and clients. Invoices stay Super admin only (FR-13.6). |
+| FR-14.9 | A new enquiry from an email already in the CRM attaches to the existing lead or client, not a new one. |
+
+## Acceptance criteria
+
+| # | Scenario | Expected result |
+| --- | --- | --- |
+| AC-14.1 | Visitor submits the form | Confirmation shown and emailed; lead appears as New; Super admin notified |
+| AC-14.2 | Same email submits twice | One record; the second enquiry is added to its timeline |
+| AC-14.3 | Shortlist approved for a client's job | Link emailed to the mapped contacts and recorded on the timeline |
+| AC-14.4 | Client has no contact on record | Link cannot be sent; Super admin is asked to add a contact |
+
+## Related
+
+- [FR-9 Shortlist link and company profile](/docs/prd/fr9-shortlist-link-and-company-profile)
+- [FR-13 Invoicing and payment](/docs/prd/fr13-invoicing-and-payment)
+- [FR-11 Emails and notifications](/docs/prd/fr11-emails-and-notifications)
+- [Decisions](/docs/prd/decisions) (D8)
+- [Leads, CRM and invoicing (knowledge base)](/docs/knowledge-base/15-leads-crm-and-invoicing)
+
+Source: Ingested from the PRD dated Dec 9, 2026, section FR-14 Company leads and CRM.

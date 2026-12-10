@@ -1,139 +1,140 @@
 ---
 title: "Management, Product and Ops playbook"
-description: "What is manual in the MMP, how the Ops console queues and SLAs work, what Admin can configure, success metrics, decisions D1-D11, risks and knowledge base governance."
+description: "Ops board and Super admin duties for the Dec 9 release: what is manual, SLAs and alerts, decisions D1 to D18, research tickets, settings a Super admin edits without engineering, and knowledge base governance."
 ---
 
 <RoleBadge roles={["mgmt"]} />
 
 # Management, Product and Ops playbook
 
-This playbook is for founders, product, operations and delivery management. It explains where people stay in the loop in the MMP, which clocks matter, what can be changed without engineering, and how to read progress.
+This playbook is for founders, product, Ops, Super admins and delivery management. It explains where people decide, which clocks matter, what can be changed without engineering, and how the knowledge base is kept current.
 
 ## Read these first
 
 1. [The product](/docs/knowledge-base/01-the-product) and [Core concepts](/docs/knowledge-base/02-core-concepts)
-2. [PRD overview](/docs/prd/overview), [Scope and launch config](/docs/prd/scope-and-launch-config), [Roles and glossary](/docs/prd/roles-and-glossary)
-3. [The Ops console](/docs/knowledge-base/14-the-ops-console) and [FR-9 to FR-11](/docs/prd/fr9-11-ops-notifications-consent)
-4. [Release plan and decisions](/docs/prd/release-plan-and-decisions) and the [Delivery plan](/docs/planning/delivery-plan)
-5. [Metrics and events](/docs/prd/metrics-and-events)
+2. [PRD overview](/docs/prd/overview), [Users and roles](/docs/prd/users-and-roles) and [End-to-end flow and board](/docs/prd/end-to-end-flow-and-board)
+3. [The Ops board](/docs/knowledge-base/14-the-ops-board) and [Leads, CRM and invoicing](/docs/knowledge-base/15-leads-crm-and-invoicing)
+4. [Decisions](/docs/prd/decisions) and [FR-10 rubrics and research tickets](/docs/prd/fr10-rubrics-and-research-tickets)
+5. [What changed since Dec 7](/docs/knowledge-base/25-appendix-c-what-changed-since-dec-7) and the [Delivery plan](/docs/planning/delivery-plan)
 6. [Knowledge base governance](/docs/operations/knowledge-base-governance)
 
-## What is manual in the MMP
+## Ops and Super admin duties
 
-To fit the 18-day build, some steps stay with people. Each is an Ops queue item or a log, and the product still does any calculation that affects clients.
-
-| Manual step | Who | How the product supports it |
-|---|---|---|
-| Client business verification | Ops | Part of client onboarding (company details, company email domain, GST details, agreement acceptance) |
-| Job Profile approval | Ops | Approval queue; approval starts the 72-hour shortlist clock |
-| Final pick of 3 per opening | Ops | Ranked list with every score and its evidence |
-| Guarantee claims | Ops | Ops confirms the exit; replacement or refund amounts are calculated by the product |
-| Interviewer payment | Founders | Defense log (interviewer, candidate, date, duration, rubric submitted) with a monthly export; the product calculates no pay |
-
-## Ops console: queues and due times
-
-The console has a pipeline board (every candidate by stage with counts and time in stage; anyone over target time is highlighted) and timed review queues. A queue item past its due time turns red and Ops receives an email alert (AC-9.1). Due times set by the PRD:
-
-| Queue or event | Due time |
+| Role | Does |
 |---|---|
-| Job Profile approval | 1 working day; the 72-hour clock starts at approval |
-| Shortlist for an approved job | 72 hours; alert to Ops at 48 hours if fewer than 3 candidates are ready |
-| Duplicate-account hold (same LinkedIn or GitHub URL) | Candidate is told 2 working days |
-| Human review of an AI interview result | Ops decides within 2 working days |
-| ID check: Ops 2-minute live video check | Within 2 working days |
-| Session Q&A or consistency Human review | Defense held until cleared within 3 working days |
-| Suspected proxy: second interviewer review | Within 3 working days; both must agree before a Fail for integrity |
-| Appeal of a Fail | Different interviewer reviews within 5 working days; decision final |
-| Candidate dispute of an interview result | Reply within 5 working days |
-| Client reports a profile error | Reviewed within 3 working days |
-| Interviewer rubric not submitted | Reminder at 24 hours; Ops alerted at 48 hours; defense marked incomplete |
-| Joining-day face match fails or is not done | Ops contacts candidate and client within 1 working day; invoice held |
-| Neither side confirms joining within 3 days of the date | Reminders to both; Ops alerted at 7 days |
-| Unpaid invoice | Due in 7 days; reminders at 3 and 7 days overdue; Ops alerted at 10 days |
-| Client rates a hire 2 or below | Ops speaks with the client within 2 working days |
-| Candidate rates respect 2 or below | Ops contacts the candidate privately within 1 working day |
-| Refund to a client fails | Retried automatically; Ops alerted after the second failure |
+| Ops | Sees the board and every candidate record; adds notes; resends invites (a fresh voice interview link in one click); changes a deadline (one extension of a trial deadline, with a reason); assigns tasks and interviewers; reinstates Removed cards; pauses a card (On hold, with a reason); manages leads and clients; enters jobs, confirms the fields read from a job description, selects who is invited, picks the final members and builds shortlists; revokes shortlist links |
+| Super admin | Everything Ops can, plus: approves or declines every stage move (button only, never by drag, decline needs a reason; bulk allowed); verifies government IDs by hand; admits members to the community; approves jobs (the 48 to 72 hour aim starts here); approves shortlists; builds and tracks invoices; converts leads to clients; manages rubrics, tracks, task pools and settings |
+| Interviewer | Senior engineer who reviews the trial repository, runs the technical interview and submits the evaluation form within 24 hours |
 
-Overrides of any score, level, status or fee need a written reason and record who and when; an override without a reason cannot be saved (AC-9.2). Ops cannot delete audit records.
+Ops cannot approve or decline a stage move, and nobody can delete a candidate record or a score. The Super admin is the single approver; plan cover for absence, because every gate waits for them (planning suggestion, not in the PRD).
 
-The interviewer pool view covers qualification by track and level, availability, load, calibration results, no-shows and the completed-defense log. The console also has search across candidates, clients, jobs, placements and invoices.
+## What is manual this release
 
-## Admin-configurable settings
+| Manual step | Who | Notes |
+|---|---|---|
+| Government ID check | Super admin | Looks at front and back images beside the sign-up name and photo; Approve, Ask for a new upload (reason) or Decline (reason). No third-party service (D10, D18) |
+| Every stage decision | Super admin | ID review, pre-screening, voice interview, work trial, technical interview, shortlist (D1) |
+| Job intake and invitations | Ops | Confirm the fields read from the job description; select who receives the opportunity from the ranked list |
+| Final pick and shortlist | Ops, then Super admin approval | Match score, fitment score, evidence and technical interview notes shown side by side |
+| Invoices | Super admin | Every amount typed by hand, with a Razorpay payment link added by hand (D10, D17). No fees are calculated automatically |
+| Interviewer payment | Founders | Paid manually each month from the interview log (D15) |
+| Lead handling | Team | The team contacts the lead and a Super admin converts it to a client |
 
-Admin changes these without engineering help. Every change is recorded and applies only to new decisions; past decisions are unchanged (AC-10.1).
+Out of scope this release: automatic fee calculation and payment collection, third-party ID verification, company accounts and portal, automatic movement of candidates between stages.
 
-- Thresholds (pass thresholds for interview, trial, session Q&A and defense)
-- Fee percentage and minimum fee
-- Guarantee days and the refund scale
-- Matching weights (defaults: skill fit 40, work quality 35, relevant experience 15, communication 10)
-- Skills, roles, tracks and levels
-- Trial template rotation
-- Interviewer pool membership
+## SLAs, windows and alerts
 
-Proposed defaults, not final: fee 10% with a Rs 50,000 minimum, 90-day guarantee, refund 75% / 50% / 25% by month of exit. See [Money and billing engine](/docs/architecture/money-and-billing-engine).
-
-## Success metrics (first 6 months after launch)
-
-| Metric | Target |
+| Event | Rule |
 |---|---|
-| Time from job approval to shortlist delivered | 72 hours or less for 80% of jobs |
-| Shortlisted candidates the client chooses to interview | 2 of 3 or more on average |
-| Shortlists that lead to a hire | 40% or more |
-| Hires still employed at the end of the guarantee period | 90% or more |
-| Proxy or fraud cases found after placement | 0 confirmed |
-| Placement fees collected within 15 days of joining | 90% or more |
-| Paying clients | 15 or more |
+| Job approved to shared profiles | Aim of 48 to 72 hours from Super admin approval; no promised number of candidates (D9) |
+| Pre-screening engine unavailable | Card stays in Pre-screening; Ops alerted if it waits over 24 hours |
+| ID re-upload not done | One reminder after 7 days; Removed after 14 days |
+| Voice interview link | Window set by Admin, proposed 7 days; reminders proposed 3 days and 1 day before; expired unused means Removed |
+| Voice interview scores | On the card within 1 hour of finishing |
+| Work trial task | Brief, repository and deadline within 5 minutes of assignment; reminders proposed at the halfway point and 24 hours before the deadline |
+| Trial report | Ready within 24 hours of the pull request |
+| Technical interview no-show | Not joined within 10 minutes: one rebooking; second time Removed |
+| Interviewer form | Due in 24 hours; reminder, then Ops alert at 48 hours |
+| Match response | One reminder, then "No response" after 48 hours |
+| Fitment interview | Within 24 hours; one reminder; match closes after 48 hours |
+| Shortlist link | Expires after 14 days (Admin setting) |
+| Not-selected email | No sooner than 24 hours after the last step |
+| Re-apply | A Not selected candidate can apply again after 3 months |
+| Overdue invoice | Highlighted for the Super admin when the due date passes |
+| Cards over target time in a column | Highlighted on the board; the target time per column is Not specified in the PRD |
 
-### Reading the dashboards
+## Decisions D1 to D18
 
-| Dashboard metric | What it tells you | Act when |
+| # | Decision |
+|---|---|
+| D1 | A Super admin approves every stage move: ID review, pre-screening, voice interview, work trial, technical interview, shortlist |
+| D2 | No candidate is rejected automatically; AI produces scores and recommendations only |
+| D3 | Nothing is deleted when a candidate does not move forward |
+| D4 | Candidates and companies never see scores, rubrics or evaluation notes |
+| D5 | An expired interview link, a missed trial deadline or a second interview no-show moves the card to Removed automatically; this is withdrawal, not a quality decision, and Ops can reinstate |
+| D6 | Every rubric is researched by the team and signed off by the founders before use |
+| D7 | The work trial runs in the candidate's own editor and AI tools, handed in as a pull request; no workspace or AI gateway is built |
+| D8 | Companies see shortlists through a private link, with no account |
+| D9 | Aim to share profiles within 48 to 72 hours of an approved job; never promise a number of candidates |
+| D10 | Government IDs are checked by hand by a Super admin; invoices are built by hand and paid through a payment link; nothing is calculated automatically |
+| D11 | Candidates may use any AI tool in the work trial, at their own cost, and disclose it in the pull request; scoring rewards judgment, not the tool |
+| D12 | A Not selected candidate can apply again after 3 months; the waiting period is never shown |
+| D13 | Companies do not see nationality; it is used only to filter jobs by eligibility |
+| D14 | The company link opens without an email code in this release |
+| D15 | Interviewers are paid manually each month from the interview log |
+| D16 | The existing scheduler agent books both technical and company interviews; engineering confirms it covers both |
+| D17 | The Super admin writes the fee on each invoice; payment is collected through a Razorpay payment link |
+| D18 | The government ID upload is the front and back of the card |
+
+D10 and D17 make P2 a release-scoped exception; see [ADR 0006](/docs/adr/0006-manual-invoicing-and-principle-p2) (Proposed, needs confirmation by Tino). The release scope is recorded in [ADR 0005](/docs/adr/0005-dec-9-release-scope).
+
+## Research tickets
+
+Each ticket ends in a written recommendation and justification that the founders review. Rubric tickets end with a rubric ready for sign-off under FR-10. Nothing goes live before sign-off (D6).
+
+| Ticket | Topic | Done when |
 |---|---|---|
-| Stage conversion | Share moving from each stage to the next (sign-up, light ID, AI interview, ID check, trial submitted, session Q&A, defense invited, vetted). Vetted divided by sign-ups is the acceptance rate published to clients once measured. | A stage drops sharply; check thresholds and the fairness report |
-| Time in stage | Median and 90th percentile hours per stage | A stage is slow; check the matching queue or interviewer capacity |
-| Supply by skill and role | Vetted candidates per skill, role and level | Supply is thin for a requested skill; the fewer-than-10 eligible rule at approval applies |
-| Shortlist speed | Hours from job approval to shortlist sent, by hire type | Median approaches 72 hours |
-| Shortlist acceptance | Profiles booked for interview divided by profiles sent | Falls below 2 of 3 |
-| Hire rate | Accepted offers divided by shortlists sent | Falls below 40% |
-| Guarantee outcome | Still employed at 30, 60, 90 days; replacements and refunds | Retention below 90% |
-| Integrity | Flags raised and confirmed per stage; proxies found after hire | Any confirmed post-placement proxy |
-| Score validity | Correlation of trial and defense scores with later client ratings | Weights need reviewing (quarterly) |
-| Candidate experience | Feedback report usefulness; drop-off per stage | Drop-off concentrates at one stage |
-| Revenue | Fees invoiced, collected and refunded; days to collect | Collection within 15 days under 90% |
+| RT-1 | What a strong profile is | Pre-screening rubric with justification, tested on profiles labelled by senior engineers |
+| RT-2 | GitHub as evidence | List of signals, how each is read, and how each can be gamed |
+| RT-3 | Screening interview design | Screening interview rubric, question strategy and sample transcripts scored |
+| RT-4 | Work trial tasks | Pool of at least 3 tasks per track, each tried by 2 internal engineers |
+| RT-5 | Judging code, architecture and planning | Work trial rubric tried on 10 sample pull requests |
+| RT-6 | How candidates use AI | Recommendation, with a feasibility and privacy note (includes whether an editor plugin is worth it) |
+| RT-7 | Technical interview form | Interview rubric, interviewer guide and a calibration plan |
+| RT-8 | Matching | Matching rubric tested on 5 real job descriptions |
+| RT-9 | Fitment | Fitment rubric with justification and question bank |
+| RT-10 | Trusting AI scores | Agreement measure, go-live bar and a review routine |
 
-## Decisions and owners
+## Settings a Super admin edits without engineering
 
-| # | Topic | Decision | Owner |
-|---|---|---|---|
-| D1 | Placement fee | 10% of first-year CTC, minimum Rs 50,000, plus GST | Founders |
-| D2 | Guarantee | 90 days; replacement, else refund of 75% / 50% / 25% by month of exit | Founders |
-| D3 | Pass thresholds and matching weights | Set after the first 50 candidates are graded by hand; until then Ops reviews every result | Founders with first interviewers |
-| D4 | Interviewer pay | The product records every defense and calculates no amounts; founders pay manually from a monthly export | Founders |
-| D5 | Persona | Startup programme: 500 free checks a month, then about 1 USD each; Indian ID coverage confirmed during sprint 1 | Founders |
-| D6 | GST and tax deducted at source on placement fees | Chartered accountant confirms before the first live invoice | Chartered accountant |
-| D7 | Contract drafts (client, candidate, interviewer) | Lawyer review before the first client signs | Legal counsel |
-| D8 | Retention periods | Proposed defaults in the PRD, confirmed by legal counsel | Legal counsel |
-| D9 | Accessible live defense | Extended time and text chat support on request | Founders |
-| D10 | Next skills and roles | TypeScript, then Python | Founders |
-| D11 | Contract engagement pricing | Lemon.io-style monthly prepaid hourly rate, set before that release | Founders |
+Changes apply to new decisions only; each score stores the rubric version it used.
 
-The PRD table is column-interleaved in the source; owner alignment for D5 to D8 and D10 to D11 should be confirmed against the original PRD. Contract drafts are summarised in [Contract drafts](/docs/prd/contract-drafts).
+- Optional sign-up fields
+- Tracks (the five tracks are Front-End React, Front-End Next.js, Back-End Node.js, Back-End Java (Spring Boot), Full-Stack Next.js + Node.js; more can be added)
+- Rubrics: dimensions, scales, weights, recommendation rules, justification and founder sign-off (FR-10)
+- Email text for every email (FR-11)
+- ID types (for example Aadhaar, PAN, passport, driving licence, voter ID)
+- Shortlist link expiry (14 days default) and the voice interview link window (proposed 7 days)
+- Interview windows and reminder timing
+- Task pools per track (brief, repository template, resources, expected effort, default deadline)
+- Settings are managed only by Super admin; Ops cannot change them
 
-## Risks to watch
+## Risks and open items
 
-| Risk | Why it matters | Mitigation in the plan |
+| Item | Why it matters | Mitigation or owner |
 |---|---|---|
-| Interviewer capacity | At least 6 part-time senior engineers are assumed: at least 4 for JavaScript, 2 for Java, 2 able to assess Senior | Defense invites limited to capacity in the next 14 days, highest combined score first; others stay Eligible for 60 days; Ops alerted when no slots exist (AC-4.7) |
-| Thin supply for a requested skill | Fewer than 10 eligible candidates for a by-skill job | Ops warned at approval; Ops may include Claimed-skill candidates, labelled "skill claimed, not vetted"; client told before the clock starts |
-| AI grader not yet calibrated | Wrong scores harm candidates | Grader runs alongside human grading; goes live at kappa 0.6 or more after 100 hand-graded trials; Ops reviews every result until D3 thresholds exist |
-| Tight 18-day build | Three sprints, 9 to 26 December 2026 | Each track starts with one scenario; several Ops steps stay manual; Java scenario is the first addition if the sprint slips |
-| Provider outage (Persona, workspace, gateway, Razorpay, WhatsApp) | Steps could stall or be skipped | Each step pauses safely, tells the user and alerts Ops; extra trial time equal to an outage |
-| Legal and tax items open | Retention, GST and TDS, contracts | D6, D7 and D8 must close before the first live invoice or client signature |
-| Fraud and proxy attempts | Core promise of the product | Face match at several steps against the verified ID photo, second review of Suspected proxy, full refund and removal if a proxy is found after placement (AC-7.13) |
-| Circumvention | Client hires an introduced candidate outside the platform | 12-month non-circumvention; fee invoiced once Ops confirms (AC-7.11) |
+| Single approver | Every gate needs a Super admin, so absence stalls the pipeline | Name more than one Super admin (proposed) |
+| Retention periods | Legal counsel confirms retention before launch (FR-12); ID images are deleted after a retention period set with counsel | Legal counsel |
+| Scheduler agent | D16 says engineering confirms it covers both interview types; details are Not specified in the PRD | Engineering |
+| AI scores not yet trusted | The agreement measure and go-live bar come from RT-10 | Founders review RT-10 |
+| Task pool depth | RT-4 needs at least 3 tasks per track, and a candidate never gets a task they had before | Super admin manages the pool |
+| P2 exception | Manual invoices are an exception to the engineering principle | ADR 0006, Proposed |
 
 ## Governance of the knowledge base
 
-- Tino is the Primary Owner of this documentation, with Vishal V as Backend Lead, Prithivi as AI Systems Lead, and Thiganth and Raja as the QA Team under Tino's QA leadership. Any other ownership is proposed.
-- Architecture is frozen at v1.0; changes need an ADR (see [Changing the architecture](/docs/architecture/changing-the-architecture) and the [ADR index](/docs/adr/0001-frameworks-and-versions)).
-- Product facts come from the [PRD](/docs/prd/overview); engineering facts come from the [architecture](/docs/architecture/system-architecture). When they differ, record the decision rather than editing silently.
-- The rules for proposing, reviewing and versioning changes are in [Knowledge base governance](/docs/operations/knowledge-base-governance); what changed in each version is in [Release history](/docs/operations/release-history).
+- Tino is the Primary Knowledge Base Owner, with Vishal V as Backend Lead, Prithivi as AI Systems Lead, Joshua Allen in Product Management, and Thiganth and Raja as the QA Team under Tino's QA leadership. Any other ownership is proposed.
+- **The knowledge base is the source of truth.** The PRD is a versioned PDF that is ingested into the KB. Requirements are not versioned and sometimes only the flow changes, so after an ingest the KB pages are authoritative and later PRD versions are merged into them.
+- **PRD ingest:** read the new PRD against the KB pages, update each affected spec page (each ends with a Source line naming the PRD section and date), update the knowledge base pages and requirement map, and record the change in [Release history](/docs/operations/release-history). The current version is Knowledge Base v1.1.0 (2026-12-10), ingested from the PRD dated Dec 9, 2026.
+- Architecture is frozen at v1.0 apart from NestJS running on Fastify; changes need an ADR (see [Changing the architecture](/docs/architecture/changing-the-architecture) and the [ADR index](/docs/adr/0001-frameworks-and-versions)). What the baseline has but this release does not build is in [Release scope vs baseline](/docs/architecture/release-scope-vs-baseline).
+- When product and engineering sources differ, record the decision rather than editing silently.
+- The rules for proposing, reviewing and versioning changes are in [Knowledge base governance](/docs/operations/knowledge-base-governance).

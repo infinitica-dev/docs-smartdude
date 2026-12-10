@@ -1,0 +1,113 @@
+---
+title: "Appendix B: analytics events and metrics"
+description: "What the Dec 9 PRD requires every stage to record, how events flow through the single track() call, and which Dec 7 draft metrics are carried over only as reference."
+---
+
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+
+This appendix separates three things so nothing from the earlier draft is mistaken for a current requirement.
+
+1. What the **Dec 9 PRD** requires (the only binding source).
+2. How the **architecture baseline** captures events (`track()` and the events table).
+3. Metrics and events **carried over from the Dec 7 draft**, for reference only.
+
+## 1. Dec 9 PRD: stage events
+
+FR-12.6 (numbered in PRD order): every stage records an event with **who, card, from, to, score and time**, so the team can measure conversion and time in each stage from day one.
+
+| Field | Meaning |
+|---|---|
+| Who | The person or system that made the move: a Super admin approval, an Ops action, or an automatic move to Removed |
+| Card | The candidate card the event is about |
+| From | The column or status the card left |
+| To | The column or status the card entered |
+| Score | The score attached to the move, when there is one (pre-screening, voice interview, trial report, technical interview form) |
+| Time | When the move happened |
+
+From these fields two measures are possible, and the PRD names both purposes:
+
+| Measure | How it is derived |
+|---|---|
+| Conversion | Share of cards that move from each column to the next, per track and per period, using From and To |
+| Time in stage | The gap between the time a card entered a column and the time it left, using Time. The board already shows days in the current column and highlights cards over a target time (BD-1) |
+
+The PRD sets no target values for either measure and defines no dashboard. Anything beyond "measure conversion and time in each stage" is not specified in the PRD.
+
+Other records that the PRD requires and that overlap with events:
+
+| Record | Requirement |
+|---|---|
+| Audit record | Who did what and when for every score, approval, decline, override, stage move, rubric change, shortlist share and view of a recording; cannot be edited (FR-12.2) |
+| Government ID views | Every view by a Super admin is logged (FR-12.7) |
+| Email log | Every email sent is logged on the card with time and delivery status (FR-11.4) |
+| Shortlist link views | The link logs every view (FR-9.3), and the client timeline records first view (FR-14.6) |
+| Client timeline | Jobs created, interviews requested, invoices sent, payments marked (FR-14.7) |
+| Per-job counts | Members invited, opted in, opted out, no response, fitment done (FR-7.7) |
+| Rubric version | Every score stores the rubric version used (FR-10.4) |
+
+## 2. How events are captured (architecture baseline)
+
+The baseline principle P10 says all analytics go through one `track()` call into one events table. Three rules keep the data trustworthy.
+
+- Every transition through the state engine writes an audit entry and a `track()` event.
+- Every write path calls `track()`.
+- Metrics are calculated from the events, so the Ops board and any dashboard agree.
+
+```mermaid
+flowchart LR
+    A["Super admin approval or system action"] --> B["API module"]
+    B --> C["State engine"]
+    C --> D["audit_log entry"]
+    C --> E["track() call"]
+    E --> F[("events table")]
+    F --> G["Conversion and time in stage"]
+    D --> H["Audit trail"]
+```
+
+See [Audit and events](/docs/database/audit-and-events) for the engineering view and [Observability](/docs/operations/observability).
+
+### Illustrative event names
+
+The PRD does not name events. The names below are **illustrative** and show the shape one `track()` call could take for each board move. They are not fixed schema.
+
+| Illustrative event | Raised when | Score field |
+|---|---|---|
+| `card_entered_id_review` | Sign-up submitted | None |
+| `id_review_decided` | Super admin approves, asks for a new upload or declines | None |
+| `pre_screening_scored` | Card enters Pre-screened | Overall pre-screening score |
+| `pre_screening_decided` | Super admin approves or declines | Overall score |
+| `voice_interview_completed` | Card enters Voice interview done | Overall interview score |
+| `voice_interview_decided` | Super admin approves or declines | Overall score |
+| `trial_assigned` / `trial_submitted` | Task sent / pull request in | None / trial report score |
+| `trial_decided` | Super admin approves or declines | Trial report score |
+| `technical_interview_decided` | Super admin admits or declines | Interviewer form score |
+| `card_removed` / `card_reinstated` | Missed deadline or link expiry / Ops reverses | None |
+| `match_status_changed` | Match moves between New, Opted in, Fitment interview done, Shared with company, Interview requested, Closed | Match or fitment score |
+| `shortlist_shared` / `shortlist_viewed` | Link emailed / company opens it | None |
+
+## 3. Carried over from the Dec 7 draft (reference only)
+
+> [!NOTE]
+> The metrics and events below come from the Dec 7 draft. The Dec 9 PRD does not restate them. They are kept so the team can see what was planned. Treat each as **not required** until a decision brings it back. The archived page is [Dec 7 draft: metrics and events](/docs/prd/dec-7-draft/metrics-and-events).
+
+| Dec 7 draft metric | Status in the Dec 9 PRD |
+|---|---|
+| Stage conversion across sign-up, light ID, AI interview, ID check, trial, session Q and A, defense, vetted | Replaced by FR-12.6 stage events over the new board columns |
+| Time in stage (median and 90th percentile hours) | Time in stage is required; the percentile form is not specified |
+| Supply by skill and role | Not restated |
+| Shortlist speed (job approval to shortlist sent) | Related to the 48 to 72 hour aim (D9); not defined as a metric |
+| Shortlist acceptance | Not restated |
+| Hire rate | Not restated; hires are not tracked in this release |
+| Guarantee outcome | Not applicable; no guarantee in this release |
+| Integrity (flags and proxies) | Flags appear on cards (BD-1); no integrity metric defined |
+| Score validity against client ratings | Not restated; the nearest idea is the AI-versus-expert agreement check (RT-10) |
+| Candidate experience | Not restated |
+| Revenue (fees invoiced, collected, refunded) | Not restated; invoices are hand-built (FR-13) |
+
+Dec 7 draft events such as `signup_completed`, `light_id_result`, `ai_interview_completed`, `trial_scored`, `full_id_result`, `defense_booked`, `defense_completed`, `job_approved`, `match_invite_sent`, `match_opt_in`, `shortlist_sent`, `shortlist_viewed`, `client_interview_booked`, `offer_recorded`, `joining_confirmed`, `invoice_issued`, `payment_received`, `refund_issued`, `rating_submitted` and `override_made` were defined for the earlier flow. Some map loosely to the new flow (for example `shortlist_viewed`, `job_approved` and `override_made`). Others depend on removed features such as the light ID check, the defense, the joining check and refunds.
+
+### Success targets
+
+The Dec 7 draft had six-month targets (for example shortlist delivered within 72 hours for 80 percent of jobs, at least 15 paying clients). The Dec 9 PRD sets none. The only timing aim is 48 to 72 hours from approved job to shared profiles, with no promised number of candidates (D9).
+
+Related pages: [Lifecycles at a glance](/docs/knowledge-base/16-lifecycles-at-a-glance), [Roadmap](/docs/knowledge-base/20-roadmap-and-what-follows), [Appendix A](/docs/knowledge-base/23-appendix-a-requirement-map), [Appendix C](/docs/knowledge-base/25-appendix-c-what-changed-since-dec-7).

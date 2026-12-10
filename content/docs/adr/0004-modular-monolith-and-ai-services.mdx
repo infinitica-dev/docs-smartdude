@@ -7,11 +7,11 @@ description: "Retroactive record of the baseline decision to hold all business d
 
 ## Status
 
-Accepted. This is a baseline v1.0 decision documented retroactively; it was in force before this ADR was written.
+Accepted. This is a baseline v1.0 decision documented retroactively; it was in force before this ADR was written. It still holds for the Dec 9, 2026 PRD release.
 
 ## Context
 
-SmartDude has many business domains (identity, candidate journey, defense, client side, money, platform) that share one database, one audit log and one state engine. It also has AI work (CV parsing, grading, consistency checks, question generation, voice interviews) that relies on the Python ecosystem and LiveKit Agents, and time-based work (clocks, reminders, retention) that must run independent of web requests. See [system architecture](/docs/architecture/system-architecture).
+SmartDude has many business domains (baseline grouping: identity, candidate journey, defense, client side, money, platform; this release's proposed modules are in [API domain modules](/docs/architecture/api-domain-modules)) that share one database, one audit log and one state engine. It also has AI work (CV parsing, grading, consistency checks, question generation, voice interviews) that relies on the Python ecosystem and LiveKit Agents, and time-based work (clocks, reminders, retention) that must run independent of web requests. See [system architecture](/docs/architecture/system-architecture).
 
 ## Decision
 
@@ -20,7 +20,7 @@ Adopt a **modular monolith plus separate AI services**:
 - One TypeScript API (`apps/api`) holds all business domains as modules. See [API domain modules](/docs/architecture/api-domain-modules).
 - Python services hold the AI work: `services/ai` (FastAPI) and `services/voice` (LiveKit Agents).
 - Background workers (`apps/workers`, BullMQ on Redis) handle anything time-based.
-- A separate gateway (`apps/gateway`) proxies AI calls from work trials.
+- A separate gateway (`apps/gateway`) proxies AI calls from work trials. It exists in the baseline but is not used this release (D7; [ADR 0005](/docs/adr/0005-dec-9-release-scope)).
 - Everything lives in one pnpm + Turborepo monorepo.
 
 ## Consequences

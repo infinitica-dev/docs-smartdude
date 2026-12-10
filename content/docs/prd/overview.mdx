@@ -1,98 +1,84 @@
 ---
 title: "PRD overview"
-description: "SmartDude MMP product requirements: overview, problem, goals, non-goals, success metrics and a reading guide to every PRD page."
+description: "Summary, goals, principles, tracks and scope of the Smartdude Talent-as-a-Service platform PRD (Dec 9, 2026), with an index to every PRD page."
 ---
 
-<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+<RoleBadge roles={["sde","ai","qa","mgmt"]} />
 
-This page is section 1 of the PRD "Smartdude, Talent-as-a-Service Platform (MMP)" (dated Dec 7, 2026, author Josh), followed by an index of every PRD page in this documentation set.
+## Summary
 
-## 1. Overview
+Smartdude vets engineers once through a gated, rubric-based process, keeps them in a community, matches them to company jobs and shares a clean profile link with the company. In this release every stage move needs Super admin approval, no candidate is rejected automatically, and no candidate record is ever deleted when they do not move forward.
 
-SmartDude is a Talent-as-a-Service (TaaS) platform that supplies companies with vetted, AI-native engineers on demand.
+## Overview
 
-Its MMP (minimum marketable product) lets a company hire a work-vetted JavaScript or Java engineer directly onto its payroll:
+Smartdude is a Talent-as-a-Service platform. Engineers apply once, pass four gated stages, and join the Smartdude community. Companies send us a job; we match community members to it, check their fit, and share a link to the best profiles.
 
-- The company asks by skill or by role.
-- It receives 3 vetted candidates within 72 hours.
-- It interviews only those 3.
-- It pays a placement fee through Razorpay when the hire joins.
+## Goals
 
-Candidates of any experience level are vetted once, through a short unpaid work trial with AI tools and a live human defense. Contract engagements like Lemon.io's follow after the MMP.
+| # | Goal |
+|---|------|
+| 1 | Vet each engineer once, on rubrics our team has researched and justified. |
+| 2 | Keep a human decision at every stage gate. In this release a Super admin approves every move. |
+| 3 | Keep every candidate and every score on record, whatever the outcome. |
+| 4 | Give companies a clean profile page for each candidate, with no scores or evaluation details. |
+| 5 | Aim to share matched profiles within 48 to 72 hours of an approved job, without promising a number of candidates. |
 
-**Positioning.** SmartDude is Talent-as-a-Service for AI-native engineering teams. Companies ask for talent by skill or by role, the way they would order any service; every engineer is vetted on real work with AI tools, and every hire is guaranteed. Direct hire is the first service; contract engagements follow.
+## Principles
 
-## 1.1 Problem
+- **No automatic rejection.** AI scores and recommends; a Super admin decides.
+- **Nothing is deleted on rejection.** Candidates who do not move forward keep their record, scores and stage history.
+- **Scores stay internal.** Candidates and companies never see scores, rubrics or evaluation notes.
+- **Rubrics come from research.** Every rubric is set by our team and justified internally before use (FR-10).
 
-- Remote technical interviews can no longer be trusted: candidates use real-time AI assistance and proxy interviewers.
-- Companies need engineers who work well with AI coding agents. Existing tests do not measure this on realistic work.
-- Companies hire either for a specific skill ("a React developer") or for a role ("a back-end developer"), and resumes cannot tell them who is actually strong at either.
-- Strong engineers without well-known employers or colleges have no credible way to prove their ability.
+## Tracks
 
-## 1.2 Goals (MMP)
+| Track | Role | Main skills |
+|-------|------|-------------|
+| Front-End · React | Front-End | React, JavaScript |
+| Front-End · Next.js | Front-End | Next.js, React, JavaScript |
+| Back-End · Node.js | Back-End | Node.js, JavaScript |
+| Back-End · Java (Spring Boot) | Back-End | Java |
+| Full-Stack · Next.js + Node.js | Full-Stack | Next.js, React, Node.js, JavaScript |
 
-1. Vet each candidate once and reuse that vetting across many jobs.
-2. Make proxy interviewing and AI-assisted cheating fail before a profile reaches a client.
-3. Let clients hire by skill or by role, and deliver a 3-candidate shortlist within 72 hours of an approved job.
-4. Collect the placement fee automatically on joining, with a replacement guarantee.
-5. Capture outcome data from every placement so scoring can be checked against real performance.
+Admin can add tracks without engineering work.
 
-## 1.3 Non-goals (MMP)
+## Out of scope for this release
 
-- Contract engagements (full-time, part-time or hourly) billed through the platform: next release.
-- Selling the assessment as standalone software.
-- A job board where candidates browse and apply to any job.
-- Skills and roles beyond those listed in [section 2.2](/docs/prd/scope-and-launch-config#22-launch-configuration).
-- Overseas clients.
-- Charging candidates any fee, at any stage.
+- Automatic fee calculation and payment collection. A Super admin builds each invoice by hand (FR-13).
+- Third-party ID verification services. A Super admin checks every ID by hand (FR-1).
+- Company accounts and a company portal. Companies use the shared link only.
+- Automatic movement of candidates between stages.
 
-## 1.4 Success metrics (first 6 months after launch)
+## How to read the PRD
 
-| Metric | Target |
-| --- | --- |
-| Time from job approval to shortlist delivered | At most 72 hours for 80% of jobs |
-| Shortlisted candidates the client chooses to interview | At least 2 of 3 on average |
-| Shortlists that lead to a hire | At least 40% |
-| Hires still employed at the end of the guarantee period | At least 90% |
-| Proxy or fraud cases found after placement | 0 confirmed |
-| Placement fees collected within 15 days of joining | At least 90% |
-| Paying clients | At least 15 |
+| Page | Covers |
+|------|--------|
+| [Users and roles](/docs/prd/users-and-roles) | Roles, what each can and cannot do, sign-in |
+| [End-to-end flow and the Ops board](/docs/prd/end-to-end-flow-and-board) | Flow, board columns, BD-1 to BD-7 |
+| [FR-1 Sign-up and government ID](/docs/prd/fr1-sign-up-and-government-id) | FR-1.1 to FR-1.15, AC-1.1 to AC-1.8 |
+| [FR-2 Pre-screening](/docs/prd/fr2-pre-screening) | FR-2.1 to FR-2.8, AC-2.1 to AC-2.4 |
+| [FR-3 Screening voice interview](/docs/prd/fr3-screening-voice-interview) | FR-3.1 to FR-3.8, AC-3.1 to AC-3.5 |
+| [FR-4 Work trial](/docs/prd/fr4-work-trial) | FR-4.1 to FR-4.10, AC-4.1 to AC-4.5 |
+| [FR-5 Technical interview](/docs/prd/fr5-technical-interview) | Interviewer, evaluation form, admission |
+| [FR-6 Community profile and dashboard](/docs/prd/fr6-community-profile-and-dashboard) | Member profile and job matches |
+| [FR-7 Job intake and matching](/docs/prd/fr7-job-intake-and-matching) | Jobs from a pasted JD, match scores |
+| [FR-8 Fitment voice interview](/docs/prd/fr8-fitment-voice-interview) | Per-job fitment interview |
+| [FR-9 Shortlist link and company profile](/docs/prd/fr9-shortlist-link-and-company-profile) | What companies see |
+| [FR-10 Rubrics and research tickets](/docs/prd/fr10-rubrics-and-research-tickets) | Rubrics, RT-1 to RT-10 |
+| [FR-11 Emails and notifications](/docs/prd/fr11-emails-and-notifications) | Email triggers |
+| [FR-12 Data, audit and privacy](/docs/prd/fr12-data-audit-and-privacy) | Records, audit, privacy |
+| [FR-13 Invoicing and payment](/docs/prd/fr13-invoicing-and-payment) | Manual invoices |
+| [FR-14 Company leads and CRM](/docs/prd/fr14-company-leads-and-crm) | I'm Hiring leads |
+| [Decisions](/docs/prd/decisions) | D1 to D18 |
+| [Dec 7 draft](/docs/prd/dec-7-draft) | The earlier draft, kept for history |
 
-How each metric is measured is in [Metrics and events](/docs/prd/metrics-and-events).
+## Version and source of truth
 
-## How to read this PRD
-
-The PRD is split into pages that follow its original sections. Requirement IDs (FR-x.y) and acceptance criteria (AC-x.y) are preserved exactly, so a requirement can be cited the same way in tickets, tests and reviews.
-
-| PRD section | Page |
-| --- | --- |
-| 1. Overview | This page |
-| 2. Scope | [Scope and launch configuration](/docs/prd/scope-and-launch-config) |
-| 3. Users, roles and glossary | [Roles and glossary](/docs/prd/roles-and-glossary) |
-| 4. End-to-end journey and states | [Journey and states](/docs/prd/journey-and-states) |
-| 5. FR-1 Sign-in, sign-up, CV reading, light ID check | [FR-1](/docs/prd/fr1-sign-in-and-sign-up) |
-| 6. FR-2 AI entry interview | [FR-2](/docs/prd/fr2-ai-entry-interview) |
-| 7. FR-3 ID check and work trial | [FR-3](/docs/prd/fr3-id-check-and-work-trial) |
-| 7A. FR-3A Automatic screening | [FR-3A](/docs/prd/fr3a-automatic-screening) |
-| 8. FR-4 Full ID check, live defense, interviewer console | [FR-4](/docs/prd/fr4-live-defense) |
-| 9. FR-5 Vetted Profile | [FR-5](/docs/prd/fr5-vetted-profile) |
-| 10. FR-6 Matching and shortlist | [FR-6](/docs/prd/fr6-matching-and-shortlist) |
-| 11. FR-7 Placement fee and guarantee | [FR-7](/docs/prd/fr7-placement-fee-and-guarantee) |
-| 12. FR-8 After the hire | [FR-8](/docs/prd/fr8-after-the-hire) |
-| FR-9 to FR-11 Ops, notifications, consent | [FR-9 to FR-11](/docs/prd/fr9-11-ops-notifications-consent) |
-| Non-functional requirements | [Non-functional requirements](/docs/prd/non-functional-requirements) |
-| Metrics and events | [Metrics and events](/docs/prd/metrics-and-events) |
-| Release plan and decisions | [Release plan and decisions](/docs/prd/release-plan-and-decisions) |
-| Contract drafts | [Contract drafts](/docs/prd/contract-drafts) |
-
-Conventions used on the spec pages:
-
-- Requirement tables use `ID | Requirement`; acceptance tables use `ID | Scenario | Expected result`.
-- PRD stage names (for example "Ready for AI interview") are business names. Engineering state ids (for example `ready_for_ai_interview`) are shown beside them on [Journey and states](/docs/prd/journey-and-states).
-- Where the PRD gives a "proposed default", this documentation says so.
+The PDF PRD is versioned and ingested into this knowledge base. The requirements themselves are not versioned, and sometimes only the flow changes, so after this ingest the knowledge base pages are the source of truth. Later PRD versions are merged into them. See [Knowledge base governance](/docs/operations/knowledge-base-governance).
 
 ## Related
 
-- [Knowledge base: the product](/docs/knowledge-base/01-the-product)
-- [Knowledge base: start here](/docs/knowledge-base/00-start-here)
-- [Architecture: system architecture](/docs/architecture/system-architecture)
+- Knowledge base: [The product](/docs/knowledge-base/01-the-product), [Core concepts](/docs/knowledge-base/02-core-concepts), [The candidate journey](/docs/knowledge-base/04-the-candidate-journey)
+- Architecture: [System architecture](/docs/architecture/system-architecture), [Release scope vs baseline](/docs/architecture/release-scope-vs-baseline)
+
+Source: Ingested from the PRD dated Dec 9, 2026, sections Summary, Overview, Goals, Principles, Tracks and Out of scope for this release.

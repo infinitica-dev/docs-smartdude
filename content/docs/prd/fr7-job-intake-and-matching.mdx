@@ -1,0 +1,39 @@
+---
+title: "FR-7 Job intake and matching"
+description: "Spec: Ops enters a job description, the product structures it and scores every community member, and Ops picks who receives the opportunity."
+---
+
+<RoleBadge roles={["sde","ai","qa","mgmt"]} />
+
+Ops enters a company's job description; the product turns it into structured fields and scores every community member against it. Ops picks who receives the opportunity.
+
+## Requirements
+
+| ID | Requirement |
+| --- | --- |
+| FR-7.1 | Ops or Super admin creates a job for a client in the CRM (FR-14), picks the client contacts for it, and pastes or uploads the job description. |
+| FR-7.2 | The product reads the description into fields: role, track, required and nice-to-have skills, level or years, engagement type, location or remote, time zone overlap, budget if given. Ops confirms or corrects them. |
+| FR-7.3 | Super admin approves the job. The 48 to 72 hour aim starts at approval. |
+| FR-7.4 | Every available community member gets a match score against the job, using the matching rubric (FR-10). A member whose engagement interest or location does not fit is excluded, with the reason shown. |
+| FR-7.5 | Ops sees a ranked list with each member's match score and the reasons behind it, and selects who receives the opportunity. |
+| FR-7.6 | Selected members get an email and a new match on their dashboard. |
+| FR-7.7 | Ops sees for each job: members invited, opted in, opted out, no response, fitment done. |
+
+## Acceptance criteria
+
+| ID | Scenario | Expected result |
+| --- | --- | --- |
+| AC-7.1 | Job description is vague | Ops fills the missing fields before approval |
+| AC-7.2 | Few members score well | Ops sees the gap at approval and can widen the selection |
+| AC-7.3 | Member does not respond in 48 hours | One reminder; then the match shows No response to Ops |
+
+## Related
+
+- [Jobs and matching (KB)](/docs/knowledge-base/10-jobs-and-matching)
+- [Rubrics and research (KB)](/docs/knowledge-base/12-rubrics-and-research)
+- [Leads, CRM and invoicing (KB)](/docs/knowledge-base/15-leads-crm-and-invoicing)
+- [AI architecture](/docs/architecture/ai-architecture)
+- [Rubrics and scoring (architecture)](/docs/architecture/rubrics-and-scoring)
+- [FR-6 Community profile](/docs/prd/fr6-community-profile-and-dashboard), [FR-8 Fitment voice interview](/docs/prd/fr8-fitment-voice-interview), [FR-14 Company leads and CRM](/docs/prd/fr14-company-leads-and-crm)
+
+Source: Ingested from the PRD dated Dec 9, 2026, section FR-7.

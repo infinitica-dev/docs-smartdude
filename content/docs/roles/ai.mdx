@@ -1,106 +1,134 @@
 ---
 title: "AI and Voice engineering playbook"
-description: "How to build and change SmartDude's AI services, voice interviewers and trial gateway: Claude usage rules, scoring and evals, fairness, prompt-injection resistance and latency targets."
+description: "How to build and change SmartDude's AI engines and voice interviewers for the Dec 9 release: engines, rubric versioning, fairness exclusions, evidence and quotes, evals and the RT-10 agreement check, no auto-reject and outage behaviour."
 ---
 
 <RoleBadge roles={["ai"]} />
 
 # AI and Voice engineering playbook
 
-This playbook is for engineers working in `services/ai` (Python 3.12, FastAPI), `services/voice` (LiveKit Agents, Python) and `apps/gateway` (Fastify).
+This playbook is for engineers working in `services/ai` (Python 3.12, FastAPI) and `services/voice` (LiveKit Agents, Python). `apps/gateway` (the AI proxy for work trials) is **not built** this release (D7): the work trial runs in the candidate's own editor and AI tools.
 
 ## Read these first
 
 1. [AI architecture](/docs/architecture/ai-architecture)
-2. [Voice interviewers](/docs/architecture/voice-interviewers)
-3. [Work trial and gateway](/docs/architecture/work-trial-and-gateway)
-4. [Scoring and evals](/docs/architecture/scoring-and-evals)
-5. PRD: [FR-2 AI entry interview](/docs/prd/fr2-ai-entry-interview), [FR-3 work trial](/docs/prd/fr3-id-check-and-work-trial), [FR-3A automatic screening](/docs/prd/fr3a-automatic-screening), [FR-6 matching](/docs/prd/fr6-matching-and-shortlist)
+2. [Voice and scheduler agents](/docs/architecture/voice-and-scheduler-agents)
+3. [Rubrics and scoring](/docs/architecture/rubrics-and-scoring)
+4. [Work trial and GitHub](/docs/architecture/work-trial-and-github)
+5. PRD: [FR-2 pre-screening](/docs/prd/fr2-pre-screening), [FR-3 screening voice interview](/docs/prd/fr3-screening-voice-interview), [FR-4 work trial](/docs/prd/fr4-work-trial), [FR-7 job intake and matching](/docs/prd/fr7-job-intake-and-matching), [FR-8 fitment voice interview](/docs/prd/fr8-fitment-voice-interview), [FR-10 rubrics and research tickets](/docs/prd/fr10-rubrics-and-research-tickets)
 6. [Threat model](/docs/security/threat-model) and [Design principles](/docs/architecture/design-principles)
 
 ## What lives where
 
-| Component | Responsibility |
+| Component | Responsibility this release |
 |---|---|
-| `services/ai` | CV parsing, trial grading, consistency engine, question generation, job description to Job Profile, summaries, evals |
-| `services/voice` | Voice interviewers: entry interview, session Q&A, job-fit interview |
-| `apps/gateway` | AI proxy for work trials (one virtual key per trial, token budget) and activity capture to `trial_events` |
-| Claude (Anthropic API) | Extraction, interviewing, grading and summaries |
+| `services/ai` | CV reading (FR-1.4); pre-screening engine (FR-2); trial report from a pull request (FR-4); job description reader (FR-7); match scoring (FR-7); summaries; evals |
+| `services/voice` | The screening voice interview (FR-3) and the fitment voice interview (FR-8) |
+| Scheduler agent | "The existing scheduler agent" books technical and company interviews (D16). Its internals are not specified in the PRD; engineering confirms it covers both |
+| Claude (Anthropic API) | Extraction, interviewing, scoring and summaries |
 
-The TypeScript API holds business state; the AI services return structured results through contracts defined in `packages/contracts`. Contract changes follow P9: contract, then mocks, then consumers.
+Not built this release: `apps/gateway`, the Persona and Rekognition adapters, the consistency engine, session Q&A and live defense (Dec 7 draft features).
 
-## Claude usage rules
+The TypeScript API holds business state; the AI services return structured results through contracts in `packages/contracts`. Contract changes follow P9: contract, then mocks, then consumers.
 
-- Claude is reached only through an adapter in `packages/adapters` (or the service's own adapter layer) with a mock. Tests and `pnpm dev` run on the mock (P5).
-- **CV reading:** parse the document first, then Claude extracts structured fields with a confidence score per field. Code, not Claude, calculates total experience (internships separate, overlapping months once), hands-on years per skill, career gaps over 6 months, claimed level and suggested track. Flags never reject a candidate.
-- **AI recommends, humans decide (P1).** Allowed outputs are Proceed, Human review and Not now. No prompt, grader or rule may produce a final rejection.
-- **Evidence:** every communication or Q&A score cites the candidate's own words (quotes) from the transcript.
-- Prompts, rubrics and thresholds are versioned data (P4). Store the version used on every decision.
-- Candidate-supplied text (CV, transcripts, code, PR descriptions) is untrusted input. Never place it where the model could read it as an instruction.
-- Do not log or send ID images or recordings to a model unless the feature is built for it and consent covers it (P7, FR-11).
+## The engines
 
-## Scoring and evals
+| Engine | Input | Output | Notes |
+|---|---|---|---|
+| CV reader | PDF or DOCX | Structured fields: jobs (employer, title, dates, type, technologies, responsibilities), projects, education, skills | The candidate reviews and corrects. If the CV cannot be read (scanned, protected, corrupt), the candidate fills the fields by hand and sign-up continues (AC-1.2) |
+| Pre-screening (FR-2) | Confirmed CV fields, public GitHub data, LinkedIn URL, optional links, chosen track | A score per rubric criterion with evidence (CV line, project, repository link), an overall score, a recommendation (Proceed or Do not proceed) and a written reason | Starts automatically when a Super admin approves the government ID. A profile with no public GitHub activity is judged on its CV and projects |
+| Screening voice interview (FR-3) | Candidate answers and CV claims | Recording, transcript, a score per rubric dimension with quoted evidence, an overall score and a recommendation | 10 to 15 minutes, dynamic follow-ups, at least communication clarity and depth and truth of resume claims |
+| Trial report (FR-4) | The pull request, commits and write-up | Scores for requirements met, code quality, architecture, planning, testing, how AI was used and the write-up; each cites lines, commits or the write-up | Report ready within 24 hours of the pull request (AC-4.2). Commits after the deadline are not evaluated |
+| JD reader (FR-7) | Pasted or uploaded job description | Role, track, required and nice-to-have skills, level or years, engagement type, location or remote, time zone overlap, budget if given | Ops confirms or corrects before a Super admin approves the job |
+| Match scoring (FR-7) | Job fields and every available community member | A match score per member with the reasons behind it | A member whose engagement interest or location does not fit is excluded, with the reason shown |
+| Fitment voice interview (FR-8) | Job fields and the member's profile | Recording, transcript, a score per dimension with quoted evidence, an overall fitment score | Proposed 8 to 12 minutes; taken within 24 hours of opting in |
 
-| Item | Rule |
+Public GitHub data fetched at sign-up: repositories, languages, recent activity, original versus forked (FR-1.5).
+
+## No automatic rejection (P1, D2)
+
+- AI produces scores and recommendations only. The recommendation vocabulary is Proceed or Do not proceed (pre-screening), Admit or Do not admit (the interviewer's form).
+- A Do not proceed recommendation does nothing by itself: the card waits in Pre-screened and nothing is sent until a Super admin decides (AC-2.1). A Super admin may approve anyway; both are recorded (AC-2.2).
+- No prompt, grader, rule or job may move a card or send a not-selected email on an AI result.
+- Anything that fails on its own ends in a human queue: an interview that is cut short is scored on what was covered and marked "incomplete" for the Super admin (AC-3.3).
+- The candidate never sees the score, recommendation or reason (FR-2.8).
+
+## Rubrics and versioning (FR-10)
+
+| Rule | Detail |
 |---|---|
-| Communication rubric | Six dimensions scored 1-5: Clarity, Comprehension, Technical explanation, Intelligibility, Conciseness, Listening. Accent, grammar slips that do not affect meaning, and pace are never scored. |
-| Pass rule (entry interview) | Proceed when the communication average is at or above the Admin threshold and no dimension is 1. Within 0.5 of the threshold, or any flag, goes to Human review. |
-| Session Q&A | 3 questions about specific moments in the candidate's session, 1 about a seeded trap, 1 about what they would change next. Scored for accuracy against the session record, depth of reasoning and clarity, each 1-5 with quotes. Questions are generated per candidate. |
-| Trial scoring | Fixed measurements from the session record plus an AI grader on the rubric with evidence linked to session moments. The amount of AI use is never scored, only judgment. |
-| Shadow mode | Graders start in shadow mode against human grading. Two senior engineers grade the first 100 trials by hand; the AI grader goes live only at Cohen's kappa of 0.6 or more. |
-| Disagreement | If the AI grader and fixed measurements disagree sharply, the trial goes to Human review before any decision (AC-3.15). |
-| Evals | Promptfoo suites and golden datasets. Every prompt or rubric change runs the suite before merge. |
-| Quarterly reweighting | Trial scores are compared with day 30/60/90 client ratings and parameter weights move toward what predicts success. |
+| Six rubrics | Pre-screening (FR-2), screening interview (FR-3), work trial (FR-4), technical interview form (FR-5), matching (FR-7), fitment (FR-8) |
+| Structure | Dimensions, a 1 to 5 scale per dimension with a description of what 1, 3 and 5 look like, weights and a recommendation rule (FR-10.1) |
+| Justification | Each rubric has a written justification: why each dimension is there, what evidence supports it, what it deliberately leaves out (FR-10.2) |
+| Sign-off | A rubric is used only after founder sign-off; sign-off, author and date are stored (FR-10.3) |
+| Versioned settings | A Super admin can edit rubrics without engineering. Every score stores the rubric version used; changes apply to new scores only (FR-10.4) |
+| Agreement check | Before an AI-scored rubric goes live, senior engineers score a sample by hand and the AI's agreement with them is checked (RT-10, FR-10.5) |
 
-Thresholds (D3) are set after the first 50 candidates are graded by hand; until then Ops reviews every result. See [Scoring and evals](/docs/architecture/scoring-and-evals).
+Never hard-code a rubric, dimension, weight, threshold or question strategy. Read them from the active rubric version and store the version on every score. The voice agents evaluate only the dimensions in their rubric.
 
 ## Fairness exclusions (P6)
 
-Institution, gender, age, religion, caste, location of origin and photo appearance must never enter scoring, ranking, prompts or features. This includes matching and the consistency engine. Public GitHub data is a signal shown to reviewers and never raises or lowers eligibility. Add a test that fails if a prohibited attribute appears in a feature set. The monthly fairness report (pass rates by region and institution group; alert when a group is more than 20% below the overall rate) depends on these exclusions holding.
+No rubric uses institution name, gender, age, religion, caste, nationality or photo to score a candidate (FR-10.6, FR-2.7). Nationality is used only to filter jobs by eligibility and is never shown to companies (D13). Match scoring may use skill fit, experience fit, engagement type, location and time zone (the matching rubric coverage), not those attributes. Add a test that fails if a prohibited attribute appears in a feature set or prompt, for pre-screening, the voice agents, the trial report and matching.
 
-## Prompt-injection resistance
+## Evidence and quotes
 
-- The voice interviewer follows a fixed script whatever the candidate says. It never reveals the rubric, thresholds or other candidates' information.
-- AC-2.6 is a standing test: a candidate who tries to make the AI change its instructions or reveal scoring is declined once, the script continues, and an integrity flag is recorded.
-- The PM bot in the work trial answers requirement questions only and never writes code or reveals the solution (AC-3.7).
-- Treat transcripts, repository contents and PR text as data when grading. Add adversarial cases to the eval golden set whenever a new attack is seen.
-- No AI tool inside the trial workspace may bypass the gateway (FR-3). Candidate code runs only in GitHub Codespaces with an egress allowlist (P8).
+- Every pre-screening score cites its evidence (CV line, project or repository link).
+- Every voice interview score carries quoted evidence from the transcript.
+- Every trial report score cites lines, commits or the write-up.
+- Ops sees match scores with the reasons behind them, and fitment evidence side by side with technical interview notes (FR-8.5).
+- Scores, rubric results, interview notes and recordings are visible only to Ops, Super admin and the assigned interviewer. They are never shown to candidates or companies.
+- Do not send ID images to any model. Government IDs are checked by hand by a Super admin.
 
-## Latency and capacity targets
+## Voice agent behaviour
 
-| Target | Value |
+- The agent stays on its rubric, never reveals scoring and flags signs of outside help (a second voice, read-out answers) for the Super admin (FR-3.8).
+- If a candidate asks for its scoring, the agent declines, continues, and records a flag (AC-3.5).
+- Questions adapt to the candidate's answers and CV; no two candidates get the same script.
+- Connection drops: the candidate can rejoin within 15 minutes and continue (AC-3.2).
+- Scores and transcript must be on the card within 1 hour of the interview ending (AC-3.1).
+- A member who says in the fitment interview that they are no longer interested closes the match as Opted out, noted for Ops (AC-8.2).
+- Treat transcripts, repository contents and pull request text as untrusted data. Never place them where a model could read them as an instruction. Add adversarial cases to the eval set whenever a new attack is seen.
+
+## Evals and the agreement check (RT-10)
+
+| Item | Rule |
 |---|---|
-| Voice turn latency (speech-to-text, Claude, text-to-speech) | 2 seconds or less after the candidate finishes a sentence, 95% of the time |
-| CV results | Within 15 seconds for 95% of CVs |
-| Concurrent AI interviews | 50 |
-| Monthly volume (first 12 months) | 1,500 AI interviews, 600 trials, 100 defenses |
-| Bandwidth | AI interview and defense work on 1 Mbps; warn the candidate before starting if the connection is too weak |
-| Scoring outage | Save the recording and transcript; produce scores when service returns; tell the candidate results may take up to 48 hours (AC-2.13) |
+| Agreement check | Senior engineers score a sample by hand; measure the AI's agreement with them before go-live. The agreement measure, go-live bar and review routine are the deliverables of RT-10; the numeric bar is not specified in the PRD |
+| Research tickets | RT-1 strong profile and RT-2 GitHub as evidence (pre-screening); RT-3 screening interview design; RT-4 work trial tasks and RT-5 judging code, architecture and planning; RT-6 how candidates use AI (including whether an editor plugin is worth it); RT-7 technical interview form; RT-8 matching; RT-9 fitment; RT-10 trusting AI scores |
+| Rubric tests in the tickets | Pre-screening rubric tested on profiles labelled by senior engineers (RT-1); work trial rubric tried on 10 sample pull requests (RT-5); matching rubric tested on 5 real job descriptions (RT-8) |
+| Tooling | Promptfoo suites and golden datasets (architecture baseline). Every prompt or rubric change runs the suite before merge |
+| Shadow mode | Run new graders against human scores before relying on them; report agreement |
 
-## Runbook: adding a question generator or rubric
+## Outage behaviour (P5)
 
-This is an illustrative procedure derived from the architecture rules. Adapt it to the real module layout.
+| Situation | Behaviour |
+|---|---|
+| Pre-screening engine unavailable | The card stays in Pre-screening and runs when service returns; Ops is alerted if it waits over 24 hours (AC-2.3) |
+| Voice provider or scoring unavailable | Save the recording and transcript; produce scores when service returns. Detailed candidate messaging is Not specified in the PRD |
+| Claude, LiveKit or calendar provider down | Pause safely, tell the user and alert Ops; never skip a step silently |
 
-1. **Specify.** Write the behaviour against the PRD: which stage (entry interview, session Q&A, job-fit), what input (CV, session timeline, job), what output (questions, scores with quotes).
-2. **Contract first (P9).** Add the output schema to `packages/contracts`, then update mocks, then consumers.
-3. **Config as data (P4).** Put the rubric text, dimensions, weights and thresholds in versioned settings, not code.
-4. **Implement** in `services/ai` or `services/voice` behind the existing adapter. Keep the script fixed and adapt only the questions to track, claimed skills and CV.
-5. **Fairness check.** Confirm no prohibited attribute is an input. Education stays out of anything an interviewer or client sees before booking.
-6. **Evals.** Create a golden dataset, including prompt-injection and low-quality-audio cases, and a Promptfoo suite. Run in shadow mode against human grading; track Cohen's kappa. Go live only at 0.6 or more.
-7. **Safe failure.** Define what happens when Claude or LiveKit is down: pause, tell the user, alert Ops (P5).
-8. **Instrument.** Emit events through `track()` and audit every score, flag and verdict.
-9. **Rollout.** Ship behind a settings flag, review early outputs with Ops, then widen.
-10. **Document.** Update [AI architecture](/docs/architecture/ai-architecture) or [Scoring and evals](/docs/architecture/scoring-and-evals) per [Knowledge base governance](/docs/operations/knowledge-base-governance).
+## Runbook: adding or changing a rubric or question generator
+
+This is an illustrative procedure derived from the architecture rules.
+
+1. **Specify** against the PRD: which stage (screening, fitment, trial report, matching), input and output.
+2. **Contract first (P9).** Add the output schema to `packages/contracts`, then mocks, then consumers.
+3. **Config as data (P4).** Put rubric text, dimensions, weights and the recommendation rule in versioned settings, with justification, author and founder sign-off date.
+4. **Implement** in `services/ai` or `services/voice` behind the existing adapter.
+5. **Fairness check.** Confirm no prohibited attribute is an input.
+6. **Evals.** Build a golden dataset including prompt-injection and low-quality-audio cases; run the agreement check against hand-scored samples.
+7. **Safe failure.** Define what happens when a provider is down.
+8. **Instrument.** Emit `track()` events and audit every score, with the rubric version.
+9. **Document.** Update [AI architecture](/docs/architecture/ai-architecture) or [Rubrics and scoring](/docs/architecture/rubrics-and-scoring) per [Knowledge base governance](/docs/operations/knowledge-base-governance).
 
 ## Definition of done
 
 - [ ] Output schema is in `packages/contracts`; mocks and consumers updated.
 - [ ] Mock provider exists and tests run without network.
-- [ ] Prompts, rubrics and thresholds are versioned settings; decisions store the version.
-- [ ] Every score carries quotes or evidence links; no auto-reject path exists.
-- [ ] Promptfoo suite and golden dataset pass; shadow-mode kappa reported.
+- [ ] Rubrics are versioned settings with founder sign-off; every score stores the rubric version.
+- [ ] Every score carries evidence or quotes; no automatic rejection path exists.
+- [ ] Agreement check against hand-scored samples reported (RT-10).
 - [ ] Fairness exclusions tested; prompt-injection cases pass.
-- [ ] Latency within target under load (k6 where applicable).
 - [ ] Failure modes pause safely and alert Ops.
 - [ ] Audit and `track()` events present; consent checked.
 - [ ] Docs updated.

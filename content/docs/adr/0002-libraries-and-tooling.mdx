@@ -7,11 +7,11 @@ description: "Decision to use Effect 4 only at the edges, Zod 4 for contracts, a
 
 ## Status
 
-Accepted. Records library and tooling choices of the architecture baseline v1.0.
+Accepted. Records library and tooling choices of the architecture baseline v1.0. Unchanged by the Dec 9, 2026 PRD.
 
 ## Context
 
-Every provider (Claude, LiveKit, Persona, AWS Rekognition, GitHub App, Razorpay, SES, WhatsApp BSP, calendar) can fail, time out or change. Principle P5 requires each to sit behind an adapter with a mock. Separately, principle P9 requires one source of truth for shapes shared between teams, and the monorepo needs one fast lint and format tool. See [design principles](/docs/architecture/design-principles).
+Every provider (baseline list: Claude, LiveKit, Persona, AWS Rekognition, GitHub App, Razorpay, SES, WhatsApp BSP, calendar; this release uses Claude, LiveKit, GitHub App, Razorpay, SES and the calendar behind the scheduler agent) can fail, time out or change. Principle P5 requires each to sit behind an adapter with a mock. Separately, principle P9 requires one source of truth for shapes shared between teams, and the monorepo needs one fast lint and format tool. See [design principles](/docs/architecture/design-principles).
 
 ## Decision
 

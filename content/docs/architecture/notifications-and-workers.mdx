@@ -1,103 +1,112 @@
 ---
 title: "Notifications and workers"
-description: "apps/workers on BullMQ: clocks, reminders, quiet hours, WhatsApp fallback, webhooks, retention jobs and idempotency rules."
+description: "apps/workers on BullMQ: the FR-11 email triggers, SES, the Ops inbox, delayed not-selected email, reminders and expiries, queues and retention jobs."
 ---
 
-<RoleBadge roles={["sde", "mgmt"]} />
+<RoleBadge roles={["sde", "qa", "mgmt"]} />
 
 # Notifications and workers
 
-`apps/workers` runs **BullMQ on Redis** and owns everything time-based: clocks, windows, reminders, quiet hours, webhook processing and data retention. The `notifications` module in `apps/api` decides what to send; workers decide when and retry. Requirements: FR-10 (PRD section 13.2), FR-11 retention and the windows across FR-2 to FR-8.
+`apps/workers` runs **BullMQ on Redis** and owns everything time-based: reminders, link expiries, deadlines, the delayed not-selected email, the 3-month hold and retention. The `notifications` module in `apps/api` decides what to send; workers decide when and retry. Email goes through **SES**. WhatsApp is not in the PRD and is not used.
 
 > [!NOTE]
-> Queue names and job shapes below are **logical model**, not existing identifiers.
+> Queue names and job shapes are **logical model**, not existing identifiers.
 
-## Clocks and windows
+## Email triggers (FR-11)
+
+Every stage move sends one email automatically. Candidates are never told they failed a stage; anyone who does not move forward gets the same neutral message. The trigger, recipient and message below were reconstructed from the PRD table.
+
+| Trigger | To | Message |
+|---|---|---|
+| Sign-up submitted | Candidate | "Please wait. We'll get back to you on that." |
+| Pre-screening approved | Candidate | "Welcome to Smartdude." Start your voice interview: link and expiry date |
+| Voice interview link about to expire | Candidate | Reminder with the link and expiry date |
+| Voice interview link expired | Candidate | The link has expired; reply to this email for a new one |
+| Voice interview approved | Candidate | Work trial brief, repository link and deadline |
+| Trial deadline approaching | Candidate | Reminder with the deadline |
+| Trial approved | Candidate | Book your technical interview (scheduler link) |
+| Technical interview booked | Candidate, interviewer | Time, call link; interviewer also gets repository access |
+| Admitted to community | Candidate | Welcome to the community; complete your profile |
+| Declined at any gate, or removed | Candidate | "Currently, we don't have any openings or projects for you at the moment. Stay tuned, or you can apply later." |
+| New job match | Member | You are a fit for a new opportunity; opt in or out from your dashboard |
+| Opted in | Member | Fitment interview link, due in 24 hours |
+| Shortlist approved | Company contact | Link to the shortlist |
+| Company requests an interview | Company contact, member, Ops | Booking confirmation |
+| ID needs a new upload | Candidate | We could not verify your ID; the reason and a link to upload it again |
+| Invoice sent | Company contact | Invoice with amount, due date and payment link |
+| I'm Hiring form submitted | Visitor | "Thanks. We will connect with you soon." |
+| New lead | Super admin | Lead name, email, phone and a link to the CRM record |
+
+| ID | Requirement |
+|---|---|
+| FR-11.1 | Super admin can edit every email's text without engineering work |
+| FR-11.2 | Replies to any email land in an Ops inbox and attach to the candidate's card |
+| FR-11.3 | The not-selected email is sent no sooner than 24 hours after the candidate's last step, so it never reads as an instant automatic decision |
+| FR-11.4 | Every email sent is logged on the card with time and delivery status |
+| FR-11.5 | Each email also appears as a notification on the candidate's dashboard |
+
+Email text is a versioned setting (P4) so Super admin edits do not need a deploy. Replies reach the Ops inbox through inbound mail handling on the SES domain; the inbound mechanism is Not specified in the PRD.
+
+## Clocks, windows and reminders
 
 | Clock | Duration | Source |
 |---|---|---|
-| Shortlist clock | 72 hours from Ops approval of the Job Profile | Job state `ops_approved` |
-| AI interview invite | 7 days to start; link renewable once; after a second expiry the application closes and can reopen after 30 days | FR-2.1, AC-2.14 |
-| Trial start | Start time chosen within 7 days; 48-hour window to submit | FR-3.1, AC-3.11 |
-| Session Q&A | 72 hours to take it; after 7 days of a dropped connection the result lapses | FR-3A.1, AC-3A.5 |
-| Trial feedback report | Within 72 hours | FR-3.8 |
-| Defense prep pack release | 24 hours before the defense | Defense state `prep_released` |
-| Opt-in window | 24 hours; job-fit interview within 24 hours of opting in | FR-6 |
-| Shortlist link | Expires after 14 days | FR-6 |
-| Invoice due | 7 days; reminders at 3 and 7 days overdue; Ops alert at 10 days | FR-7 |
-| Joining confirmation | Reminders to both sides if neither confirms within 3 days of the date; Ops alert at 7 days | AC-7.7 |
-| Sign-up abandonment | Reminders at 24 and 72 hours, then none | AC-1.21 |
-| Job abandonment | A Draft job is abandoned after 30 days | PRD 4.2 |
+| Voice interview link | Admin sets the window; proposed 7 days | FR-3.1 |
+| Voice interview reminders | Before expiry; proposed 3 days and 1 day before | FR-3.2 |
+| Expired link | Card to Removed; Ops can send a fresh link | FR-3.7, D5 |
+| ID re-upload | One reminder at 7 days; Removed after 14 days | AC-1.8 |
+| Trial deadline | Default from the task item; Ops can extend once | FR-4.1, FR-4.7 |
+| Trial reminders | Proposed at the halfway point and 24 hours before the deadline | FR-4.5 |
+| Not-selected email | No sooner than 24 hours after the candidate's last step | FR-11.3 |
+| Technical interview form | Reminder to interviewer after 24 hours; Ops alerted at 48 hours | AC-5.4 |
+| Technical interview no-show | Not joined within 10 minutes: first time one rebooking; second time Removed | AC-5.2 |
+| Match response | Member does not respond in 48 hours: one reminder, then the match shows No response | AC-7.2, AC-7.3 |
+| Fitment interview | Taken within 24 hours of opting in; one reminder; after 48 hours the match closes | FR-8.1, AC-8.1 |
+| Shortlist link | Expires after 14 days (Admin setting) | FR-9.3 |
+| Pre-screening wait | Ops alerted if it waits over 24 hours | AC-2.3 |
+| On hold after re-application | Moves to ID review once 3 months have passed | AC-2.4, D12 |
+| Voice interview results | Scores and transcript on the card within 1 hour | AC-3.1 |
+| Task delivery | Brief, repository access and deadline within 5 minutes | AC-4.1 |
+| Trial report | Ready within 24 hours of the pull request | AC-4.2 |
+| Invoice due | Highlighted as Overdue after the due date | AC-13.2 |
+| Job aim | 48 to 72 hours from Super admin approval of the job; an aim, not a promise | D9 |
 
-Clocks are stored as due timestamps in UTC. The worker enqueues a delayed job at creation and re-checks the state on firing: a job that fires after the state moved on (for example the candidate already took the interview) does nothing.
-
-## Quiet hours
-
-Non-urgent messages are **not sent between 9 pm and 8 am IST**; they wait until 8 am (AC-10.2: a message triggered at 11 pm IST is sent at 8 am IST). Which message types count as urgent is Not specified in the PRD. Candidates can turn off promotional messages but not messages about an active step. Times are stored in UTC and shown in IST, plus the user's local time zone when it differs.
-
-## Channels and fallback
-
-| Recipient | Channels | Content |
-|---|---|---|
-| Candidate | WhatsApp and email, plus in-product | Every message links to the step it concerns |
-| Client user | Email and in-product | Shortlists, interview bookings, offers, invoices, feedback requests |
-| Interviewer | Email and in-product | Bookings, prep packs, reminders |
-| Ops | In-product, with email for overdue items | Queue items, alerts and breaches of target times |
-
-**WhatsApp fallback:** a failed WhatsApp delivery falls back to email within 15 minutes (AC-10.1: the same message is sent by email within 15 minutes). The worker watches delivery status from the WhatsApp BSP; if there is no delivered status or a failure arrives within the window, it enqueues the email send.
-
-Email goes through SES. SMS one-time codes use an SMS provider behind an adapter; see [Providers and adapters](/docs/architecture/providers-and-adapters).
+Clocks are stored as UTC due timestamps. A worker enqueues a delayed job at creation and re-checks the state on firing: a job that fires after the state moved on does nothing. Times are stored in UTC and shown in IST (baseline). Quiet hours do not appear in the Dec 9 PRD and are not applied.
 
 ## Queue list (logical model)
 
 | Queue | Jobs |
 |---|---|
-| `clocks` | 72-hour shortlist clock, invite expiries, window expiries, lapses |
-| `reminders` | Sign-up abandonment, interview and trial reminders, overdue invoice reminders, joining reminders |
-| `notifications` | Render and send per channel, quiet-hours deferral, WhatsApp-to-email fallback |
-| `webhooks` | Razorpay, Persona, GitHub, WhatsApp BSP delivery receipts, calendar |
-| `billing` | Invoice and payment-link creation, refund issue and retry |
-| `ai-jobs` | Hand-offs to `services/ai`: scoring, grading, question generation, summaries |
-| `retention` | Deletion and anonymisation of expired data, data-request fulfilment |
-| `ops-alerts` | Overdue queue items turning red, provider outage alerts |
+| `clocks` | Link expiries, trial deadlines, 14-day shortlist link expiry, 3-month hold release |
+| `reminders` | Voice interview, trial, ID re-upload, fitment, technical form and match-response reminders |
+| `notifications` | Render, send via SES, record delivery status on the card |
+| `webhooks` | GitHub pull request events, SES delivery events, calendar events |
+| `ai-jobs` | Hand-offs to `services/ai`: pre-screening, trial report, JD reading, match scoring, summaries |
+| `retention` | Deletion of expired government ID images, data-request fulfilment |
+| `ops-alerts` | Waits over target time, pre-screening over 24 hours, form over 48 hours |
 
-## Webhook handling
+## Webhook handling and idempotency
 
-1. The HTTP handler in `apps/api` verifies the signature, writes the raw event with its provider event id, and returns success quickly.
-2. A worker processes the event from the `webhooks` queue.
-3. The provider event id is the idempotency key: a duplicate delivery is recorded and ignored.
-4. Processing results are written through the state engine so every transition writes an audit entry and a `track()` event.
-
-Payment status must reflect payment within 15 minutes (non-functional requirement and AC-7.2).
-
-## Data retention jobs
-
-Proposed defaults, to be confirmed by legal counsel (PRD 13.3):
-
-| Data | Kept for |
-|---|---|
-| ID images | Deleted 30 days after the full ID check; the verification result is kept |
-| Interview, defense and check-in recordings | 12 months after the decision, or the guarantee period plus 12 months if placed |
-| Rejected candidates' records | 6 months, to apply the re-application wait, then deleted |
-| Billing and payout records | As required by Indian tax and accounting law |
-| Audit records | As long as the related account exists plus the legal limitation period |
-
-Related jobs: withdrawal of consent stops processing and deletes data except records the law requires (AC-1.22); a candidate under 18 or outside India has collected data deleted within 30 days (AC-1.19); data copy and deletion requests complete within 30 days, with the candidate told what was kept and why (AC-11.1, AC-11.2). Retention values come from versioned settings (P4).
-
-## Idempotency expectations
+1. The HTTP handler verifies the signature, stores the raw event with its provider event id, and returns quickly.
+2. A worker processes it; the event id is the idempotency key, so a duplicate is recorded and ignored.
+3. Results are written through the state engine so every transition writes an audit entry and a `track()` event.
 
 | Rule | Detail |
 |---|---|
-| Every job is safe to run twice | Jobs check current state and a processed marker before acting |
-| Deterministic job ids | Derived from the entity and the clock (for example one 72-hour clock per job approval), so enqueueing twice does not duplicate |
-| External calls carry idempotency keys | Razorpay and message sends use keys derived from the entity |
-| Retries with backoff | Failed jobs retry; after a bounded number of attempts they move to a failed set and alert Ops |
-| Settings snapshot | A job uses the settings version recorded on the decision, not the latest |
-| Provider outage | Affected jobs pause, the user is told and Ops alerted; nothing is silently skipped (P5) |
+| Safe to run twice | Jobs check current state and a processed marker |
+| Deterministic job ids | Derived from entity and clock, so no duplicate reminder |
+| Retries with backoff | After a bounded number of attempts jobs move to a failed set and alert Ops |
+| Provider outage | Jobs pause, Ops is alerted, nothing is silently skipped (P5) |
+
+## Retention jobs
+
+FR-12.7: government ID images are deleted after a retention period set with legal counsel; the approval decision is kept. FR-12.4: retention periods are confirmed by legal counsel before launch. The values are **Not specified in the PRD**. Declining, removing or pausing a candidate never deletes their record, scores, recordings or history (FR-12.1); only the candidate's own deletion request, as the law requires, removes data. The baseline proposal (ID images deleted 30 days after the check) is not adopted until legal counsel confirms.
 
 ## Related pages
 
-- [System architecture](/docs/architecture/system-architecture)
-- [State machines](/docs/architecture/state-machines)
-- [FR-9 to FR-11](/docs/prd/fr9-11-ops-notifications-consent)
+- [Ops board and approvals](/docs/architecture/ops-board-and-approvals)
+- [Emails and notifications (knowledge base)](/docs/knowledge-base/13-emails-and-notifications)
+- [FR-11 requirements](/docs/prd/fr11-emails-and-notifications)
 - [Observability](/docs/operations/observability)
+
+Source: Ingested from the PRD dated Dec 9, 2026, section FR-11 and the timing rules in FR-1 to FR-9.

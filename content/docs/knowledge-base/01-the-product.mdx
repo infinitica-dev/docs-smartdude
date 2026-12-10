@@ -1,158 +1,73 @@
 ---
 title: "The product"
-description: "What SmartDude is, the problem it solves, MMP goals and non-goals, success metrics, what makes it different and how money flows."
+description: "What SmartDude is, its goals and principles, the tracks, what is out of scope, and how companies engage."
 ---
 
-<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
-
-Full requirements: [PRD overview](/docs/prd/overview) and [Scope and launch configuration](/docs/prd/scope-and-launch-config).
+<RoleBadge roles={["sde","ai","qa","mgmt"]} />
 
 ## What SmartDude is
 
-SmartDude is a **Talent-as-a-Service (TaaS)** platform that supplies companies with vetted, AI-native engineers on demand.
+SmartDude is a Talent-as-a-Service platform. It vets engineers once through a gated, rubric-based process, keeps them in a community, matches them to company jobs and shares a clean profile link with the company.
 
-The positioning, in the PRD's words: SmartDude is Talent-as-a-Service for AI-native engineering teams. Companies ask for talent by skill or by role, the way they would order any service. Every engineer is vetted on real work with AI tools, and every hire is guaranteed. Direct hire is the first service; contract engagements follow.
+In this release every stage move needs Super admin approval. No candidate is rejected automatically. No candidate record is ever deleted when they do not move forward.
 
-The first release, the **MMP** (minimum marketable product), lets a company hire a work-vetted JavaScript or Java engineer directly onto its payroll. The company:
+## Overview
 
-1. asks by skill or by role,
-2. receives 3 vetted candidates within 72 hours,
-3. interviews only those three, and
-4. pays a placement fee through Razorpay when the hire joins.
+Engineers apply once, pass four gated stages and join the SmartDude community. Companies send us a job. We match community members to it, check their fit, and share a link to the best profiles.
 
-Candidates of any experience level are vetted **once**, through a short unpaid work trial with AI tools and a live human defense. That one vetting is reused across many jobs.
+## Goals
 
-## The problem
+1. Vet each engineer once, on rubrics our team has researched and justified.
+2. Keep a human decision at every stage gate. In this release a Super admin approves every move.
+3. Keep every candidate and every score on record, whatever the outcome.
+4. Give companies a clean profile page for each candidate, with no scores or evaluation details.
+5. Aim to share matched profiles within 48 to 72 hours of an approved job, without promising a number of candidates.
 
-| Problem | Why it hurts |
-|---|---|
-| Remote technical interviews can no longer be trusted | Candidates use real-time AI assistance and proxy interviewers |
-| Companies need engineers who work well with AI coding agents | Existing tests do not measure this on realistic work |
-| Companies hire either for a skill ("a React developer") or for a role ("a back-end developer") | Resumes cannot tell them who is actually strong at either |
-| Strong engineers without well-known employers or colleges | They have no credible way to prove their ability |
+## Principles
 
-## MMP goals
+- **No automatic rejection.** AI scores and recommends. A Super admin decides.
+- **Nothing is deleted on rejection.** Candidates who do not move forward keep their record, scores and stage history.
+- **Scores stay internal.** Candidates and companies never see scores, rubrics or evaluation notes.
+- **Rubrics come from research.** Every rubric is set by our team and justified internally before use. See [Rubrics and research](/docs/knowledge-base/12-rubrics-and-research).
 
-1. Vet each candidate once and reuse that vetting across many jobs.
-2. Make proxy interviewing and AI-assisted cheating fail before a profile reaches a client.
-3. Let clients hire by skill or by role, and deliver a 3-candidate shortlist within 72 hours of an approved job.
-4. Collect the placement fee automatically on joining, with a replacement guarantee.
-5. Capture outcome data from every placement so scoring can be checked against real performance.
+## Tracks
 
-## Non-goals for the MMP
+| Track | Role | Main skills |
+| --- | --- | --- |
+| Front-End, React | Front-End | React, JavaScript |
+| Front-End, Next.js | Front-End | Next.js, React, JavaScript |
+| Back-End, Node.js | Back-End | Node.js, JavaScript |
+| Back-End, Java (Spring Boot) | Back-End | Java |
+| Full-Stack, Next.js + Node.js | Full-Stack | Next.js, React, Node.js, JavaScript |
 
-| Not in the MMP | Note |
-|---|---|
-| Contract engagements (full-time, part-time or hourly) billed through the platform | Next release |
-| Selling the assessment as standalone software | Not planned for the MMP |
-| A job board where candidates browse and apply to any job | Candidates are matched and opt in; they do not browse |
-| Skills and roles beyond the launch list | Lists are extendable by Admin without changes to the flow |
-| Overseas clients | MMP clients are in India |
-| Charging candidates any fee, at any stage | Never |
+Admin can add tracks without engineering work.
 
-## What is in scope
+## Out of scope for this release
 
-The MMP covers the full path from candidate sign-up to a direct hire whose placement fee is paid, for clients in India. Contract engagements are the next release; everything else is later.
+- Automatic fee calculation and payment collection. A Super admin builds each invoice by hand.
+- Third-party ID verification services. A Super admin checks every ID by hand.
+- Company accounts and a company portal. Companies use the shared link only.
+- Automatic movement of candidates between stages.
 
-| Area | Included |
-|---|---|
-| Candidates | Sign-up and sign-in, CV reading and public GitHub data, AI entry interview, work trial on one track, full ID check, live defense, Vetted Profile, match opt-in, job-fit interview, feedback report |
-| Clients | Sign-up and sign-in, job request by skill or by role, job approval, shortlist link, interview booking, offer and joining confirmation, placement fee payment, replacement guarantee |
-| Internal team | Ops console, interviewer console, review queues, overrides, interviewer pool and a log of completed defenses |
-| Money | Automatically calculated placement fee invoices and payments, refunds and credits, all through Razorpay |
-| Trust | Consent records, audit trail, human review of AI-based rejections, one active device per account |
+## How companies engage
 
-## Assumptions
-
-- Candidates have a laptop, webcam, microphone, stable internet and a GitHub account.
-- Clients are companies registered in India that can sign a services agreement and pay by Razorpay.
-- At least 6 part-time senior engineers are available to run live defenses: at least 4 for JavaScript tracks and 2 for Java, with at least 2 able to assess Senior candidates.
-- Candidates and clients consent to recording of interviews and defenses.
-
-## Launch configuration
-
-| Setting | MMP value |
-|---|---|
-| Hire by skill | React, Node.js, JavaScript, Next.js, Java |
-| Hire by role | Full-Stack, Front-End, Back-End |
-| Trial tracks | Front-End · React; Front-End · Next.js; Back-End · Node.js; Full-Stack · Next.js + Node.js; Back-End · Java (Spring Boot) |
-| Levels | Junior (0-2 years), Mid (3-5), Senior (6+); all open |
-| Engagement mode | Direct hire onto the client's payroll |
-| Client geography | India |
-| Language and currency | English; INR |
-
-Skills, roles, tracks, levels and engagement modes are lists the Admin can extend without changes to the flow.
-
-## Success metrics (first 6 months after launch)
-
-| Metric | Target |
-|---|---|
-| Time from job approval to shortlist delivered | At most 72 hours for 80% of jobs |
-| Shortlisted candidates the client chooses to interview | At least 2 of 3 on average |
-| Shortlists that lead to a hire | At least 40% |
-| Hires still employed at the end of the guarantee period | At least 90% |
-| Proxy or fraud cases found after placement | 0 confirmed |
-| Placement fees collected within 15 days of joining | At least 90% |
-| Paying clients | At least 15 |
-
-## What makes SmartDude different
-
-| Idea | In practice |
-|---|---|
-| Vet once, reuse everywhere | One passed track trial vets the role and every skill the track uses, so one profile serves both hire-by-role and hire-by-skill requests |
-| Real work, with AI | The trial is a ticket on an existing codebase in a hosted workspace; every AI interaction is captured on SmartDude's side |
-| Judgment, not AI avoidance | The amount of AI use is never scored, only how well the candidate frames, directs and checks the AI |
-| Proxies caught by design | Face matching at every step, a single human interview (the live defense) built around the candidate's own trial session |
-| Blind to background | Interviewers never see college or institution names; no feature scores on institution, gender, age, religion, caste, origin or photo appearance |
-| Humans decide harm | No candidate is rejected by an automated decision alone; low and borderline results go to a person |
-| Hiring is guaranteed | 90-day replacement guarantee with a sliding refund |
-| Outcome data loop | 30/60/90-day ratings flow back so the scoring can be checked against real performance |
-
-## How money flows
-
-Candidates pay nothing. Money moves only between the client and SmartDude, and only through Razorpay.
+Companies reach us through an I'm Hiring button on the landing page. The path is:
 
 ```mermaid
-flowchart TD
-  A["Client signs the services agreement at onboarding"] --> B["Client hires a candidate and records the offer"]
-  B --> C["Candidate accepts, then joins"]
-  C --> D["Client confirms joining"]
-  D --> E["Product calculates the fee and GST automatically"]
-  E --> F["Invoice and Razorpay payment link sent"]
-  F --> G["Payment due in 7 days"]
-  G --> H["Placement fee collected"]
-  H --> I["Guarantee period (proposed 90 days)"]
-  I --> J["Hire leaves early: replacement or sliding refund"]
+flowchart LR
+  A["I'm Hiring form"] --> B["Lead (New)"]
+  B --> C["Super admin converts to client"]
+  C --> D["Job created and approved"]
+  D --> E["Shortlist link emailed to client contacts"]
+  E --> F["Invoice built by hand and sent"]
 ```
 
-| Money item | Rule |
-|---|---|
-| Placement fee | Fee percentage times first-year CTC, never below the minimum. Proposed default: 10%, minimum Rs 50,000 |
-| Fee base | Offered first-year CTC: fixed pay plus guaranteed bonuses; excludes variable pay, stock and joining bonus |
-| GST | 18% on the fee, split into CGST and SGST when the client is in SmartDude's state, IGST otherwise |
-| Example | Offered CTC Rs 12,00,000 gives fee Rs 1,20,000 + GST Rs 21,600 = invoice Rs 1,41,600 |
-| Who calculates | The product. Every amount is calculated, never typed by hand; Ops can apply a credit or refund only through defined rules, with a reason |
-| Interviewer pay | Manual in the MMP, from a monthly export of the completed-defense log. The product calculates no pay |
-| Non-circumvention | If the client (or its group companies or another vendor acting for it) hires an introduced candidate outside the platform within 12 months of the last introduction, the same fee is payable |
+1. A visitor clicks I'm Hiring and enters name, email and phone. A lead is created and the Super admin is notified.
+2. The team contacts the lead and a Super admin converts it to a client.
+3. Jobs, shortlist links and invoices are created against the client.
+4. Every shortlist link is emailed automatically to the client's mapped contacts and recorded on the client's timeline.
+5. The Super admin builds the invoice by hand and sends a payment link.
 
-Details: [Placement fee, payments and guarantee](/docs/knowledge-base/12-placement-fee-payments-and-guarantee) and [FR-7](/docs/prd/fr7-placement-fee-and-guarantee).
+Details: [Leads, CRM and invoicing](/docs/knowledge-base/15-leads-crm-and-invoicing) and [Jobs and matching](/docs/knowledge-base/10-jobs-and-matching).
 
-## Named providers
-
-| Provider | Used for | Rule |
-|---|---|---|
-| Persona | Government ID check and ID-to-selfie match after the AI interview, before the work trial opens | Only at that step; no other identity step uses it |
-| Razorpay | Client invoices, payments and refunds (engineer payouts in the next release) | Every amount is calculated by the product, never typed by hand |
-| Google | Sign-in option | Email and password are always available as well |
-| GitHub | Trial repositories, the hosted trial workspace and public profile data | Public data only, with the candidate's consent |
-
-Engineering chooses the remaining providers (messaging, video, calendars, AI voice); requirements describe behaviour, not provider. See [Providers and adapters](/docs/architecture/providers-and-adapters).
-
-## What comes later
-
-| Later | Detail |
-|---|---|
-| Next release | Contract engagements: full-time (40 hours a week) and part-time (20 hours a week), billed monthly in advance through Razorpay, engineer payouts, a conversion fee when the client hires the engineer |
-| After that | Client portal with feedback history and invoices; alumni programme with yearly re-vetting; skill add-on checks; more skills and roles; overseas clients |
-
-See [Roadmap and what follows](/docs/knowledge-base/19-roadmap-and-what-follows).
+Source: ingested from the PRD dated Dec 9, 2026, sections Overview, Goals, Principles, Tracks, Out of scope and FR-14.

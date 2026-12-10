@@ -1,126 +1,111 @@
 ---
 title: "Launch security checklist"
-description: "A checkbox checklist of security, privacy, accessibility and recovery controls to verify before and at launch."
+description: "A checkbox checklist of security, privacy, access and recovery controls to verify before and at launch of the Dec 9 PRD release."
 ---
 
 <RoleBadge roles={["sde", "qa", "mgmt"]} />
 
-Use this checklist before any release that exposes real candidate or client data, and again before the first live client invoice. Each item traces to the PRD or the architecture. An unchecked item is a launch blocker unless management records an explicit exception.
+Use this checklist before any release that exposes real candidate or company data, and again before the first real invoice is sent. Each item traces to the Dec 9 PRD or the architecture baseline. An unchecked item is a launch blocker unless management records an explicit exception.
 
 ## Secrets and infrastructure
 
-- [ ] All secrets are in AWS Secrets Manager; none are in the repository, in images or in CI logs
-- [ ] Environments are separate: `dev` and `prod` in AWS ap-south-1 (Mumbai), managed by Terraform
+- [ ] All secrets are in AWS Secrets Manager; none in the repository, images or CI logs
+- [ ] Separate `dev` and `prod` in AWS ap-south-1 (Mumbai), managed by Terraform
 - [ ] CloudFront and WAF sit in front of the web and API
-- [ ] CI/CD authenticates to AWS through GitHub OIDC (no long-lived AWS keys)
+- [ ] CI/CD authenticates to AWS through GitHub OIDC (no long-lived keys)
 - [ ] RDS Postgres 16 and ElastiCache Redis are not publicly reachable
-- [ ] S3 buckets for CVs, selfies, ID images and recordings use KMS encryption and block public access
-- [ ] SES is configured for sign-in and notification email
-- [ ] OpenTelemetry and Sentry are live, with alarms and dashboards, and contain no personal data
+- [ ] S3 buckets for CVs, ID images and recordings use KMS and block public access
+- [ ] SES is configured for one-time codes and all FR-11 emails, with replies routed to the Ops inbox
+- [ ] OpenTelemetry and Sentry are live with alarms, and contain no personal data
+- [ ] No gateway, Persona or Rekognition resource is deployed (not in this release)
 
-## Sign-in and sessions
+## Sign-in
 
-- [ ] Passwords are Argon2id hashed, at least 10 characters, checked against breached-password lists
-- [ ] Every sign-in (password or Google) requires a one-time code by email or SMS
-- [ ] Code valid 5 minutes, 3 attempts, resend after 30 seconds, at most 5 per hour; AC-1.2 and AC-1.3 behaviours verified
-- [ ] One active device per account; new sign-in signs out the other device within 1 minute (AC-1.5)
-- [ ] A live session (AI interview, job-fit interview, live defense) keeps its device until it ends (AC-1.6)
-- [ ] New-device email is sent; current device and last sign-in time are visible in the account
-- [ ] Google and password accounts with the same email resolve to one account (AC-1.7)
-- [ ] The rate-limit module (Redis) is enforcing limits on sign-in and code routes
+- [ ] Email or Google sign-in with a one-time code works for every role (FR-1.1)
+- [ ] One-time code limits match the setting (baseline: 5 minutes, 3 attempts, resend after 30 seconds, at most 5 per hour); the rate-limit module is enforcing them
+- [ ] Company viewers have no account; the shortlist link is the only access (D8, D14)
+- [ ] Sign-up progress is saved after every step (FR-1.9)
 
 ## Access control and RLS
 
-- [ ] RLS enabled on every table holding personal, commercial or evaluative data
-- [ ] RLS tests pass in CI for each role (Candidate, Client, Interviewer, Ops, Admin) and data class
-- [ ] Interviewer reads never return institution names, grades or social photos
-- [ ] Client reads never return CTC numbers; education and LinkedIn and GitHub links are hidden until the client books an interview
-- [ ] Only Ops and Admin can read ID images and recordings
-- [ ] Attempts to open ID images or recordings without permission are denied and recorded (AC-11.3)
-- [ ] Shortlist links open only for signed-in users from the client's email domain, expire after 14 days and log every view (AC-6.13)
-- [ ] No role, including Admin, can update or delete `audit_log`
+- [ ] RLS enabled on every table with personal, commercial or evaluative data
+- [ ] RLS tests pass for each role: Candidate, Community member, Ops, Super admin, Interviewer (see [RLS and access](/docs/database/rls-and-access))
+- [ ] Scores, rubric results, interview notes and recordings are readable only by Ops, Super admin and the assigned interviewer (FR-12.3)
+- [ ] An interviewer cannot see AI scores before submitting the evaluation form (FR-5.4)
+- [ ] Government ID images are readable only by Super admin and every view is logged (FR-12.7)
+- [ ] Invoices are readable and editable only by Super admin (FR-13.6)
+- [ ] Ops cannot approve or decline; only Super admin can (D1)
+- [ ] No endpoint moves a card forward without a Super admin approval event
+- [ ] The company-visible view exposes only fields marked Shown to companies; nationality, compensation, scores and the resume file never appear (FR-9.4, D13)
 
-## Audit and consent
+## Shortlist links
 
-- [ ] The audit log is append-only and hash-chained; chain verification passes
-- [ ] Audit entries exist for scores, flags, verdicts, overrides, fee changes, ID and recording views, shortlist views, exports, sign-ins and device sign-outs
-- [ ] Every write path writes an audit entry and calls `track()`
-- [ ] Overrides cannot be saved without a written reason (AC-9.2)
-- [ ] Consent terms are accepted before any data is collected; consent is stored per purpose with version and time
-- [ ] Consent version changes require re-acceptance before the next related step
-- [ ] Withdrawal of consent is as easy as giving it and stops processing (AC-1.22)
+- [ ] Tokens are unguessable and stored hashed
+- [ ] A link expires after 14 days (Admin setting) and an expired or revoked link shows "This link has expired" with a contact email (AC-9.4)
+- [ ] Ops can revoke a link and it stops working at once
+- [ ] Every view of the list and each profile is logged (FR-9.3)
+- [ ] A withdrawn candidate disappears from the link and Ops is notified (AC-9.5)
+- [ ] A link is emailed only to the client's mapped contacts; with no contact the send is blocked and the Super admin is asked to add one (AC-14.4)
+- [ ] The interview request button reaches the scheduler agent and notifies Ops and the candidate (AC-9.2)
 
-## Identity and ID images
+## Files and uploads
 
-- [ ] Persona is used only for the government ID check after the AI interview and before the work trial
-- [ ] ID images are deleted 30 days after the full ID check (proposed default, legal-confirmed); the verification result is kept
-- [ ] Every ID image view is written to the audit log
-- [ ] The verified ID photo is the face reference for trial, session Q&A, defense and joining day
-- [ ] Persona retention settings match the retention default and are confirmed with Persona
-- [ ] Indian ID coverage in Persona confirmed (decision D5)
+- [ ] ID uploads accept JPG, PNG or PDF up to 5 MB each; non-images and unreadable files are refused (FR-1.11)
+- [ ] Sign-up cannot be submitted without ID type and both images (AC-1.5)
+- [ ] CV upload accepts PDF or DOCX; an unreadable CV lets the candidate fill fields by hand (AC-1.2)
+- [ ] Uploaded files are scanned or type-checked before being read
+- [ ] The GitHub App creates private repositories from the template; access ends when the deadline passes with no pull request (AC-4.3)
+- [ ] Candidate code is never executed on SmartDude servers
 
-## Work trial isolation
+## AI and voice safety
 
-- [ ] Candidate code runs only in GitHub Codespaces, never on SmartDude servers (P8)
-- [ ] The Codespaces egress allowlist is enforced
-- [ ] All AI calls go through the gateway; one virtual key per trial with a token budget (proposed 5 to 8 USD)
-- [ ] No AI tool inside the workspace bypasses the gateway (FR-3.4)
-- [ ] Every prompt, response, tool call, file read, command, edit and commit is captured to `trial_events`
-- [ ] One trial cannot affect another candidate, the platform or data outside the workspace (PRD 14 Isolation)
-- [ ] Budget behaviour tested: warning at 80%, AI stops at 100% (AC-3.3)
+- [ ] The voice agent stays on its rubric, declines to reveal scoring and records a flag (AC-3.5)
+- [ ] Signs of outside help (a second voice, read-out answers) are flagged for the Super admin (FR-3.8)
+- [ ] Prompt injection tests pass for the voice and fitment agents and for CV and job description reading (see [Threat model](/docs/security/threat-model))
+- [ ] No rubric uses institution, gender, age, religion, caste, nationality or photo (FR-10.6, FR-2.7)
+- [ ] Each AI-scored rubric has founder sign-off and an AI-versus-expert agreement result (FR-10.3, FR-10.5)
+- [ ] An engine outage leaves the card in Pre-screening and alerts Ops after 24 hours (AC-2.3)
+- [ ] Nothing the AI produces rejects a candidate; the not-selected email follows a Super admin decision only (D2)
 
-## AI safety and fairness
+## Audit and data
 
-- [ ] No automated rejection: AI recommends only (Proceed, Human review, Not now); every harmful outcome has a human queue, a reason and an appeal (P1)
-- [ ] Voice interviewers hold their script against prompt injection and never reveal the rubric, thresholds or other candidates' data
-- [ ] Institution, gender, age, religion, caste, origin and photo are not used in scoring or ranking
-- [ ] AI grader runs in shadow mode against human grading until Cohen's kappa reaches 0.6 or more
-- [ ] Until thresholds are set from the first 50 hand-graded candidates, Ops reviews every result (decision D3)
-- [ ] Monthly fairness report configured; alert when any stage pass rate for a group is more than 20% below the overall rate (AC-11.4)
-- [ ] Discriminatory client requirements are removed and recorded (AC-6.9)
+- [ ] `audit_log` rejects update and delete by every application role; the hash chain verifies
+- [ ] Scores, approvals, declines, overrides, stage moves, rubric changes, shortlist shares, recording views, ID image views and invoice changes each write an audit entry
+- [ ] Every stage move writes a stage event (who, card, from, to, score, time)
+- [ ] Nothing in the product deletes a candidate record, score or recording (FR-12.1)
+- [ ] The retention periods for recordings, scores and CVs and the ID image retention period are confirmed in writing by legal counsel (FR-12.4, FR-12.7)
+- [ ] The ID image deletion job is tested and keeps the approval decision
+- [ ] A candidate can view, download, correct and request deletion of their data (FR-12.4)
+- [ ] Consent version and time are stored before data is collected (FR-1.4)
 
 ## Money
 
-- [ ] No API accepts a typed fee, GST, credit or refund amount; amounts come from the money calculator
-- [ ] Worked example verified: offered CTC Rs 12,00,000 gives fee Rs 1,20,000, GST Rs 21,600, invoice Rs 1,41,600
-- [ ] Money stored as integer paise and basis points
-- [ ] Razorpay webhooks verify signatures and are idempotent
-- [ ] A Razorpay test payment completes end to end before live invoices
-- [ ] Chartered accountant confirms GST and TDS handling before the first live invoice (decision D6)
-- [ ] Refund failures retry automatically and alert Ops after the second failure (AC-7.15)
+- [ ] Invoice amounts are typed by Super admin; no code path computes or edits an amount
+- [ ] Every invoice create, edit, send and status change is audited; an edited sent invoice keeps the old version (AC-13.3)
+- [ ] Payment links are typed by Super admin; the invoice page warns against links not on the Razorpay domain (proposed check)
+- [ ] Payment status is marked by hand; there is no payment webhook in this release
+- [ ] Overdue invoices show highlighted to Super admin only (AC-13.2)
 
-## Privacy and data rights
+## Email
 
-- [ ] Candidates can view, download, correct and request deletion from their account
-- [ ] Data subject requests complete within 30 days (DPDP deletion within 30 days, except records the law requires)
-- [ ] Retention periods from PRD 13.3 confirmed by legal counsel (decision D8)
-- [ ] Contract drafts reviewed by a lawyer before the first client signs (decision D7)
-- [ ] Profiles shared with a client only after the candidate opts in to that job
+- [ ] The not-selected email goes no sooner than 24 hours after the last step (FR-11.3)
+- [ ] Every email is logged on the card with time and delivery status, and appears as a dashboard notification
+- [ ] Super admin can edit email text; edits are audited and versioned
+- [ ] SPF, DKIM and DMARC are set for the sending domain
+- [ ] Email bodies never contain scores, rubric results or evaluation notes (D4)
 
-## Accessibility and quality
+## Recovery and operations
 
-- [ ] Candidate and client pages meet WCAG 2.1 AA (Playwright with axe in CI, plus manual review)
-- [ ] A text-based interview alternative exists for candidates with a speech or hearing impairment
-- [ ] Pages show content within 2 seconds on a typical Indian 4G connection
-- [ ] Notifications are not sent between 9 pm and 8 am IST for non-urgent messages; WhatsApp falls back to email after 15 minutes
-
-## Availability and recovery
-
-- [ ] Backups of RDS and S3 are enabled and a restore has been rehearsed
-- [ ] Recovery target of 4 hours or less after an outage is verified in the rehearsal
-- [ ] No submitted trial, recording, score or signed agreement is lost in the restore test
-- [ ] Provider outage behaviour verified for Persona, the gateway and workspace provider, Razorpay and the AI provider (steps pause, user told, Ops sees the outage)
-- [ ] Incident response contacts and process in place (see [Incident response](/docs/operations/incident-response))
-
-## Sign-off
-
-- [ ] SDE lead confirms engineering items
-- [ ] QA confirms test evidence (see [QA SOP](/docs/operations/qa-sop))
-- [ ] Management confirms legal and accounting items (D5, D6, D7, D8)
+- [ ] RDS backups are enabled and a restore has been tested
+- [ ] Queues (BullMQ) drain after a deploy; deadlines, reminders, link expiries, the delayed not-selected email and the 3-month hold run on time
+- [ ] The incident process is known (see [Incident response](/docs/operations/incident-response))
+- [ ] The release runbook has been rehearsed on `dev` (see [Release runbook](/docs/production/release-runbook))
 
 ## Related
 
-- [Data classification](/docs/security/data-classification)
 - [Threat model](/docs/security/threat-model)
-- [Release runbook](/docs/production/release-runbook)
-- [Non-functional requirements](/docs/prd/non-functional-requirements)
+- [Data classification](/docs/security/data-classification)
+- [RLS and access](/docs/database/rls-and-access)
+- [Infrastructure on AWS](/docs/architecture/infrastructure-aws)
+
+Source: Ingested from the PRD dated Dec 9, 2026, sections FR-1, FR-3, FR-9, FR-11, FR-12, FR-13 and Decisions; infrastructure from the architecture baseline.

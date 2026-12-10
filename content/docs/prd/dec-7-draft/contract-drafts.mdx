@@ -1,0 +1,137 @@
+---
+title: "Contract drafts"
+description: "Working drafts of the SmartDude client, candidate and interviewer agreements for lawyer review, plus the contract-engagement outline."
+---
+
+<RoleBadge roles={["mgmt", "sde", "qa", "ai"]} />
+
+<Callout type="warn">
+**Carried over from the Dec 7 draft.** This page is not restated in the Dec 9, 2026 PRD, which is the current definition. It is kept for reference pending confirmation whether its content is deferred or dropped. Items marked "(Dec 7 feature; not in the current release)" refer to features the current release does not include. See the [Dec 7 draft comparison](/docs/prd/dec-7-draft).
+</Callout>
+
+# Smartdude contract drafts for the MMP (Dec 7 draft)
+
+> [!WARNING]
+> These are working drafts for a lawyer qualified in Indian law to review and finalise before Release 3. They are not legal advice. Text in [square brackets] is a value to decide. They are written for Indian law, including the Indian Contract Act 1872, the Digital Personal Data Protection Act 2023 and the Arbitration and Conciliation Act 1996.
+
+| Agreement | Accepted by | When |
+|---|---|---|
+| A. Client Services Agreement (Direct Hire) | Client, by an authorised signatory | At client onboarding (Dec 7 FR-6.1; client onboarding and accounts are not in the current release) |
+| B. Candidate Terms and Consent | Candidate | At sign-up (Dec 7 FR-1.6; the current consent is FR-1.5 in [FR-1](/docs/prd/fr1-sign-up-and-government-id)) |
+| C. Interviewer Services Agreement | Interviewer | Before joining the interviewer pool (Dec 7 feature; not in the current release) |
+| D. Contract-engagement agreements | Client and engineer | Next release; outline only |
+
+Acceptance of A, B and C is recorded in the product with the version and time (Dec 7 FR-7.9). Dec 7 decision D7 requires lawyer review before the first client signs (see the [Dec 7 draft comparison](/docs/prd/dec-7-draft); the Dec 9 PRD has a different D7, see [Decisions](/docs/prd/decisions)).
+
+## A. Client Services Agreement (Direct Hire)
+
+1. **Parties.** This agreement is between [Company legal name], operating the Smartdude platform, [address], GSTIN [ ] ("Smartdude" or "we") and the client named in the order ("Client").
+
+2. **Definitions.**
+   - Candidate: an individual whose profile we make available to the Client.
+   - Introduction: the first time a Client user opens a Candidate's profile through a shortlist link. Our records of shortlist views are evidence of an Introduction.
+   - Placement: the Client, or any of its group companies, employing or engaging a Candidate in any capacity.
+   - First-Year CTC: the annual fixed pay plus guaranteed bonuses in the Client's offer, excluding variable pay, stock and joining bonus.
+   - Joining Date: the day the Candidate starts work for the Client.
+
+3. **Services.** We provide vetted shortlists of Candidates and tools to interview and make offers (the current release shares a shortlist link and has no offer tooling). The Client makes all hiring decisions and is the sole employer of any Candidate it hires. We are not an employer, employment agency for the Candidate, or guarantor of any Candidate's future performance.
+
+4. **Fees.**
+   - 4.1 (Dec 7 feature; not in the current release). For each Placement the Client pays a placement fee of [10]% of the First-Year CTC, subject to a minimum of ₹[50,000], plus GST at the applicable rate.
+   - 4.2 (Dec 7 feature; not in the current release). We invoice on the Joining Date. Payment is due within [7] days by the payment link on the invoice.
+   - 4.3 Overdue amounts carry interest at [1.5]% per month from the due date.
+   - 4.4 (Dec 7 feature; not in the current release). If the Client deducts tax at source, it will provide the certificate within the period the law requires. Until then the deducted amount remains payable.
+   - 4.5 (Dec 7 feature; not in the current release). If the offer is revised before the Joining Date, the fee is recalculated on the revised First-Year CTC. If the Client understates the First-Year CTC, the fee is due on the actual amount.
+
+5. **Introductions and non-circumvention.** (Dec 7 feature; not in the current release)
+   - 5.1 If, within 12 months after a Candidate's last Introduction, the Client, any of its group companies, or any person acting for them makes a Placement of that Candidate other than through our platform, the Client will pay the fee in clause 4 as a fee for the introduction service we provided, not as a penalty.
+   - 5.2 The Client will tell us of any such Placement within 7 days.
+   - 5.3 Until a Candidate accepts an offer, the Client will contact that Candidate only through our platform.
+
+6. **Guarantee.** (Dec 7 feature; not in the current release)
+   - 6.1 If, within [90] days of the Joining Date, the Candidate resigns or the Client ends the employment for performance or conduct, we will provide one replacement shortlist without charge within 72 hours of being notified.
+   - 6.2 If no replacement is hired within 60 days of that notice, or the Client declines a replacement, we will refund [75]% of the fee if the exit was within days 1-30, [50]% within days 31-60, and [25]% within days 61-90.
+   - 6.3 The guarantee applies only if: the fee was paid in full by the due date; the Client notifies us within 7 days of the exit; and the exit was not caused by redundancy, restructuring, a change in role, pay or location by the Client, or a breach of law by the Client.
+   - 6.4 If the Candidate never joins, no fee is payable and we will provide a replacement shortlist.
+
+7. **Client obligations.**
+   - 7.1 The Client will make hiring decisions lawfully and without discrimination on any protected ground.
+   - 7.2 The Client will use Candidate information only to assess and hire that Candidate, keep it confidential, and delete it when no longer needed for that purpose, as a data fiduciary under the Digital Personal Data Protection Act 2023 for the data it receives.
+   - 7.3 The Client remains responsible for its own employment checks, offer letters and compliance as employer.
+
+8. **Vetting disclaimer.** Our vetting reflects a Candidate's identity checks and assessments at a point in time. We do not warrant future performance or the accuracy of information a Candidate provides beyond the checks we describe.
+
+9. **Confidentiality.** Each party keeps the other's confidential information confidential during this agreement and for 3 years after it ends.
+
+10. **Liability.** Neither party is liable for indirect or consequential loss. Our total liability under this agreement is limited to the fees the Client paid us in the 12 months before the claim.
+
+11. **Term and termination.** Either party may end this agreement with 30 days' written notice. Clauses 4, 5, 6 (for Placements made before termination), 7.2, 9, 10 and 12 survive termination.
+
+12. **Governing law and disputes.** Indian law governs this agreement. Disputes go to arbitration by a sole arbitrator under the Arbitration and Conciliation Act 1996, seated in [city], in English.
+
+## B. Candidate Terms and Consent
+
+1. **Free service.** We never charge Candidates any fee.
+
+2. **Eligibility.** You must be 18 or older, located in India and legally able to take employment in India.
+
+3. **Your account.** You may hold only one account. Each sign-in needs a one-time code, and only one device can be signed in at a time (one active device: Dec 7 feature; not in the current release). Keep your sign-in details private.
+
+4. **Honest participation.** All interviews, trials and defenses must be your own work and done by you personally. AI coding tools are allowed in the work trial as the brief describes; other help, a stand-in person, or false information is not. If we find a breach, we may stop your application, remove your profile and refuse future applications.
+
+5. **Assessments and recordings.** The AI interview, work trial session, session Q&A, live defense and job-fit interview are recorded (session Q&A and live defense: Dec 7 features; not in the current release). AI evaluates your interviews and trial, and a person reviews any decision that rejects you. You can appeal a decision within 30 days (appeal: Dec 7 feature; not in the current release).
+
+6. **Work trial.** The trial is unpaid, voluntary and expected to take 3-4 hours (the current trial has a per-item deadline; see [FR-4](/docs/prd/fr4-work-trial)). It uses a made-up task and creates no employment or contract for services. You keep ownership of the code you write. You allow us to store it, evaluate it, and show it to clients you opt in to as a work sample. You agree not to publish the task or its solution.
+
+7. **Your data and consent.**
+   - 7.1 We use your data for: identity checks; evaluating your interviews and trial; reading your CV and public GitHub data; matching you to jobs; sharing your profile with a client only after you opt in to that client's job; measuring whether our scoring predicts success after a hire.
+   - 7.2 The government ID check before the work trial is carried out by our provider Persona on our behalf (Dec 7 feature; not in the current release: a Super admin checks IDs by hand). Other providers process data on our behalf under contracts that require them to protect it.
+   - 7.3 You can view, correct, download or ask us to delete your data, and withdraw consent, from your account. Withdrawal stops future processing but does not undo past processing; we keep records the law requires.
+   - 7.4 Retention periods are listed in [link to retention notice].
+
+8. **Matching and offers.** We do not guarantee interviews, offers or employment. Any offer comes from the client, and any employment contract is between you and the client. If you accept an offer from a client you were introduced to through us within 12 months, you agree to tell us (non-circumvention: Dec 7 feature; not in the current release). This does not restrict where you may work.
+
+9. **After a hire.** We may ask you for a joining-day face match and short ratings at 30, 60 and 90 days (Dec 7 feature; not in the current release).
+
+10. **Closing your account.** You can close your account at any time. We may close it for a breach of these terms.
+
+11. **Liability and law.** Our liability to you is limited to the extent the law allows. Indian law governs these terms; courts in [city] have jurisdiction.
+
+## C. Interviewer Services Agreement
+
+The live defense in this agreement is a Dec 7 feature; not in the current release. The Dec 9 PRD has a technical interview with an evaluation form instead (see [FR-5](/docs/prd/fr5-technical-interview)). Interviewers are paid manually each month from the interview log (Dec 9 D15).
+
+1. **Relationship.** You provide services as an independent professional, not as an employee.
+
+2. **Services** (Dec 7 feature; not in the current release). You conduct live defenses that we assign to you, follow the defense script and rubric, and submit your rubric, level, tier and integrity verdict within [2] hours of each defense, and never later than 24 hours.
+
+3. **Fees** (manual monthly payment from the interview log also applies in the Dec 9 PRD, D15). We pay ₹[ ] for each completed defense with a submitted rubric, monthly by bank transfer to an account in your name, based on our log of completed defenses, after deducting tax as the law requires. No fee is payable for a defense you do not attend or a rubric you do not submit.
+
+4. **Conflicts of interest.** You will declare any personal, educational or professional connection to a candidate and will not conduct that defense. If you discover a conflict during a session, you will stop and tell us.
+
+5. **Confidentiality and candidate data.** You will use candidate information only to conduct the assigned defense, will not copy, record or share it, and will not contact candidates outside the platform. You will not use information obtained through the platform to recruit candidates for yourself or anyone else.
+
+6. **Fairness.** You will assess only the work and the session, follow the rubric, and not try to find information we have hidden from you, such as a candidate's college.
+
+7. **Quality** (Dec 7 feature; not in the current release). Some of your defenses will be scored again by another interviewer for calibration. We may remove you from the pool if your scores drift persistently, you miss sessions, or you breach this agreement.
+
+8. **Materials.** Scripts, rubrics, questions and tasks belong to us and are confidential.
+
+9. **Term.** Either party may end this agreement with 15 days' notice, or at once for a material breach. Clauses 5 and 8 survive.
+
+10. **Law.** Indian law governs this agreement; disputes go to arbitration seated in [city].
+
+## D. Next release: contract engagements (outline)
+
+Not mentioned in the Dec 9 PRD; pending confirmation whether deferred or dropped.
+
+- **Client order form under agreement A:** engineer, hours (40 or 20 a week), hourly rate, monthly prepayment through Razorpay, minimum term, notice periods, replacement terms, and a conversion fee when the client hires the engineer.
+- **Engineer contractor agreement:** independent contractor status, exclusivity to the client only during the engagement, notice period, confidentiality, assignment of work to the client once paid for, payouts through Razorpay with tax deducted as required, and no restriction after the engagement ends.
+- **Review point:** long full-time contractor arrangements can be treated as employment; counsel to advise on structure before that release.
+
+## Related
+
+- Comparison: [Dec 7 draft: carry-over and comparison](/docs/prd/dec-7-draft)
+- Current release: [FR-13 Invoicing and payment](/docs/prd/fr13-invoicing-and-payment), [FR-12 Data, audit and privacy](/docs/prd/fr12-data-audit-and-privacy), [Decisions](/docs/prd/decisions)
+- Knowledge base: [Appendix C: what changed since Dec 7](/docs/knowledge-base/25-appendix-c-what-changed-since-dec-7), [Security, privacy and compliance](/docs/knowledge-base/18-security-privacy-and-compliance)
+- Architecture: [Release scope versus baseline](/docs/architecture/release-scope-vs-baseline), [Invoicing and payments](/docs/architecture/invoicing-and-payments)

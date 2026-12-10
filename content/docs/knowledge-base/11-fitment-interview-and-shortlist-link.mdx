@@ -1,0 +1,93 @@
+---
+title: "Fitment Interview and Shortlist Link"
+description: "How opted-in members take a short job-specific voice interview, how Ops builds the shortlist, and what the company sees through its private link."
+---
+
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+
+Only members who opt in to a job take a short voice AI interview about that specific job. It produces a fitment score that Ops uses, with the match score, to pick the final shortlist by hand. Ops then shares one link per job with the company. Specs: [FR-8](/docs/prd/fr8-fitment-voice-interview) and [FR-9](/docs/prd/fr9-shortlist-link-and-company-profile).
+
+## Part 1: Fitment voice interview (FR-8)
+
+| Rule | Detail |
+|---|---|
+| Link | Opting in sends a link to the fitment interview, to be taken within 24 hours (FR-8.1). |
+| Content | Built from the job's fields and the member's profile. Covers the dimensions in the fitment rubric (FR-10), such as motivation for this role, interest in the domain, working style, availability and expectations (FR-8.2). |
+| Length | Proposed 8 to 12 minutes. Questions adapt to answers (FR-8.3). |
+| Outputs | Recording, transcript, a score per dimension with quoted evidence, and an overall fitment score (FR-8.4). |
+| Ops view | Per job, every opted-in member's match score, fitment score, evidence and technical interview notes side by side. Ops picks the members to share (FR-8.5). |
+| Not picked | Members not picked keep the match as Closed and receive no rejection email for the job (FR-8.6). |
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| AC-8.1 | Member opts in but does not take the interview in 24 hours | One reminder; after 48 hours the match closes |
+| AC-8.2 | Member says in the interview they are no longer interested | Match closes as Opted out; noted for Ops |
+
+## Part 2: Shortlist link and company profile (FR-9)
+
+The company sees the person and their work history, never a score, rubric or resume file. Companies have no account (D8).
+
+### Building and sending
+
+| Step | Rule |
+|---|---|
+| Build | Ops builds a shortlist for a job from the members picked in FR-8.5 and orders them (FR-9.1). |
+| Approve and send | Super admin approves the shortlist; the link is then emailed automatically to the client contacts mapped to the job and recorded on the client's timeline (FR-9.2). |
+
+### Link rules
+
+| Rule | Detail |
+|---|---|
+| Access | No account. No email code in this release (D14). |
+| Privacy | Private and unguessable (FR-9.3). |
+| Expiry | Expires after 14 days (Admin setting) (FR-9.3). |
+| Revocation | Ops can revoke it (FR-9.3). |
+| Logging | Every view is logged (FR-9.3). |
+| Content | Only fields marked "Shown to companies" in FR-6. No scores, rubric results, interview notes, compensation or resume file anywhere on the pages (FR-9.4). |
+| Devices | Pages work on phone and desktop (FR-9.6). |
+
+### Shortlist page
+
+One row or card per candidate: photo, name, headline, location, years of experience, top 5 skills, engagement interest, availability, and two buttons: View profile and Interview with this person.
+
+### Profile page, top to bottom
+
+| Block | Contents |
+|---|---|
+| Header | Photo, name, headline, "Smartdude vetted" badge, location, Smartdude member since, Interview with this person button |
+| About | Bio |
+| Experience at a glance | Main skills with years of experience, longest first |
+| Work experience | Each job: title, company, dates, 3 to 5 highlights, technologies used |
+| Projects | Name, one-line description, link |
+| Skills | Grouped: languages, frameworks, libraries, tools, platforms, storage |
+| Education | Degree, institution, year |
+| Working with them | Engagement interest, availability, notice period, time zone |
+
+The layout follows the pattern of public expert profiles: identity first, a short bio, skills with years, then a detailed work history. It uses Smartdude branding only. The Interview button appears on both pages.
+
+### Requesting an interview
+
+Interview with this person opens the scheduler agent, which offers slots from the candidate's availability and books the call for both. Ops and the candidate are notified, and the match status becomes Interview requested (FR-9.5). The agent's internals and calendar provider are Not specified in the PRD (D16: engineering confirms it covers both technical and company interviews).
+
+```mermaid
+flowchart LR
+    A["Opted-in members interviewed"] --> B["Ops compares scores + notes"]
+    B --> C["Ops builds ordered shortlist"]
+    C --> D["Super admin approves"]
+    D --> E["Link emailed to mapped contacts"]
+    E --> F["Company views shortlist + profiles"]
+    F --> G["Interview with this person"]
+    G --> H["Scheduler agent books; status Interview requested"]
+```
+
+### Acceptance scenarios
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| AC-9.1 | Company opens the link | Shortlist page loads; view logged |
+| AC-9.2 | Company clicks View profile | Full profile page opens, with no scores or resume |
+| AC-9.3 | Company requests an interview | Scheduler offers slots; booking confirmed to both; Ops notified |
+| AC-9.4 | Link opened after expiry or revocation | "This link has expired" page with a contact email |
+| AC-9.5 | A candidate withdraws after the link is sent | Their profile is removed from the link; Ops notified |
+
+Ingested from the PRD dated Dec 9, 2026, sections FR-8 and FR-9.

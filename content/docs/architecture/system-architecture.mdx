@@ -1,19 +1,22 @@
 ---
 title: "System architecture"
-description: "SmartDude in one page: architecture style, components, data stores, and how a request flows from the web app to workers, gateway, AI and voice services and external providers."
+description: "SmartDude in one page: the baseline architecture v1.0, which components serve the Dec 9, 2026 PRD in this release, and links to every architecture page."
 ---
 
 <RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
 
-## The product in one paragraph
+> [!NOTE]
+> The architecture baseline (`ARCHITECTURE.md` v1.0) was written before the PRD dated Dec 9, 2026. The first half of this page is the baseline as the repo owner described it. The "This release" section says which parts serve the new PRD. The full component-by-component reconciliation is in [release scope vs baseline](/docs/architecture/release-scope-vs-baseline) and needs Tino's confirmation.
 
-SmartDude (smartdude.ai) is a Talent-as-a-Service platform for Indian companies. A candidate is vetted once and receives a **Vetted Profile**. The vetting steps are: sign-up, CV and light ID check; an AI voice entry interview; a government ID check through Persona; a 3-4 hour work trial in GitHub Codespaces; automatic screening (AI session Q&A and a consistency check); and a live defense with a human interviewer.
+## Baseline architecture v1.0
 
-After vetting, clients request talent by skill or role. Ops approves the request, which starts a 72-hour clock. The matching engine ranks candidates, the top candidates opt in and take a short AI job-fit interview, and Ops picks 3 per opening. The client interviews and makes an offer. The placement fee is invoiced through Razorpay with a 90-day guarantee.
+### The product in one paragraph (baseline wording)
 
-For the product behaviour behind each step, see the [PRD overview](/docs/prd/overview) and the [journey and states](/docs/prd/journey-and-states).
+SmartDude (smartdude.ai) is a Talent-as-a-Service platform for Indian companies. In the baseline, a candidate is vetted once and gets a Vetted Profile. The baseline vetting steps were: sign-up, CV and light ID check; an AI voice entry interview; a government ID check through Persona; a 3 to 4 hour work trial in GitHub Codespaces; automatic screening (AI session Q&A and a consistency check); and a live defense with a human interviewer. After vetting, clients requested talent, Ops approved the request (starting a 72-hour clock), the matching engine ranked candidates, the top candidates opted in and took a job-fit interview, Ops picked 3 per opening, and the placement fee was invoiced through Razorpay with a 90-day guarantee.
 
-## Architecture style
+The current product definition is the PRD dated Dec 9, 2026. See the [PRD overview](/docs/prd/overview) and the [knowledge base start page](/docs/knowledge-base/00-start-here).
+
+### Architecture style
 
 SmartDude is a **modular monolith plus separate AI services**.
 
@@ -22,9 +25,9 @@ SmartDude is a **modular monolith plus separate AI services**.
 - Background workers (`apps/workers`) handle anything time-based.
 - Everything lives in one pnpm + Turborepo monorepo.
 
-The API runs NestJS 12 on **Fastify** (not Express). This is the only change since the architecture baseline v1.0; see [ADR 0003](/docs/adr/0003-fastify-http-layer). The reasoning for the overall style is recorded in [ADR 0004](/docs/adr/0004-modular-monolith-and-ai-services).
+The API runs NestJS 12 on **Fastify** (not Express). This is the only change made to the baseline architecture itself; see [ADR 0003](/docs/adr/0003-fastify-http-layer). The reasoning for the overall style is in [ADR 0004](/docs/adr/0004-modular-monolith-and-ai-services).
 
-## Components
+### Components (baseline v1.0)
 
 | Component | Tech | Responsibility |
 |---|---|---|
@@ -39,18 +42,43 @@ The API runs NestJS 12 on **Fastify** (not Express). This is the only change sin
 | S3 (KMS) | - | CVs, selfies, ID images, recordings, all encrypted. |
 | Claude (Anthropic API) | - | Extraction, interviewing, grading and summaries. |
 
-## Component diagram
+### Providers in the baseline (each behind an adapter with a mock)
+
+Anthropic Claude, LiveKit, Persona, AWS Rekognition, GitHub App, Razorpay, SES, WhatsApp BSP (falls back to email after 15 minutes) and a calendar provider. Details and this release's status are in [providers and adapters](/docs/architecture/providers-and-adapters).
+
+## This release (Dec 9, 2026 PRD)
+
+### Components that serve the PRD
+
+| Component | What it does for this release | PRD reference |
+|---|---|---|
+| `apps/web` | Candidate and Community member dashboard, the Ops board (Kanban), Super admin screens (approvals, IDs, invoices, rubrics, tracks, settings), interviewer console, public shortlist and profile pages reached by link, and the landing page with the "I'm Hiring" button. | FR-1, FR-6, FR-9, FR-14, BD-1 to BD-7 |
+| `apps/api` | NestJS on Fastify with Drizzle. Cards, approvals, jobs, matches, shortlists, CRM, invoices, rubrics, emails, audit. | All FRs |
+| `apps/workers` | Deadlines, reminders, link expiries, the delayed not-selected email (no sooner than 24 hours), the 3-month hold. | FR-1.8, FR-3, FR-4, FR-8, FR-9, FR-11, AC-2.4 |
+| `services/ai` | CV reading, pre-screening scoring, trial report, job description reading, match scoring, summaries, evals. | FR-1, FR-2, FR-4, FR-7, FR-10 |
+| `services/voice` | The screening voice interview (10 to 15 minutes) and the fitment voice interview (proposed 8 to 12 minutes). | FR-3, FR-8 |
+| Postgres 16 with RLS, Redis, S3 with KMS | System of record, queues and rate limits, storage for CVs, ID images and recordings. | FR-12 |
+| Claude | Extraction, interviewing, scoring and summaries. | FR-2, FR-3, FR-4, FR-7, FR-8 |
+| GitHub App | Private repository per candidate from a task template, read access for the interviewer, pull request detection. | FR-4, FR-5 |
+| Razorpay | Payment links added by hand by a Super admin to invoices. | FR-13, D17 |
+| SES | Every email in the FR-11 table. | FR-11 |
+| Scheduler agent plus a calendar provider | Books technical interviews and company interviews. Internals: Not specified in the PRD. | FR-5, FR-9, D16 |
+
+### Not built this release
+
+`apps/gateway` (D7: no workspace or AI gateway), the Persona and AWS Rekognition adapters (D10: IDs are checked by hand), automatic use of the money calculator (FR-13: amounts are typed), and the WhatsApp BSP (not in the PRD). See [release scope vs baseline](/docs/architecture/release-scope-vs-baseline) and [ADR 0005](/docs/adr/0005-dec-9-release-scope).
+
+### Component diagram for this release
 
 ```mermaid
 flowchart LR
-  subgraph Clients["Browsers"]
-    W["apps/web<br/>candidate, client, interviewer, ops"]
+  subgraph Browsers["Browsers"]
+    W["apps/web<br/>dashboard, Ops board, Super admin, interviewer, shortlist links, landing page"]
   end
 
   subgraph Core["TypeScript"]
     API["apps/api<br/>NestJS on Fastify"]
     WK["apps/workers<br/>BullMQ"]
-    GW["apps/gateway<br/>AI proxy"]
   end
 
   subgraph Py["Python"]
@@ -67,13 +95,10 @@ flowchart LR
   subgraph Ext["Providers via adapters"]
     CL["Anthropic Claude"]
     LK["LiveKit"]
-    PS["Persona"]
-    RK["AWS Rekognition"]
     GH["GitHub App"]
-    RP["Razorpay"]
+    RP["Razorpay payment links"]
     SES["SES"]
-    WA["WhatsApp BSP"]
-    CAL["Calendar provider"]
+    SCH["Scheduler agent<br/>and calendar provider"]
   end
 
   W --> API
@@ -81,87 +106,59 @@ flowchart LR
   API --> RD
   API --> S3
   API --> AI
-  API --> PS
-  API --> RK
   API --> GH
-  API --> RP
-  API --> CAL
+  API --> SCH
   WK --> RD
   WK --> PG
   WK --> SES
-  WK --> WA
-  WK --> RP
-  GW --> CL
-  GW --> PG
   AI --> CL
   VO --> LK
   VO --> CL
+  API -. "link added by hand" .-> RP
 ```
+
+### How a request or event flows this release
+
+1. **Browser to API.** A portal in `apps/web` calls `apps/api` over typed contracts from `packages/contracts`. The API authenticates the session, checks the role and runs the domain module.
+2. **Write path.** Every write path writes an audit entry, calls `track()` and checks consent wherever data is collected. Card moves go through the state engine ([state machines](/docs/architecture/state-machines)).
+3. **Approvals.** A card moves forward only when a Super admin approves by button. Nothing moves automatically between gates ([ops board and approvals](/docs/architecture/ops-board-and-approvals)).
+4. **Time-based work.** The API enqueues a BullMQ job; `apps/workers` runs it ([notifications and workers](/docs/architecture/notifications-and-workers)).
+5. **AI work.** `services/ai` scores against versioned rubrics and `services/voice` runs the two voice interviews ([AI architecture](/docs/architecture/ai-architecture), [voice and scheduler agents](/docs/architecture/voice-and-scheduler-agents)).
+6. **Work trial.** The candidate works in their own editor and hands in a pull request. SmartDude servers never execute candidate code ([work trial and GitHub](/docs/architecture/work-trial-and-github)).
+7. **Providers.** Every external provider is reached through an adapter with a mock ([providers and adapters](/docs/architecture/providers-and-adapters)).
 
 ## Data stores
 
 | Store | Holds | Notes |
 |---|---|---|
-| Postgres 16 | System of record: every entity, state, audit log, events table, settings | Row-level security enforces each role's data access. Schema, migrations and RLS policies live in `packages/db`. See [data model](/docs/database/data-model) and [RLS and access](/docs/database/rls-and-access). |
-| Redis | BullMQ queues, rate limits, the session lock | The session lock supports the one-active-device rule. |
-| S3 with KMS | CVs, selfies, ID images, recordings | All encrypted. Only Ops and Admin can see ID images and recordings, and every access is logged. |
-
-## How a request or event flows
-
-1. **Browser to API.** A portal in `apps/web` calls `apps/api` over typed contracts from `packages/contracts`. The API authenticates the session, checks the role, and runs the domain module.
-2. **Write path.** Every write path writes an audit entry, calls `track()`, and checks consent wherever data is collected. State changes go through the state engine (see [state machines](/docs/architecture/state-machines)).
-3. **Time-based work.** When something must happen later (a 72-hour approval clock, a 7-day invite window, a reminder), the API enqueues a BullMQ job. `apps/workers` runs it, respecting quiet hours (9 pm to 8 am IST), and calls providers such as SES, WhatsApp and Razorpay.
-4. **AI work.** The API calls `services/ai` for CV parsing, grading, consistency checks, question generation and summaries. `services/ai` calls Claude.
-5. **Voice interviews.** `services/voice` joins a LiveKit room and runs a speech-to-text, Claude, text-to-speech loop for the entry interview, session Q&A and job-fit interview.
-6. **Work trials.** Candidate code runs only in GitHub Codespaces, never on SmartDude servers. All AI calls from a trial go through `apps/gateway` with a virtual key and token budget, and activity is captured to `trial_events`.
-7. **Providers.** Every external provider is reached through an adapter in `packages/adapters`, each with a mock. On an outage the system pauses safely, tells the user and alerts Ops.
-
-```mermaid
-sequenceDiagram
-  participant B as Browser (apps/web)
-  participant A as apps/api
-  participant D as Postgres
-  participant Q as Redis queue
-  participant W as apps/workers
-  participant S as services/ai or voice
-  participant P as Provider adapter
-
-  B->>A: Request with contract-typed body
-  A->>A: Auth, role, consent check
-  A->>D: Write state change, audit entry, track() event
-  A->>Q: Enqueue timed job
-  A->>S: Call AI or voice work
-  S->>P: Claude or LiveKit
-  P-->>S: Result
-  S-->>A: Structured result
-  A-->>B: Response
-  Q->>W: Job due
-  W->>P: Email, WhatsApp, payment link
-  W->>D: Record outcome with audit and track()
-```
+| Postgres 16 | System of record: every entity, state, audit log, events table, settings | Row-level security enforces each role's data access. See [data model](/docs/database/data-model) and [RLS and access](/docs/database/rls-and-access). |
+| Redis | BullMQ queues and rate limits | The baseline also lists a session lock for the one-active-device rule; that rule is not in the Dec 9 PRD. |
+| S3 with KMS | CVs, government ID images, recordings | All encrypted. In this release government ID images are visible only to the Super admin and every view is logged (FR-12.6). |
 
 ## Cross-cutting rules
 
-- **Roles.** Five roles: Candidate, Client, Interviewer, Ops and Admin. Each role's data access is enforced with Postgres row-level security.
-- **Time.** Stored in UTC and shown in IST, plus the user's local time zone.
-- **Quality bar.** WCAG 2.1 AA, and pages load in 2 seconds or less on 4G.
+- **Roles.** The baseline had five roles. This release has six: Candidate, Community member, Ops, Super admin, Interviewer and Company viewer (a link, no account). Mapping in [release scope vs baseline](/docs/architecture/release-scope-vs-baseline).
+- **Time.** Stored in UTC and shown in IST, plus the user's local time zone (baseline rule).
+- **Quality bar.** WCAG 2.1 AA, and pages load in 2 seconds or less on 4G (baseline rule).
 - **Secrets.** All in Secrets Manager; none in the repo.
 
 ## Where to read next
 
 <Cards>
-  <Card title="Monorepo and packages" href="/docs/architecture/monorepo-and-packages" description="Layout, package contents, dependency direction, commands." />
-  <Card title="API domain modules" href="/docs/architecture/api-domain-modules" description="Every module in apps/api and the rules each write path follows." />
-  <Card title="Design principles" href="/docs/architecture/design-principles" description="P1 to P10 with rules, rationale and a PR checklist." />
-  <Card title="State machines" href="/docs/architecture/state-machines" description="Candidate, defense, job and placement machines." />
-  <Card title="Auth and sessions" href="/docs/architecture/auth-and-sessions" description="Sign-in, one-time codes, single active device." />
-  <Card title="AI architecture" href="/docs/architecture/ai-architecture" description="CV reader, scoring, screening, evals." />
-  <Card title="Voice interviewers" href="/docs/architecture/voice-interviewers" description="LiveKit voice loop and scripts." />
-  <Card title="Work trial and gateway" href="/docs/architecture/work-trial-and-gateway" description="Codespaces isolation and the AI proxy." />
-  <Card title="Scoring and evals" href="/docs/architecture/scoring-and-evals" description="Rubrics, pass rules, shadow-mode graders." />
-  <Card title="Money and billing engine" href="/docs/architecture/money-and-billing-engine" description="Fee, GST and refund calculations in integer paise." />
-  <Card title="Notifications and workers" href="/docs/architecture/notifications-and-workers" description="Clocks, reminders, quiet hours, webhooks." />
-  <Card title="Infrastructure on AWS" href="/docs/architecture/infrastructure-aws" description="Mumbai region, Terraform, ECS Fargate, observability." />
+  <Card title="Release scope vs baseline" href="/docs/architecture/release-scope-vs-baseline" description="Every baseline component with its status for the Dec 9 PRD." />
+  <Card title="Monorepo and packages" href="/docs/architecture/monorepo-and-packages" description="Layout, package contents, dependency direction." />
+  <Card title="API domain modules" href="/docs/architecture/api-domain-modules" description="Baseline modules and the proposed modules for this release." />
+  <Card title="Design principles" href="/docs/architecture/design-principles" description="P1 to P10 with release notes." />
+  <Card title="State machines" href="/docs/architecture/state-machines" description="Board, job, match, invoice and lead machines, plus the baseline machines." />
+  <Card title="Ops board and approvals" href="/docs/architecture/ops-board-and-approvals" description="Gates, bulk actions, side states." />
+  <Card title="Auth and sessions" href="/docs/architecture/auth-and-sessions" description="Sign-in and one-time codes." />
+  <Card title="AI architecture" href="/docs/architecture/ai-architecture" description="CV reading, pre-screening, trial report, matching." />
+  <Card title="Voice and scheduler agents" href="/docs/architecture/voice-and-scheduler-agents" description="Screening and fitment interviews, scheduler agent." />
+  <Card title="Work trial and GitHub" href="/docs/architecture/work-trial-and-github" description="Private repos, pull requests, read access." />
+  <Card title="Rubrics and scoring" href="/docs/architecture/rubrics-and-scoring" description="Versioned rubrics and sign-off." />
+  <Card title="Invoicing and payments" href="/docs/architecture/invoicing-and-payments" description="Manual invoices with Razorpay links." />
+  <Card title="Notifications and workers" href="/docs/architecture/notifications-and-workers" description="Emails, deadlines, reminders." />
+  <Card title="Infrastructure on AWS" href="/docs/architecture/infrastructure-aws" description="Mumbai region, Terraform, ECS Fargate." />
   <Card title="Providers and adapters" href="/docs/architecture/providers-and-adapters" description="Each provider behind an adapter with a mock." />
   <Card title="Frameworks and versions" href="/docs/architecture/frameworks-and-versions" description="Version and tooling table." />
   <Card title="Changing the architecture" href="/docs/architecture/changing-the-architecture" description="Frozen baseline and the ADR process." />

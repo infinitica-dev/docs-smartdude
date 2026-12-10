@@ -1,62 +1,58 @@
 ---
 title: "Design principles"
-description: "The ten core principles P1 to P10: the rule, why it exists, how it shows up in the product, and a checklist for applying it in a pull request."
+description: "The ten core principles P1 to P10: the rule, why it exists, how it applies to the Dec 9, 2026 PRD release, and a checklist for applying it in a pull request."
 ---
 
 <RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
 
-These ten principles are part of the architecture baseline v1.0. Each is a rule, not a preference. Product requirement references (FR-x.y) point into the [PRD](/docs/prd/overview).
+These ten principles are part of the architecture baseline v1.0 and remain the engineering principles. Each is a rule, not a preference. Each section has a **Release note** saying how it applies to the Dec 9, 2026 PRD; see [release scope vs baseline](/docs/architecture/release-scope-vs-baseline). Requirement references (FR-x.y) point into the [PRD](/docs/prd/overview).
 
-| # | Principle | Rule in one line |
-|---|---|---|
-| P1 | No automated rejection | AI only recommends; harmful outcomes go to a human. |
-| P2 | Code computes every amount | Integer paise and basis points; no typed amounts. |
-| P3 | Immutable audit | Append-only, hash-chained `audit_log`. |
-| P4 | Config is data | Versioned settings; decisions store the version used. |
-| P5 | Provider isolation | Every provider behind an adapter with a mock. |
-| P6 | Fairness by construction | Protected attributes never used in scoring or ranking. |
-| P7 | Least privilege | Only Ops and Admin see ID images and recordings. |
-| P8 | Trial isolation | Candidate code runs only in GitHub Codespaces. |
-| P9 | Contracts first | Zod contract, then mocks, then consumers. |
-| P10 | Event log | All analytics through one `track()` call. |
+| # | Principle | Rule in one line | This release |
+|---|---|---|---|
+| P1 | No automated rejection | AI only recommends; harmful outcomes go to a human. | Matches the PRD |
+| P2 | Code computes every amount | Integer paise and basis points; no typed amounts. | Release-scoped exception (FR-13) |
+| P3 | Immutable audit | Append-only, hash-chained `audit_log`. | Used |
+| P4 | Config is data | Versioned settings; decisions store the version used. | Used |
+| P5 | Provider isolation | Every provider behind an adapter with a mock. | Used, fewer providers |
+| P6 | Fairness by construction | Protected attributes never used in scoring or ranking. | Used, reworded |
+| P7 | Least privilege | Only Ops and Admin see ID images and recordings. | Used, reworded |
+| P8 | Trial isolation | Candidate code runs only in GitHub Codespaces. | Not applicable (D7) |
+| P9 | Contracts first | Zod contract, then mocks, then consumers. | Used |
+| P10 | Event log | All analytics through one `track()` call. | Used |
 
 ## P1. No automated rejection
 
-**Rule.** AI only recommends (Proceed, Human review, Not now). Every harmful outcome goes to a human queue with a reason and an appeal path.
+**Rule.** AI only recommends. Every harmful outcome goes to a human with a reason.
 
 **Why.** Automated models can be wrong or biased, and a rejection affects a person's livelihood.
 
-**In the product.**
-- No candidate is rejected on CV content alone (FR-1).
-- The entry interview recommendation is Proceed, Human review or Not now; results near the threshold or with any flag go to Human review (FR-2).
-- A face mismatch during the session Q&A gives a low accuracy score and goes to Human review, not auto-rejection (AC-3A.3).
-- An integrity Fail needs two interviewers to agree after a second review (FR-4).
+**Release note.** This matches the PRD exactly. AI scores and recommends; a Super admin decides every stage move (D1, D2). A recommendation of Do not proceed leaves the card waiting in Pre-screened (AC-2.1). The only automatic move is to Removed for an expired link, a missed trial deadline or a second interview no-show (D5), which is withdrawal, not a quality decision, and Ops can reverse it. The PRD recommendations are Proceed or Do not proceed (FR-2) and Admit or Do not admit (FR-5); the baseline wording Proceed, Human review, Not now is the baseline's.
 
 **Apply in a PR.**
-- [ ] No code path sets a terminal negative state from a model output alone.
-- [ ] Negative or borderline outcomes create a human-review item with a reason.
-- [ ] An appeal or review path exists for the outcome.
+- [ ] No code path sets Not selected from a model output alone.
+- [ ] Declines need a Super admin button press with a reason from a short list.
+- [ ] The approval or decline is recorded in the audit log with the actor.
 
 ## P2. Code computes every amount
 
-**Rule.** Integer paise and basis points. No API accepts a typed fee, GST or refund amount.
+**Rule (baseline).** Integer paise and basis points. No API accepts a typed fee, GST or refund amount.
 
 **Why.** Money typed by hand or computed by a model drifts and cannot be audited.
 
-**In the product.** The placement fee is 10% of first-year CTC with a minimum of 50,000, plus GST at 18% (FR-7). Example: CTC of 12,00,000 gives a fee of 1,20,000, GST of 21,600, invoice of 1,41,600. See [money and billing engine](/docs/architecture/money-and-billing-engine).
+**Release note.** This conflicts with FR-13, D10 and D17 for this release. A Super admin types every amount on each invoice (line items, tax, total) and writes the fee. P2 is therefore a **release-scoped exception**, proposed in [ADR 0006](/docs/adr/0006-manual-invoicing-and-principle-p2) (status Proposed, needs Tino's confirmation). P2 resumes when automatic fee calculation returns; the money calculator stays in `packages/contracts` for that day. Even while amounts are typed, store them as integer paise, not floats, and audit every change (FR-13.4).
 
 **Apply in a PR.**
-- [ ] Amounts are integers in paise; rates in basis points; no floats.
-- [ ] The calculator in `packages/contracts` is the only place amounts are derived.
-- [ ] No DTO has a fee, GST or refund amount input field.
+- [ ] Amounts are stored as integers in paise; no floats.
+- [ ] The only endpoints that accept typed amounts are the Super admin invoice endpoints.
+- [ ] Every invoice change writes an audit entry and keeps the old version (AC-13.3).
 
 ## P3. Immutable audit
 
-**Rule.** An append-only, hash-chained `audit_log` records scores, flags, verdicts, overrides, fee changes, ID and recording views, shortlist views, exports, sign-ins and device sign-outs.
+**Rule.** An append-only, hash-chained `audit_log` records scores, flags, verdicts, overrides, fee changes, ID and recording views, shortlist views, exports, sign-ins and device sign-outs (baseline list).
 
-**Why.** Reviewers, candidates and regulators must be able to see who did what and know it was not altered.
+**Why.** Reviewers, candidates and regulators must see who did what and know it was not altered.
 
-**In the product.** Overrides of any score, level, status or fee require a written reason and show who made them and when (FR-9). Ops and Admin cannot delete audit records. See [audit and events](/docs/database/audit-and-events).
+**Release note.** FR-12.2: the audit record stores who did what and when for every score, approval, decline, override, stage move, rubric change, shortlist share and view of a recording, and cannot be edited. Device sign-outs apply only if a device rule is introduced; it is not in the PRD. See [audit and events](/docs/database/audit-and-events).
 
 **Apply in a PR.**
 - [ ] Every new write path writes an audit entry.
@@ -67,13 +63,13 @@ These ten principles are part of the architecture baseline v1.0. Each is a rule,
 
 **Rule.** Thresholds, fees, weights and taxonomy are versioned settings. Each decision stores the settings version it used.
 
-**Why.** Admins must be able to tune the system without a deploy, and past decisions must stay explainable.
+**Why.** Admins must tune the system without a deploy, and past decisions must stay explainable.
 
-**In the product.** Admin manages skills, roles, tracks, levels, thresholds, fees, guarantee terms and the interviewer pool (FR-9). The defense outcome rule compares the rubric average to the Admin threshold (FR-4.11).
+**Release note.** The PRD makes these settings editable by Super admin without engineering work: tracks, ID types, optional sign-up fields, interview link windows (proposed 7 days), reminders (proposed 3 days and 1 day), shortlist link expiry (14 days), email text and rubrics. Every score stores the rubric version used and changes apply to new scores only (FR-10.4).
 
 **Apply in a PR.**
-- [ ] No hard-coded threshold, weight or fee in code.
-- [ ] The decision record stores the settings version.
+- [ ] No hard-coded window, weight or rubric in code.
+- [ ] The score record stores the rubric version.
 - [ ] New settings are versioned and have a documented default.
 
 ## P5. Provider isolation
@@ -82,72 +78,71 @@ These ten principles are part of the architecture baseline v1.0. Each is a rule,
 
 **Why.** Providers fail and change; local development and tests must not depend on them.
 
-**In the product.** Providers: Anthropic Claude, LiveKit, Persona, AWS Rekognition, GitHub App, Razorpay, SES, WhatsApp BSP, calendar provider. WhatsApp falls back to email after 15 minutes. See [providers and adapters](/docs/architecture/providers-and-adapters).
+**Release note.** Providers this release: Anthropic Claude, LiveKit, GitHub App, Razorpay (payment links added by hand), SES and the calendar behind the scheduler agent. Persona, Rekognition and WhatsApp are not built. The PRD example of safe pausing: if the pre-screening engine is unavailable, the card stays in Pre-screening and Ops is alerted if it waits over 24 hours (AC-2.3). See [providers and adapters](/docs/architecture/providers-and-adapters).
 
 **Apply in a PR.**
 - [ ] The provider is called only through a `packages/adapters` interface.
-- [ ] A mock implementation exists and `pnpm dev` works with it.
-- [ ] Failure behaviour is defined: pause safely, notify the user, alert Ops.
+- [ ] A mock exists and `pnpm dev` works with it.
+- [ ] Failure behaviour is defined: pause safely, notify, alert Ops.
 
 ## P6. Fairness by construction
 
-**Rule.** Institution, gender, age, religion, caste, origin and photo are never used in scoring or ranking. Education stays hidden from interviewers and clients until booking.
+**Rule (baseline).** Institution, gender, age, religion, caste, origin and photo are never used in scoring or ranking.
 
 **Why.** Candidates are judged on demonstrated work, not background.
 
-**In the product.** Interviewers never see college or institution names, grades, resume prestige signals or social-profile photos (FR-4, section 8.4 hidden-on-purpose list). The interviewer judges the work, not the background.
+**Release note.** The PRD list: pre-screening never uses institution name, gender, age, religion, caste or photo (FR-2.7); no rubric uses institution name, gender, age, religion, caste, nationality or photo (FR-10.6). Nationality is collected on joining the community and is used only to filter jobs by eligibility; companies never see it (D13). The baseline rule that education stays hidden from interviewers and clients until booking is not in the PRD: company profile pages do show education (degree, institution, year), so that part of P6 does not apply this release.
 
 **Apply in a PR.**
 - [ ] No protected attribute is an input to a scoring or ranking function or prompt.
-- [ ] Interviewer and client views omit education until booking.
-- [ ] Evals include checks that protected attributes do not change results.
+- [ ] Nationality is used only in the job eligibility filter.
+- [ ] Evals check that protected attributes do not change results.
 
 ## P7. Least privilege
 
-**Rule.** Only Ops and Admin see ID images and recordings, and every access is logged.
+**Rule (baseline).** Only Ops and Admin see ID images and recordings, and every access is logged.
 
 **Why.** ID images and recordings are the most sensitive data held.
 
-**In the product.** Interviewers see only "ID verified" and the verified photo (FR-4). Row-level security enforces each role's access. See [RLS and access](/docs/database/rls-and-access) and [data classification](/docs/security/data-classification).
+**Release note.** In this release: scores, rubric results, interview notes and recordings are visible only to Ops, Super admin and the assigned interviewer (FR-12.3); government ID images only to the Super admin, with every view logged (FR-12.7); invoices only to the Super admin (FR-13.6). Candidates and companies never see scores, rubrics or evaluation notes (D4). Row-level security enforces this. See [RLS and access](/docs/database/rls-and-access) and [data classification](/docs/security/data-classification).
 
 **Apply in a PR.**
 - [ ] New tables have RLS policies for each role.
 - [ ] Access to ID images or recordings writes an audit entry.
-- [ ] No endpoint returns sensitive objects to roles other than Ops and Admin.
+- [ ] No endpoint returns sensitive objects to other roles.
 
 ## P8. Trial isolation
 
-**Rule.** Candidate code runs only in GitHub Codespaces, never on SmartDude servers.
+**Rule (baseline).** Candidate code runs only in GitHub Codespaces, never on SmartDude servers.
 
 **Why.** Running untrusted candidate code on our infrastructure is an unacceptable risk.
 
-**In the product.** The work trial (FR-3) runs in a private GitHub repository and Codespaces with an egress allowlist; AI calls go through the gateway with a per-trial virtual key and token budget. See [work trial and gateway](/docs/architecture/work-trial-and-gateway).
+**Release note.** Not applicable this release. D7: the work trial runs in the candidate's own editor and AI tools and is handed in as a pull request; we build no workspace or AI gateway. The underlying safety goal still holds: candidate code is never executed on SmartDude servers. Only a GitHub repository and pull request are read. See [work trial and GitHub](/docs/architecture/work-trial-and-github).
 
 **Apply in a PR.**
 - [ ] Nothing executes candidate-supplied code in `apps/*` or `services/*`.
-- [ ] Trial AI traffic goes through `apps/gateway`.
-- [ ] Trial activity is captured to `trial_events`.
+- [ ] The repository is read through the GitHub App, not cloned and run.
 
 ## P9. Contracts first
 
 **Rule.** Change the Zod contract first, then the mocks, then the consumers. Contracts are frozen per iteration.
 
-**Why.** Teams work in parallel against a single source of truth without breaking one another.
+**Why.** Teams work in parallel against a single source of truth.
 
-**In the product.** `packages/contracts` holds schemas for every entity, DTO and event, plus the state machines and money calculator. See [monorepo and packages](/docs/architecture/monorepo-and-packages).
+**Release note.** Unchanged. `packages/contracts` holds schemas for every entity, DTO and event, plus the state machines. See [monorepo and packages](/docs/architecture/monorepo-and-packages).
 
 **Apply in a PR.**
 - [ ] The contract change is in its own commit, ahead of mocks and consumers.
 - [ ] Mocks in `packages/adapters` and fixtures in `packages/testing` are updated.
-- [ ] No contract change lands to a frozen contract without agreement.
+- [ ] No change lands to a frozen contract without agreement.
 
 ## P10. Event log
 
 **Rule.** All analytics go through one `track()` call into an events table.
 
-**Why.** One path gives consistent metrics and prevents scattered, unreconciled instrumentation.
+**Why.** One path gives consistent metrics and prevents unreconciled instrumentation.
 
-**In the product.** Metrics are computed from events. See [metrics and events](/docs/prd/metrics-and-events) and the [analytics events appendix](/docs/knowledge-base/23-appendix-b-analytics-events).
+**Release note.** FR-12.6: every stage records an event (who, card, from, to, score, time) so conversion and time in each stage can be measured from day one. See [analytics events appendix](/docs/knowledge-base/24-appendix-b-analytics-events).
 
 **Apply in a PR.**
 - [ ] Every state change and write path calls `track()`.
@@ -156,4 +151,4 @@ These ten principles are part of the architecture baseline v1.0. Each is a rule,
 
 ## Using the checklists
 
-Copy the relevant "Apply in a PR" items into the pull request description for any change that touches the area. Reviewers should block on an unchecked item that applies. To change a principle itself, follow [changing the architecture](/docs/architecture/changing-the-architecture).
+Copy the relevant "Apply in a PR" items into the pull request description. Reviewers should block on an unchecked item that applies. To change a principle itself, follow [changing the architecture](/docs/architecture/changing-the-architecture).

@@ -1,6 +1,6 @@
 ---
 title: "QA playbook"
-description: "How SmartDude is tested: test pyramid and tools, acceptance-criteria-driven testing, RLS and fairness tests, E2E with axe, load targets, eval gates and release sign-off."
+description: "How SmartDude is tested for the Dec 9 release: acceptance-criteria-driven tests, approval-gate tests, neutral emails, the shortlist link, RLS, axe, evals and mock providers."
 ---
 
 <RoleBadge roles={["qa"]} />
@@ -11,119 +11,134 @@ QA is led by Tino (Platform and QA Automation Lead), with Thiganth and Raja as t
 
 ## Read these first
 
-1. [Journey and states](/docs/prd/journey-and-states) and [State machines](/docs/architecture/state-machines)
+1. [End-to-end flow and board](/docs/prd/end-to-end-flow-and-board) and [State machines](/docs/architecture/state-machines)
 2. The FR pages in the [PRD](/docs/prd/overview): every scenario is an acceptance criterion (AC-x.y) and becomes a test case
-3. [Non-functional requirements](/docs/prd/non-functional-requirements)
-4. [RLS and access](/docs/database/rls-and-access), [Audit and events](/docs/database/audit-and-events)
-5. [Scoring and evals](/docs/architecture/scoring-and-evals)
-6. [Requirement map](/docs/knowledge-base/22-appendix-a-requirement-map) to trace FR and AC coverage
+3. [Emails and notifications (FR-11)](/docs/prd/fr11-emails-and-notifications) and [Shortlist link and company profile (FR-9)](/docs/prd/fr9-shortlist-link-and-company-profile)
+4. [RLS and access](/docs/database/rls-and-access) and [Audit and events](/docs/database/audit-and-events)
+5. [Rubrics and scoring](/docs/architecture/rubrics-and-scoring)
+6. [Requirement map](/docs/knowledge-base/23-appendix-a-requirement-map) to trace FR and AC coverage
 
 ## Test pyramid and tools
 
 | Layer | Tool | Scope |
 |---|---|---|
-| Unit | Vitest | Pure logic: state machines, the money calculator, matching rules, contract schemas |
+| Unit | Vitest | Pure logic: state machines, matching rules, contract schemas |
 | API | Supertest | NestJS endpoints, validation, authorisation per role, audit and `track()` side effects |
 | Python services | Pytest | `services/ai`, `services/voice` logic against mock providers |
-| End to end | Playwright with axe | Portal flows for the four route groups, with accessibility scans |
-| Load | k6 | Capacity and latency targets |
-| AI evals | Promptfoo | Prompts, rubrics and graders against golden datasets |
+| End to end | Playwright with axe | Portal flows and the public shortlist link, with accessibility scans |
+| Load | k6 | Capacity and latency checks, where a target is set |
+| AI evals | Promptfoo | Prompts, rubrics and scorers against golden datasets |
 | Fixtures | `packages/testing` | Factories, fixtures and MSW handlers shared by all layers |
 
-Commands: `pnpm test` (unit and API), `pnpm lint`, `pnpm typecheck`, `pnpm build`. `pnpm dev` starts the whole local stack with mocks.
+Commands: `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm build`. `pnpm dev` starts the local stack with mocks.
 
 ## Acceptance-criteria-driven testing
 
-Each PRD acceptance criterion maps to at least one automated test, named with its id (for example `AC-7.9`). Prioritise as follows.
+Each acceptance criterion maps to at least one automated test named with its id (for example `AC-9.4`). Every AC in the PRD, by area:
 
-| Priority | Criteria | Examples |
-|---|---|---|
-| Money and trust | FR-7 and FR-8 | AC-7.1 invoice with correct fee and GST within 1 hour; AC-7.4 short or excess payment is recorded and the invoice is not marked Paid; AC-7.9 day-40 exit gives a 50% refund; AC-7.13 proxy found doing the job gives a full refund |
-| Identity and fairness | FR-1, FR-2, FR-3.0, FR-4 | AC-1.5 one active device; AC-3.0.7 genuine ID but face mismatch keeps the trial locked; AC-4.4 face mismatch at defense gives Suspected proxy and a second review |
-| Pipeline correctness | FR-5, FR-6 | AC-6.3 Full-Stack Next.js candidate is eligible for a by-skill Next.js job; AC-6.18 Java stack excludes Node.js and Full-Stack candidates |
-| Ops and compliance | FR-9, FR-10, FR-11 | AC-9.1 overdue queue item turns red; AC-9.2 override without a reason cannot be saved; AC-10.2 non-urgent message at 11 pm IST is sent at 8 am |
+| Area | Criteria to cover |
+|---|---|
+| Sign-up (FR-1) | AC-1.1 completed sign-up puts the card in ID review and sends the confirmation email; AC-1.2 unreadable CV means hand-filled fields and sign-up continues; AC-1.3 no public GitHub repositories shows "no public activity"; AC-1.4 duplicate GitHub or LinkedIn URL continues with a duplicate flag on both cards |
+| Government ID (FR-1.10 to 1.15) | AC-1.5 submit blocked with the missing image named; AC-1.6 blurred image leads to a new-upload request with link and reason; AC-1.7 name mismatch needs a Super admin decision with a required note; AC-1.8 no re-upload within 7 days gives one reminder, and after 14 days the card moves to Removed |
+| Pre-screening (FR-2) | AC-2.1 Do not proceed waits in Pre-screened, nothing sent; AC-2.2 Super admin approval of a Do not proceed stands and both are recorded; AC-2.3 engine unavailable keeps the card in Pre-screening, Ops alerted after 24 hours; AC-2.4 a Not selected candidate who applies again within 3 months waits in On hold, then moves to ID review after 3 months, and sees only "Please wait" |
+| Voice interview (FR-3) | AC-3.1 scores and transcript on the card within 1 hour; AC-3.2 rejoin within 15 minutes; AC-3.3 ended before 10 minutes is scored on what was covered and marked "incomplete"; AC-3.4 Ops resend shows a new expiry and the old link stops working; AC-3.5 asking for scoring is declined and a flag recorded |
+| Work trial (FR-4) | AC-4.1 brief, repository access and deadline within 5 minutes; AC-4.2 pull request before the deadline moves to Trial submitted and the report is ready within 24 hours; AC-4.3 no pull request moves the card to Removed, sends the email and ends repository access; AC-4.4 one extension by Ops with the new deadline emailed; AC-4.5 two highly similar submissions are both flagged for the Super admin |
+| Technical interview (FR-5) | AC-5.1 both get calendar invites and the call link, and the interviewer gets repository access; AC-5.2 no join within 10 minutes gives one rebooking, then Removed; AC-5.3 interviewer cannot attend means new slots with another interviewer; AC-5.4 form not submitted after 24 hours gives a reminder, and Ops is alerted at 48 hours |
+| Matching (FR-7) | AC-7.1 vague job description means Ops fills the missing fields before approval; AC-7.2 few members score well means Ops sees the gap at approval and can widen the selection; AC-7.3 no response in 48 hours gives one reminder, then the match shows No response |
+| Fitment (FR-8) | AC-8.1 no interview within 24 hours gives one reminder, and the match closes after 48 hours; AC-8.2 member not interested closes the match as Opted out, noted for Ops |
+| Shortlist link (FR-9) | AC-9.1 shortlist page loads and the view is logged; AC-9.2 View profile opens the full profile with no scores or resume; AC-9.3 interview request: the scheduler offers slots, booking is confirmed to both, Ops is notified; AC-9.4 expired or revoked link shows "This link has expired" with a contact email; AC-9.5 a candidate who withdraws is removed from the link and Ops is notified |
+| Invoices (FR-13) | AC-13.1 sent invoice reaches the company contact with the payment link, status Sent; AC-13.2 unpaid after the due date is highlighted Overdue for the Super admin; AC-13.3 editing a sent invoice sends the revised invoice and keeps the old version in the audit record |
+| Leads (FR-14) | AC-14.1 form shows and emails the confirmation, lead appears as New, Super admin notified; AC-14.2 same email twice gives one record with the second enquiry on its timeline; AC-14.3 approved shortlist is emailed to the mapped contacts and recorded on the timeline; AC-14.4 client with no contact blocks sending and the Super admin is asked to add one |
 
-### Fee calculator cases (must always pass)
+Some PRD acceptance rows are column-interleaved in the PDF; the scenario-to-result pairings above were reconstructed by meaning and should be re-read against the PRD pages when writing tests.
 
-| CTC | Fee | GST 18% | Invoice |
-|---|---|---|---|
-| Rs 12,00,000 | Rs 1,20,000 | Rs 21,600 | Rs 1,41,600 |
-| Any CTC where 10% is under Rs 50,000 | Rs 50,000 (minimum) | 18% of the fee | Fee plus GST |
+## Approval-gate tests
 
-Also test CGST plus SGST for a client in the same state, IGST otherwise, a revised offer recalculating the fee, and that no endpoint accepts a typed amount.
+The approval gates are columns 1 (ID review), 3 (Pre-screened), 5 (Voice interview done), 7 (Trial submitted) and 8 (Technical interview).
+
+- Only a Super admin can approve or decline at a gate. Ops, Interviewer and every other role are denied (API and UI).
+- Approve and decline are buttons; dragging a card across a gate does nothing.
+- A decline cannot be saved without a reason from the list; the note is optional.
+- Bulk approve and bulk decline work for a Super admin and write one audit entry per card.
+- An AI recommendation (Proceed or Do not proceed, Admit or Do not admit) never moves a card by itself.
+- No code path rejects a candidate automatically. Removed (expired link, missed trial deadline, second no-show, no ID re-upload in 14 days) is withdrawal, and Ops can reinstate it.
+- Not selected and Removed cards keep the full record and every score; nothing on the board deletes data.
+- ID review: Ask for a new upload keeps the card in ID review; Decline moves it to Not selected and sends the not-selected email.
+
+## Emails and neutral wording
+
+- Every stage move sends exactly one email automatically; every email in the FR-11 trigger table is tested with its recipient and message.
+- Anyone who does not move forward, or is removed, gets the same neutral message: "Currently, we don't have any openings or projects for you at the moment. Stay tuned, or you can apply later." Candidates are never told they failed a stage.
+- The not-selected email is sent no sooner than 24 hours after the candidate's last step. Use a controllable clock.
+- Candidates never see a score, recommendation, reason or the 3-month waiting period; during ID review they see only "Please wait. We'll get back to you on that."
+- Every email is logged on the card with time and delivery status, and appears as a dashboard notification. Replies land in an Ops inbox and attach to the card. A Super admin can edit email text without engineering.
+- Members not picked for a job receive no rejection email for that job (FR-8.6).
+
+## Shortlist link tests
+
+- The link needs no account, is unguessable, expires after 14 days (Admin setting), can be revoked by Ops, and logs every view.
+- Pages show only fields marked "Shown to companies" in FR-6. Scan responses and rendered pages for scores, rubric results, interview notes, compensation, nationality and the resume file; none may appear.
+- A withdrawn candidate disappears from the link (AC-9.5).
+- Interview with this person works from both the shortlist and profile pages; the match status becomes Interview requested.
+- Pages work on phone and desktop.
+- Sending is blocked when the client has no contact (AC-14.4); the timeline records link, job, recipients, time sent, delivery status and first view.
 
 ## Time-based behaviour
 
-Clocks and windows are tested with a controllable clock, not real waiting. Key values to cover:
+Clocks are tested with a controllable clock, not real waiting.
 
 | Behaviour | Value |
 |---|---|
-| Sign-in code | Valid 5 minutes, 3 attempts, resend after 30 seconds, at most 5 an hour |
-| Job approval to shortlist | 72 hours; Ops alert at 48 hours if fewer than 3 candidates are ready |
-| Offer answer | 72 hours, then the offer lapses |
+| Voice interview link | Window proposed 7 days; reminders proposed 3 days and 1 day before expiry; expired unused moves the card to Removed |
+| ID re-upload | One reminder after 7 days; Removed after 14 days |
+| Trial reminders | Proposed at the halfway point and 24 hours before the deadline |
+| Technical interview form | Due in 24 hours; reminder, then Ops alert at 48 hours |
+| Fitment | Taken within 24 hours; match closes after 48 hours |
+| Match response | One reminder at 48 hours without response, then No response |
 | Shortlist link | Expires after 14 days |
-| Match opt-in and job-fit | 24 hours each |
-| Invoice | Due in 7 days; reminders at 3 and 7 days overdue; Ops alert at 10 days |
-| Guarantee | 90 days; refund 75%, 50%, 25% by exit window |
-| Non-circumvention | 12 months from last introduction |
-| Quiet hours | No non-urgent messages from 9 pm to 8 am IST |
-| WhatsApp fallback | Email within 15 minutes of a failed delivery |
+| Not-selected email | No sooner than 24 hours after the last step |
+| Re-apply | 3 months from the decline |
 
 ## Row-level security and role tests
 
-For every table with an RLS policy, run a role matrix: Candidate, Client, Interviewer, Ops, Admin, plus an unauthenticated caller.
+For every table with an RLS policy, run a role matrix: Candidate, Community member, Ops, Super admin, Interviewer, Company viewer (token link), plus an unauthenticated caller.
 
-- A candidate cannot see other candidates, client names before opting in, or their own raw integrity flags.
-- An interviewer cannot see college or institution names, unassigned candidates or client data.
-- A client cannot see candidates not shortlisted for them, and cannot open a shortlist link from outside the company email domain (AC-6.13).
-- Only Ops and Admin can open ID images and recordings; every other attempt is denied and recorded (AC-11.3).
-- Ops cannot delete audit records or change a score or amount without an override record.
-- Expected and current CTC never appear as numbers in any client response.
+- A candidate sees no score, rubric or evaluation note, and a community member cannot see other members or company details before opting in.
+- An interviewer sees only assigned candidates' profile and repository, and no AI scores before submitting their form. They cannot see company data.
+- A company viewer sees only candidates on their link, and no scores, rubrics or resumes.
+- Ops cannot approve or decline a stage move and cannot delete a candidate record or a score.
+- Government ID images are visible only to Super admin, and every view is logged. Scores, notes and recordings are visible only to Ops, Super admin and the assigned interviewer.
+- Only Super admin can create, edit or see invoices.
+- The audit record cannot be edited.
 
 ## Fairness tests
 
-- Feature sets and prompts must not include institution, gender, age, religion, caste, location of origin or photo appearance (P6).
-- Requirements in a job description based on a protected attribute are removed, recorded and explained to the client (AC-6.9).
-- The monthly fairness report raises an alert when a stage pass rate for one group is more than 20% below the overall rate (AC-11.4).
-- Accent, grammar slips that do not affect meaning, and pace are never scored in the communication rubric.
+- No rubric, prompt or feature uses institution name, gender, age, religion, caste, nationality or photo to score a candidate (FR-10.6). Nationality only filters jobs by eligibility and is never shown to companies (D13).
+- Matching excludes a member whose engagement interest or location does not fit, with the reason shown.
 
 ## End to end and accessibility
 
-Playwright covers the main journeys per portal: candidate (sign-up to Vetted Profile), client (job request to offer to joining), interviewer (prep pack to verdict), Ops and Admin (queues, overrides, settings). Run axe on every page; candidate and client pages must meet WCAG 2.1 AA. Check the text-based interview alternative, mobile behaviour for notifications, booking and opt-ins, and low bandwidth (1 Mbps warning before an AI interview or defense).
-
-## Load targets
-
-| Target | Value |
-|---|---|
-| Availability | 99.5% monthly, measured 8 am to 11 pm IST |
-| Monthly volume (first 12 months) | 5,000 sign-ups, 1,500 AI interviews, 600 trials, 100 defenses |
-| Concurrency | 50 AI interviews at once |
-| AI reply latency | 2 seconds or less after the candidate finishes a sentence, 95% of the time |
-| Page content | Within 2 seconds on a typical Indian 4G connection |
-| CV results | Within 15 seconds for 95% of CVs |
-| Payment status | Updated within 15 minutes of payment |
-| Recovery | Service returns within 4 hours after an outage; no trial, recording, score or signed agreement is lost |
+Playwright covers the main journeys: candidate (sign-up with ID upload to Community), member (profile, preview, opt in and out), Ops and Super admin (board, gates, job intake, shortlist, invoices, leads), interviewer (form), company viewer (shortlist link, profile, interview request). Run axe on every page, including the public shortlist and profile pages and the landing page "I'm Hiring" form (name, email, phone required; spam protection; validated email and phone).
 
 ## Eval gates
 
-- Prompt, rubric or grader changes must pass the Promptfoo suite against golden datasets.
-- Graders run in shadow mode against human grading and go live only at Cohen's kappa of 0.6 or more.
-- Include adversarial cases: prompt-injection attempts (AC-2.6), a second voice (AC-2.5), non-English answers (AC-2.8) and noisy audio (AC-2.9).
+- Prompt, rubric or scorer changes run the Promptfoo suite against golden datasets.
+- Before an AI-scored rubric goes live, the AI's agreement with senior engineers' hand scores is checked (RT-10). The numeric bar is Not specified in the PRD.
+- Include adversarial cases: a candidate asking for scoring (AC-3.5), outside help such as a second voice, and cut-short interviews (AC-3.3).
+- Every score must store the rubric version used; changing a rubric must not change past scores.
 
 ## Testing with mock providers
 
-Every provider has an interface and a mock in `packages/adapters`: Anthropic Claude, LiveKit, Persona, AWS Rekognition, GitHub App, Razorpay, SES, WhatsApp BSP and a calendar provider. Test failure paths deliberately: Persona unavailable (AC-3.0.8), AI gateway or workspace provider down (AC-3.17), scoring unavailable (AC-2.13), refund to the client fails (AC-7.15). The expected behaviour is a safe pause, a message to the user and an Ops alert, never a silently skipped step. Razorpay is exercised in test mode during the MMP sprints.
+Every provider has an interface and a mock in `packages/adapters`: Claude, LiveKit, GitHub App, Razorpay, SES and a calendar provider. Test failure paths deliberately: the pre-screening engine unavailable (AC-2.3), a scorer or voice provider down, the calendar provider down during booking. The expected behaviour is a safe pause and an Ops alert, never a silently skipped step. Razorpay payment links are typed by the Super admin; test that no amount is calculated by the product. Persona, Rekognition, the gateway and WhatsApp are not part of this release.
 
 ## Release sign-off
 
-Before sign-off confirm all of these:
-
 - [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass.
 - [ ] Every PRD acceptance criterion in scope has a passing automated test or a recorded manual result.
-- [ ] RLS role matrix, fairness tests and money tests pass.
+- [ ] Approval-gate, RLS role matrix and fairness tests pass.
+- [ ] The shortlist link scan shows no scores, notes, compensation, nationality or resume.
 - [ ] Playwright with axe passes with no new accessibility violations.
-- [ ] Load run meets the targets for the release scope.
-- [ ] Eval gates pass for any changed prompt, rubric or grader.
+- [ ] Eval gates pass for any changed prompt, rubric or scorer.
 - [ ] Audit records and `track()` events verified for new write paths.
 - [ ] Open defects have an agreed severity and owner.
 - [ ] The [Launch security checklist](/docs/security/launch-security-checklist) is complete for production releases.

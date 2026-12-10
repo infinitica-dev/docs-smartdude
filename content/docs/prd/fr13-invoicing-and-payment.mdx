@@ -1,0 +1,38 @@
+---
+title: "FR-13 Invoicing and payment"
+description: "Manual invoices built by Super admin with a Razorpay payment link: FR-13.1 to FR-13.6 and AC-13.1 to AC-13.3."
+---
+
+<RoleBadge roles={["sde","ai","qa","mgmt"]} />
+
+A Super admin builds each invoice by hand in the product and sends the company a link to pay. The product does not calculate fees in this release.
+
+## Requirements
+
+| ID | Requirement |
+| --- | --- |
+| FR-13.1 | Super admin creates an invoice for a client and job from the CRM: line items (description and amount), tax, total, due date and notes. Every amount is typed by the Super admin. |
+| FR-13.2 | The Super admin writes the fee on each invoice and adds a Razorpay payment link for it. |
+| FR-13.3 | The invoice is emailed to the company contact as a page with the payment link, and can be downloaded as a PDF. |
+| FR-13.4 | Super admin marks an invoice Paid, Part paid or Cancelled, with the date and payment reference. Every change goes to the audit record. |
+| FR-13.5 | An invoices list shows every invoice with company, job, amount, due date and status. Overdue invoices are highlighted. |
+| FR-13.6 | Only Super admin can create, edit or see invoices. |
+
+## Acceptance criteria
+
+| # | Scenario | Expected result |
+| --- | --- | --- |
+| AC-13.1 | Super admin sends an invoice | Company contact gets the email with the payment link; status Sent |
+| AC-13.2 | Due date passes unpaid | Invoice highlighted as Overdue for the Super admin |
+| AC-13.3 | Super admin edits a sent invoice | Company gets the revised invoice; old version kept in the audit record |
+
+## Related
+
+- [FR-14 Company leads and CRM](/docs/prd/fr14-company-leads-and-crm)
+- [FR-11 Emails and notifications](/docs/prd/fr11-emails-and-notifications)
+- [Decisions](/docs/prd/decisions) (D10, D17)
+- [Invoicing and payments architecture](/docs/architecture/invoicing-and-payments)
+- [ADR 0006 Manual invoicing and principle P2](/docs/adr/0006-manual-invoicing-and-principle-p2)
+- [Leads, CRM and invoicing (knowledge base)](/docs/knowledge-base/15-leads-crm-and-invoicing)
+
+Source: Ingested from the PRD dated Dec 9, 2026, section FR-13 Invoicing and payment.

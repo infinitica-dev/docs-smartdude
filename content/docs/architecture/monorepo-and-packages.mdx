@@ -1,20 +1,22 @@
 ---
 title: "Monorepo and packages"
-description: "The pnpm + Turborepo layout: apps, services and shared packages, dependency direction rules, the four web route groups and the everyday commands."
+description: "The pnpm + Turborepo layout: apps, services and shared packages, which are used in this release, dependency rules, web route groups and everyday commands."
 ---
 
 <RoleBadge roles={["sde", "ai", "qa"]} />
 
-SmartDude lives in one **pnpm workspaces + Turborepo** monorepo on Node 22 with TypeScript 5 in strict mode. Lint and format use Biome. See [frameworks and versions](/docs/architecture/frameworks-and-versions) for the full tooling table.
+SmartDude lives in one **pnpm workspaces + Turborepo** monorepo on Node 22 with TypeScript 5 in strict mode. Lint and format use Biome. See [frameworks and versions](/docs/architecture/frameworks-and-versions).
+
+The structure below is the baseline v1.0 structure and is unchanged. Where a workspace is not used by the Dec 9, 2026 PRD this is marked; see [release scope vs baseline](/docs/architecture/release-scope-vs-baseline).
 
 ## Layout
 
 ```text
 apps/
-  web/        Next.js 16 portals (four route groups)
+  web/        Next.js 16 portals
   api/        NestJS 12 on Fastify, one module per domain
   workers/    BullMQ jobs on Redis
-  gateway/    Fastify AI proxy for work trials
+  gateway/    Fastify AI proxy for work trials (present in baseline, not used this release)
 services/
   ai/         Python 3.12, FastAPI
   voice/      LiveKit Agents (Python)
@@ -29,33 +31,33 @@ packages/
 
 ## Apps and services
 
-| Path | Tech | Responsibility |
-|---|---|---|
-| `apps/web` | Next.js 16 App Router, React 19, Tailwind v4, shadcn/ui, TanStack Query, React Hook Form + Zod | The four portals. |
-| `apps/api` | NestJS 12 on Fastify, Drizzle ORM | All business logic. OpenAPI at `/api/docs`. See [API domain modules](/docs/architecture/api-domain-modules). |
-| `apps/workers` | BullMQ on Redis | Clocks, reminders, quiet hours, webhooks, data retention. See [notifications and workers](/docs/architecture/notifications-and-workers). |
-| `apps/gateway` | Fastify | AI proxy for work trials and activity capture. See [work trial and gateway](/docs/architecture/work-trial-and-gateway). |
-| `services/ai` | Python 3.12, FastAPI | CV parsing, trial grading, consistency engine, question generation, job description to job profile, summaries, evals. See [AI architecture](/docs/architecture/ai-architecture). |
-| `services/voice` | LiveKit Agents (Python) | Entry interview, session Q&A, job-fit interview. See [voice interviewers](/docs/architecture/voice-interviewers). |
+| Path | Tech | Responsibility | This release |
+|---|---|---|---|
+| `apps/web` | Next.js 16 App Router, React 19, Tailwind v4, shadcn/ui, TanStack Query, React Hook Form + Zod | The portals. | Used |
+| `apps/api` | NestJS 12 on Fastify, Drizzle ORM | All business logic. OpenAPI at `/api/docs`. See [API domain modules](/docs/architecture/api-domain-modules). | Used |
+| `apps/workers` | BullMQ on Redis | Deadlines, reminders, expiries, delayed emails. See [notifications and workers](/docs/architecture/notifications-and-workers). | Used |
+| `apps/gateway` | Fastify | AI proxy for work trials and activity capture. | **Not used** (D7: no workspace or AI gateway) |
+| `services/ai` | Python 3.12, FastAPI | CV reading, pre-screening, trial report, job description reading, match scoring, summaries, evals. See [AI architecture](/docs/architecture/ai-architecture). | Used |
+| `services/voice` | LiveKit Agents (Python) | Screening and fitment interviews. See [voice and scheduler agents](/docs/architecture/voice-and-scheduler-agents). | Used |
 
 ## Shared packages
 
-| Package | Contents |
-|---|---|
-| `packages/contracts` | Zod 4 schemas and types for every entity, DTO and event; the state machines; the money calculator. **The single source of truth between teams.** |
-| `packages/db` | Drizzle schema, migrations and RLS policies. |
-| `packages/adapters` | One interface plus a mock for every provider, with Effect at these edges. See [providers and adapters](/docs/architecture/providers-and-adapters). |
-| `packages/ui` | The shadcn-based design system used by `apps/web`. |
-| `packages/config` | Shared TypeScript, Biome and environment configuration. |
-| `packages/testing` | Factories, fixtures and MSW handlers. |
+| Package | Contents | This release |
+|---|---|---|
+| `packages/contracts` | Zod 4 schemas and types for every entity, DTO and event; the state machines; the money calculator. **The single source of truth between teams.** | Used. The money calculator is not used because FR-13 amounts are typed. |
+| `packages/db` | Drizzle schema, migrations and RLS policies. | Used |
+| `packages/adapters` | One interface plus a mock for every provider, with Effect at these edges. See [providers and adapters](/docs/architecture/providers-and-adapters). | Used for Claude, LiveKit, GitHub App, Razorpay (links), SES and the calendar or scheduler. Persona, Rekognition and WhatsApp adapters are not built. |
+| `packages/ui` | The shadcn-based design system. | Used |
+| `packages/config` | Shared TypeScript, Biome and environment configuration. | Used |
+| `packages/testing` | Factories, fixtures and MSW handlers. | Used |
 
 ## Dependency direction rules
 
-1. **Contracts first.** `packages/contracts` is the root of the graph. Every other workspace may depend on it; it depends on no app or other internal package. A change starts there (principle P9, see [design principles](/docs/architecture/design-principles)).
-2. **Apps depend on packages, never the reverse.** Nothing under `packages/*` imports from `apps/*` or `services/*`.
+1. **Contracts first.** `packages/contracts` is the root of the graph. A change starts there (principle P9, see [design principles](/docs/architecture/design-principles)).
+2. **Apps depend on packages, never the reverse.**
 3. **Apps do not import each other.** Cross-app communication goes through HTTP, queues or the database, typed by contracts.
-4. **Provider access goes through adapters.** Application code calls the `packages/adapters` interface, never a provider SDK directly (principle P5).
-5. **Python services mirror the contracts.** The Python services are outside the TypeScript package graph. They exchange data with the TypeScript side through the shapes defined in `packages/contracts`.
+4. **Provider access goes through adapters** (principle P5).
+5. **Python services mirror the contracts.** They exchange data with the TypeScript side through the shapes defined in `packages/contracts`.
 
 ```mermaid
 flowchart TD
@@ -63,12 +65,11 @@ flowchart TD
   DB["packages/db"]
   AD["packages/adapters"]
   UI["packages/ui"]
-  CF["packages/config"]
   T["packages/testing"]
   WEB["apps/web"]
   API["apps/api"]
   WK["apps/workers"]
-  GW["apps/gateway"]
+  GW["apps/gateway<br/>(not used this release)"]
 
   DB --> C
   AD --> C
@@ -85,18 +86,20 @@ flowchart TD
   GW --> AD
 ```
 
-All workspaces also use `packages/config` for shared TypeScript, Biome and env config (edges omitted for clarity), and test code uses `packages/testing`. The edges above are the intended direction; the rules in the list are what to enforce in review.
+All workspaces also use `packages/config` (edges omitted), and test code uses `packages/testing`.
 
-## The four route groups of apps/web
+## Route groups of apps/web
 
-| Route group | Portal | Role |
+The baseline defined four route groups. The Dec 9 PRD needs different surfaces; the mapping below is **proposed** and needs confirmation (see [release scope vs baseline](/docs/architecture/release-scope-vs-baseline)).
+
+| Baseline route group | Baseline role | This release (proposed) |
 |---|---|---|
-| `(candidate)` | Candidate portal | Candidate |
-| `(client)` | Client portal | Client |
-| `(interviewer)` | Interviewer console | Interviewer |
-| `(ops)` | Ops console | Ops and Admin (both use this group) |
+| `(candidate)` | Candidate | Candidate and Community member dashboard (profile, matches, opt in or out) |
+| `(client)` | Client | Not a portal. Company viewers have no account; they use public shortlist and profile pages opened by link (D8). |
+| `(interviewer)` | Interviewer | Interviewer console: assigned candidates, repository, evaluation form |
+| `(ops)` | Ops and Admin | Ops board and Super admin screens |
 
-Five roles exist (Candidate, Client, Interviewer, Ops, Admin); the table shows four groups because Ops and Admin share `(ops)`. Role access is enforced by the API and by Postgres row-level security, not only by route group. See [RLS and access](/docs/database/rls-and-access).
+Role access is enforced by the API and by Postgres row-level security, not only by route group. See [RLS and access](/docs/database/rls-and-access).
 
 ## Commands
 

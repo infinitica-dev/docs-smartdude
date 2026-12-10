@@ -1,124 +1,74 @@
 ---
 title: "Start here"
-description: "SmartDude in 60 seconds, reading paths for each role, a key-numbers cheat sheet and a map of every chapter."
+description: "SmartDude in 60 seconds, how this knowledge base works, reading paths and the rules everyone must know."
 ---
 
-<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
-
-Welcome to the SmartDude Knowledge Base. It is the plain-language manual for the whole team: engineers, QA, operations, management and new joiners. It explains what the product does and why, in words anyone can follow, and points to the precise specification whenever you need the exact rule.
+<RoleBadge roles={["sde","ai","qa","mgmt"]} />
 
 ## SmartDude in 60 seconds
 
-SmartDude is a **Talent-as-a-Service** platform that supplies companies with vetted, AI-native engineers on demand. In the first release (the MMP, minimum marketable product) a company in India can hire a work-vetted JavaScript or Java engineer directly onto its own payroll.
+SmartDude is a Talent-as-a-Service platform. An engineer applies once and passes four gated stages: pre-screening, a voice interview, a work trial and a technical interview. A Super admin approves each move, and ID review comes first. The engineer then joins the SmartDude community.
 
-1. A **candidate** signs up, takes a short AI voice interview, passes a government ID check, does a 3-4 hour unpaid **work trial** with AI tools, answers questions about their own trial session, and finally explains and changes their own code in a **live defense** with a human interviewer. This happens once.
-2. Passing creates a **Vetted Profile**, the only record the matching engine uses.
-3. A **client** (a company) asks for talent by skill ("a React developer, Mid level") or by role ("a Back-End developer, Senior").
-4. Ops approves the request. Within **72 hours** the client receives **3 vetted candidates** per opening, interviews only them, and makes an offer.
-5. When the hire joins, the product calculates the **placement fee** (10% of first-year CTC, minimum Rs 50,000, plus 18% GST) and collects it through Razorpay. A **90-day replacement guarantee** protects the client.
-6. Candidates are never charged anything, at any stage.
+When a company sends us a job, we match community members to it and check their fit with a short voice interview. We then share one private link to the best profiles. The aim is to share matched profiles within 48 to 72 hours of a Super admin approving the job. We never promise a number of candidates.
 
-```mermaid
-flowchart LR
-  A["Candidate vetted once"] --> B["Vetted Profile"]
-  C["Client asks by skill or role"] --> D["Ops approves the Job Profile"]
-  B --> E["Matching"]
-  D --> E
-  E --> F["3 candidates within 72 hours"]
-  F --> G["Interview, offer, joining"]
-  G --> H["Placement fee via Razorpay"]
-  G --> I["30/60/90-day ratings"]
-  I -.-> E
-```
+## This knowledge base is the source of truth
 
-## Who reads what
+The product requirements arrive as PRD PDFs. Each PDF is a versioned input that is ingested into this knowledge base. The requirements themselves are not versioned. Often only the flow changes between PDFs.
 
-| If you are... | Start with | Then read |
-|---|---|---|
-| New to the team, any role | [The product](/docs/knowledge-base/01-the-product) | [Core concepts](/docs/knowledge-base/02-core-concepts), [Glossary](/docs/knowledge-base/21-glossary) |
-| Engineer (SDE) | [Platform architecture, conceptual](/docs/knowledge-base/18-platform-architecture-conceptual) | [System architecture](/docs/architecture/system-architecture), [SDE role page](/docs/roles/sde) |
-| AI engineer | [The AI entry interview](/docs/knowledge-base/06-the-ai-entry-interview) | [Id check and work trial](/docs/knowledge-base/07-id-check-and-work-trial), [AI architecture](/docs/architecture/ai-architecture), [AI role page](/docs/roles/ai) |
-| QA | [The candidate journey](/docs/knowledge-base/04-the-candidate-journey) | [Lifecycles at a glance](/docs/knowledge-base/15-lifecycles-at-a-glance), [Requirement map](/docs/knowledge-base/22-appendix-a-requirement-map), [QA SOP](/docs/operations/qa-sop), [QA role page](/docs/roles/qa) |
-| Operations | [The Ops console](/docs/knowledge-base/14-the-ops-console) | [When things go wrong](/docs/knowledge-base/16-when-things-go-wrong), [Placement fee, payments and guarantee](/docs/knowledge-base/12-placement-fee-payments-and-guarantee) |
-| Management | [The product](/docs/knowledge-base/01-the-product) | [Roadmap](/docs/knowledge-base/19-roadmap-and-what-follows), [Managing role page](/docs/roles/managing), [Delivery plan](/docs/planning/delivery-plan) |
+After an ingest, the pages here are authoritative. A later PRD version is merged into them. It does not replace them. How that works is described in [Knowledge base governance](/docs/operations/knowledge-base-governance).
+
+The current ingest is the PRD dated Dec 9, 2026. The earlier Dec 7 draft is kept only as history. See [What changed since Dec 7](/docs/knowledge-base/25-appendix-c-what-changed-since-dec-7).
+
+## Key rules cheat sheet
+
+| Rule | What it means |
+| --- | --- |
+| Super admin approves every move | No card moves forward by itself. Approval is a button, never a drag. |
+| No automatic rejection | AI scores and recommends. A Super admin decides. |
+| Nothing is deleted | A candidate who does not move forward keeps their record, scores and history. Only the candidate's own lawful deletion request removes data. |
+| Scores are never shown | Candidates and companies never see scores, rubrics or evaluation notes. |
+| 48 to 72 hour aim | Counted from Super admin approval of a job. No promise of a number of candidates. |
+| ID check is manual | A Super admin looks at every government ID. No third-party service. |
+| Invoices are manual | A Super admin types each amount and adds a payment link. Nothing is calculated automatically. |
+| Missed deadlines mean Removed | An expired link, a missed trial deadline or a second interview no-show moves the card to Removed. Ops can reinstate it. |
 
 ## Reading paths
 
-<Tabs items={["Whole journey", "Money path", "Trust and safety"]}>
-<Tab value="Whole journey">
+<Cards>
+  <Card title="New to the product" href="/docs/knowledge-base/01-the-product" description="What SmartDude is, goals, principles, tracks and scope." />
+  <Card title="Following a candidate" href="/docs/knowledge-base/04-the-candidate-journey" description="The board, every column, and the rules between them." />
+  <Card title="Following a job" href="/docs/knowledge-base/10-jobs-and-matching" description="From job intake to matching, fitment and the shortlist link." />
+  <Card title="Building it" href="/docs/knowledge-base/19-platform-architecture-conceptual" description="How the platform is put together." />
+</Cards>
 
-Follow the product in the order a candidate and a client experience it.
+## Chapter map
 
-1. [The product](/docs/knowledge-base/01-the-product) and [Core concepts](/docs/knowledge-base/02-core-concepts)
-2. [Who uses the platform](/docs/knowledge-base/03-who-uses-the-platform)
-3. [The candidate journey](/docs/knowledge-base/04-the-candidate-journey), then chapters 05 to 09
-4. [How a client hires](/docs/knowledge-base/10-how-a-client-hires) and [Matching and shortlists](/docs/knowledge-base/11-matching-and-shortlists)
-5. [Placement fee, payments and guarantee](/docs/knowledge-base/12-placement-fee-payments-and-guarantee) and [After the hire](/docs/knowledge-base/13-after-the-hire-and-outcomes)
+| Chapter | Topic |
+| --- | --- |
+| [01 The product](/docs/knowledge-base/01-the-product) | What it is, goals, principles, tracks, scope |
+| [02 Core concepts](/docs/knowledge-base/02-core-concepts) | The words used everywhere |
+| [03 Who uses the platform](/docs/knowledge-base/03-who-uses-the-platform) | Six roles, can and cannot |
+| [04 The candidate journey](/docs/knowledge-base/04-the-candidate-journey) | Board columns and journey rules |
+| [05 Sign-up and government ID](/docs/knowledge-base/05-sign-up-and-government-id) | Sign-up and manual ID review |
+| [06 Pre-screening and voice interview](/docs/knowledge-base/06-pre-screening-and-voice-interview) | The first scoring stages |
+| [07 The work trial](/docs/knowledge-base/07-the-work-trial) | Task, repository and pull request |
+| [08 Technical interview and community](/docs/knowledge-base/08-technical-interview-and-community) | Final gate and admission |
+| [09 Community profile and dashboard](/docs/knowledge-base/09-community-profile-and-dashboard) | Member profile and matches |
+| [10 Jobs and matching](/docs/knowledge-base/10-jobs-and-matching) | Job intake and match scores |
+| [11 Fitment interview and shortlist link](/docs/knowledge-base/11-fitment-interview-and-shortlist-link) | Final picks and the company view |
+| [12 Rubrics and research](/docs/knowledge-base/12-rubrics-and-research) | Where scores come from |
+| [13 Emails and notifications](/docs/knowledge-base/13-emails-and-notifications) | Every automatic email |
+| [14 The Ops board](/docs/knowledge-base/14-the-ops-board) | Working the board |
+| [15 Leads, CRM and invoicing](/docs/knowledge-base/15-leads-crm-and-invoicing) | Company side |
+| [16 Lifecycles at a glance](/docs/knowledge-base/16-lifecycles-at-a-glance) | One-page summaries |
+| [17 When things go wrong](/docs/knowledge-base/17-when-things-go-wrong) | Failure cases |
+| [18 Security, privacy and compliance](/docs/knowledge-base/18-security-privacy-and-compliance) | Data handling |
+| [19 Platform architecture](/docs/knowledge-base/19-platform-architecture-conceptual) | Conceptual architecture |
+| [20 Roadmap](/docs/knowledge-base/20-roadmap-and-what-follows) | What follows |
+| [21 FAQ](/docs/knowledge-base/21-frequently-asked-questions) | Common questions |
+| [22 Glossary](/docs/knowledge-base/22-glossary) | Terms |
+| [23 Appendix A](/docs/knowledge-base/23-appendix-a-requirement-map) | Requirement map |
+| [24 Appendix B](/docs/knowledge-base/24-appendix-b-analytics-events) | Analytics events |
+| [25 Appendix C](/docs/knowledge-base/25-appendix-c-what-changed-since-dec-7) | What changed since Dec 7 |
 
-</Tab>
-<Tab value="Money path">
-
-1. [How a client hires](/docs/knowledge-base/10-how-a-client-hires)
-2. [Placement fee, payments and guarantee](/docs/knowledge-base/12-placement-fee-payments-and-guarantee)
-3. [Money and billing engine](/docs/architecture/money-and-billing-engine)
-4. [Full requirements FR-7](/docs/prd/fr7-placement-fee-and-guarantee)
-
-</Tab>
-<Tab value="Trust and safety">
-
-1. [The AI entry interview](/docs/knowledge-base/06-the-ai-entry-interview)
-2. [Automatic screening and defense](/docs/knowledge-base/08-automatic-screening-and-defense)
-3. [Security, privacy and compliance](/docs/knowledge-base/17-security-privacy-and-compliance)
-4. [Threat model](/docs/security/threat-model)
-
-</Tab>
-</Tabs>
-
-## Key numbers cheat sheet
-
-| Topic | Number | Where it comes from |
-|---|---|---|
-| Shortlist promise | 3 vetted candidates within 72 hours of job approval | Goals; FR-6 |
-| Job approval by Ops | Within 1 working day | FR-6.3 |
-| Placement fee | 10% of first-year CTC, minimum Rs 50,000, plus 18% GST (proposed defaults) | FR-7 |
-| Fee example | Offered CTC Rs 12,00,000 gives Rs 1,20,000 + Rs 21,600 GST = Rs 1,41,600 | FR-7 |
-| Payment due | 7 days after the invoice | FR-7.2 |
-| Guarantee | 90 days from joining (proposed default) | FR-7 |
-| Refund scale | Left in days 1-30: 75%, days 31-60: 50%, days 61-90: 25% | FR-7 |
-| Non-circumvention | 12 months after the last introduction | FR-7 |
-| Sign-in code | Valid 5 minutes, 3 attempts, resend after 30 seconds, 5 per hour | FR-1.5 |
-| CV file | PDF or DOCX, up to 5 MB, results in 15 seconds for 95% of CVs | FR-1.9 |
-| AI entry interview | 20-30 minutes, six dimensions scored 1-5 | FR-2 |
-| Work trial | 3-4 hours of work in a 48-hour window, unpaid | FR-3 |
-| Session Q&A | 10 minutes, taken within 72 hours | FR-3A |
-| Live defense | 35-minute script, rubric within 2 hours | FR-4 |
-| Re-vetting | After 12 months | FR-5 |
-| Opt-in and job-fit | 24 hours to opt in, 10-15 minute job-fit interview | FR-6 |
-| Shortlist link | Expires after 14 days | FR-6 |
-| Retry waits | 90 days (Not now, below threshold), 30 days (not submitted), 6 months (defense Fail) | Journey |
-| Candidate cost | None, ever | Non-goals |
-
-## The chapter map
-
-| Part | Chapters |
-|---|---|
-| The product | [01 The product](/docs/knowledge-base/01-the-product), [02 Core concepts](/docs/knowledge-base/02-core-concepts), [03 Who uses the platform](/docs/knowledge-base/03-who-uses-the-platform) |
-| The candidate side | [04 The candidate journey](/docs/knowledge-base/04-the-candidate-journey), [05 Sign-up and sign-in](/docs/knowledge-base/05-sign-up-and-sign-in), [06 The AI entry interview](/docs/knowledge-base/06-the-ai-entry-interview), [07 Id check and work trial](/docs/knowledge-base/07-id-check-and-work-trial), [08 Automatic screening and defense](/docs/knowledge-base/08-automatic-screening-and-defense), [09 The Vetted Profile](/docs/knowledge-base/09-the-vetted-profile) |
-| The client side | [10 How a client hires](/docs/knowledge-base/10-how-a-client-hires), [11 Matching and shortlists](/docs/knowledge-base/11-matching-and-shortlists), [12 Placement fee, payments and guarantee](/docs/knowledge-base/12-placement-fee-payments-and-guarantee), [13 After the hire and outcomes](/docs/knowledge-base/13-after-the-hire-and-outcomes) |
-| Running the platform | [14 The Ops console](/docs/knowledge-base/14-the-ops-console), [15 Lifecycles at a glance](/docs/knowledge-base/15-lifecycles-at-a-glance), [16 When things go wrong](/docs/knowledge-base/16-when-things-go-wrong), [17 Security, privacy and compliance](/docs/knowledge-base/17-security-privacy-and-compliance) |
-| Engineering and planning | [18 Platform architecture, conceptual](/docs/knowledge-base/18-platform-architecture-conceptual), [19 Roadmap and what follows](/docs/knowledge-base/19-roadmap-and-what-follows) |
-| Reference | [20 FAQ](/docs/knowledge-base/20-frequently-asked-questions), [21 Glossary](/docs/knowledge-base/21-glossary), [22 Requirement map](/docs/knowledge-base/22-appendix-a-requirement-map), [23 Analytics events](/docs/knowledge-base/23-appendix-b-analytics-events) |
-
-## Beyond the Knowledge Base
-
-| Section | What it holds |
-|---|---|
-| [PRD](/docs/prd/overview) | The full product requirements, the source of truth for behaviour |
-| [Architecture](/docs/architecture/system-architecture) | How the system is built |
-| [Database](/docs/database/data-model), [API](/docs/api/overview), [Security](/docs/security/data-classification) | Engineering references |
-| [Operations](/docs/operations/team) | Team, branching, incident response, release history |
-| [Production](/docs/production/release-runbook) | Release runbook |
-| [ADRs](/docs/adr/0001-frameworks-and-versions) | Recorded architecture decisions |
-
-> [!NOTE]
-> The Knowledge Base explains. The PRD decides. If a Knowledge Base page ever seems to disagree with the PRD, the PRD wins; please raise it using the process in [Knowledge base governance](/docs/operations/knowledge-base-governance).
+Source: ingested from the PRD dated Dec 9, 2026, sections Overview, Goals, Principles and Decisions.

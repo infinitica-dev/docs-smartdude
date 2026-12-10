@@ -1,126 +1,33 @@
 ---
 title: "Who uses the platform"
-description: "The five roles (Candidate, Interviewer, Ops, Client user, Admin), what each can and cannot do, and how access is protected."
+description: "The six roles, what each can and cannot do, and how people sign in."
 ---
 
-<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+<RoleBadge roles={["sde","ai","qa","mgmt"]} />
 
-Full requirements: [Roles and glossary](/docs/prd/roles-and-glossary). Roles are also enforced in the data layer; see [RLS and access](/docs/database/rls-and-access).
+## The six roles
 
-Five roles use the product, and each sees only what its row allows. **Every role signs in the same way**: email and password or Google, then a one-time code, with one active device at a time (see [Sign-up and sign-in](/docs/knowledge-base/05-sign-up-and-sign-in)).
+| Role | Who | Can | Cannot |
+| --- | --- | --- | --- |
+| Candidate | An engineer applying to join | Sign up, take interviews, do the work trial, edit their profile, opt in or out of matched jobs | See any score, rubric or evaluation note |
+| Community member | A candidate who passed every stage | Everything a candidate can, plus receive job matches | See other members or company details before opting in |
+| Ops | Internal team member | See the board and every candidate record, add notes, resend invites, assign tasks and interviewers, manage leads and clients, enter jobs, build shortlists | Approve or decline a stage move |
+| Super admin | Founder or designated lead | Everything Ops can, plus approve or decline every stage move, admit members to the community, verify government IDs, build invoices, manage rubrics, tracks, task pools and settings | Delete a candidate record or a score |
+| Interviewer | Senior engineer running technical interviews | See assigned candidates' profile and repository, review the code, run the interview, submit the evaluation form | See other candidates, AI scores before submitting, or company data |
+| Company viewer | Hiring contact at a client company | Open the shortlist link, view profiles, request an interview, pay an invoice through its link | See scores, rubrics, resumes, or candidates not on their link |
 
-```mermaid
-flowchart TD
-  C["Candidate"] -->|"vetted once"| P["Vetted pool"]
-  I["Interviewer"] -->|"runs defenses"| P
-  CL["Client user"] -->|"asks for talent"| O["Ops"]
-  O -->|"approves jobs, picks 3"| S["Shortlist"]
-  P --> S
-  S --> CL
-  A["Admin"] -->|"settings, pool, terms"| O
-```
+The PRD table lists opting in or out of matched jobs under Candidate. In practice matches go to Community members, as the Community member row says.
 
-## The five roles at a glance
+## Sign-in rules
 
-| Role | Who | Main purpose |
-|---|---|---|
-| Candidate | An engineer joining the pool | Get vetted once, be matched to jobs, accept an offer |
-| Interviewer | A part-time senior engineer running defenses | Judge the candidate's own work and identity |
-| Ops | An internal team member | Run the pipeline: reviews, approvals, picks, credits and refunds |
-| Client user | A hiring manager or founder at a client company | Request talent, review shortlists, hire, pay |
-| Admin | Founder or designated lead | Everything Ops can, plus configuration |
+- All internal roles (Ops, Super admin, Interviewer) sign in with email and a one-time code.
+- Candidates sign up and sign in with email, or Google, and a one-time code (FR-1.1).
+- Company viewers have no account. They use the private shortlist link only (FR-9).
 
-## Candidate
+## Who sees what
 
-| Can | Cannot |
-|---|---|
-| Manage their own profile | See other candidates |
-| Take interviews and the work trial | See client names before opting in |
-| Book their defense | See their own raw integrity flags |
-| Opt in to matches | |
-| Accept offers | |
-| See their own feedback | |
-| Export or delete their own data | |
+Scores, rubric results, interview notes and recordings are visible only to Ops, Super admin and the assigned interviewer. Government ID images are visible only to a Super admin, and every view is logged. Only a Super admin can create, edit or see invoices.
 
-A candidate can edit notice period, city, work mode, expected CTC and claimed skills at any time. They cannot edit vetted fields (level, vetted skills, scores).
+See also [Security, privacy and compliance](/docs/knowledge-base/18-security-privacy-and-compliance) and [Users and roles (PRD)](/docs/prd/users-and-roles).
 
-## Interviewer
-
-| Can | Cannot |
-|---|---|
-| See assigned candidates' prep packs | See college or institution names |
-| Run defenses | See unassigned candidates |
-| Submit the rubric and verdict | See client data |
-| See their own completed-defense log | |
-
-Interviewers see only "ID verified" and the verified photo, never the ID images. College and institution names, grades, resume prestige signals and social-profile photos are hidden on purpose so the interviewer judges the work, not the background. Interviewers declare conflicts (same institution, personal relationship, prior contact); a conflicted interviewer is never assigned.
-
-## Ops
-
-| Can | Cannot |
-|---|---|
-| See all candidates, jobs and placements | Delete audit records |
-| Approve Job Profiles | Change a score or amount without an override record |
-| Pick shortlists | |
-| Resolve flags | |
-| Issue credits and refunds | |
-| Override decisions with a reason | |
-
-Ops works from the [Ops console](/docs/knowledge-base/14-the-ops-console), with timed queues for identity reviews, Human review items, flags, job approvals, shortlist picks, appeals, invoices, refunds and joining confirmations. Only Ops and Admin can see ID images and recordings, and every access is logged.
-
-## Client user
-
-| Can | Cannot |
-|---|---|
-| Submit jobs | See candidates not shortlisted for them |
-| Open shortlist links | Contact candidates outside the platform before the hire |
-| Book interviews | Delete audit records |
-| Make offers | |
-| Confirm joining | |
-| Pay invoices | |
-| Request replacements | |
-
-Shortlist links open only for signed-in users from the client's company email domain. Clients and candidates message only through the product until the offer is accepted; contact details are shared at acceptance.
-
-## Admin
-
-Everything Ops can do, plus the settings that shape the product, without engineering help:
-
-| Admin controls |
-|---|
-| Skills, roles, tracks and levels (lists that can be extended without changing the flow) |
-| Pass thresholds |
-| Matching weights |
-| Fee percentage and minimum fee |
-| Guarantee days and refund scale |
-| Trial template rotation |
-| The interviewer pool |
-
-Every settings change is recorded and takes effect only for new decisions; past decisions are unchanged.
-
-## What no role can do
-
-| Rule | Reason |
-|---|---|
-| Delete audit records | The audit trail is unchangeable |
-| Type an amount by hand | Every fee, GST amount, credit and refund is calculated by the product |
-| Override a score, level, status or fee without a written reason | Overrides require a reason and show who made them and when |
-| Reject a candidate through automation alone | Every rejection has a human check, a reason category and an appeal |
-
-## Who sees what, across the pipeline
-
-| Data | Candidate | Interviewer | Ops and Admin | Client user |
-|---|---|---|---|---|
-| Own profile and score summaries | Yes | n/a | Yes | n/a |
-| Raw integrity flags | No | Flagged commits and topics in the prep pack | Yes | No |
-| ID images | No | No ("ID verified" and photo only) | Yes | No |
-| Recordings | Not specified in the PRD | Not specified in the PRD beyond the defense they run | Yes (every access logged) | No |
-| Education (college or institution) | Own | Hidden | Yes | Hidden until the client books an interview |
-| Current and expected CTC | Own | No | Yes | Never as numbers; used only to filter by budget |
-| Client names | After opting in | No | Yes | Own company |
-
-See [Vetted Profile](/docs/knowledge-base/09-the-vetted-profile) for exactly what a client sees on a shortlist and [Security, privacy and compliance](/docs/knowledge-base/17-security-privacy-and-compliance) for the access rules.
-
-## Role pages for the team
-
-The documentation also has pages for the four internal working roles: [SDE](/docs/roles/sde), [AI](/docs/roles/ai), [QA](/docs/roles/qa) and [Managing](/docs/roles/managing). Those describe how the team works, not the product roles above.
+Source: ingested from the PRD dated Dec 9, 2026, section Users and roles.

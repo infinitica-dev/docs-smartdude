@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.0] - 2026-12-10 (PRD Dec 9 ingest)
+
+### Changed
+- **Knowledge base re-based on the PRD dated Dec 9, 2026.** The new PRD is a different release scope from the Dec 7 draft: gated vetting where a Super admin approves every stage move on an Ops board, a community of vetted members, manual government ID review, a work trial in the candidate's own editor handed in as a pull request, a technical interview, job intake and match scoring, a fitment voice interview, a private shortlist link and profile pages for companies, manual invoicing with a payment link, an "I'm Hiring" leads CRM, rubrics with research tickets RT-1 to RT-10, and decisions D1-D18.
+- Knowledge Base rewritten as 26 chapters (adds appendix C: what changed since Dec 7). PRD section rewritten as spec pages for BD-1..BD-7 and FR-1 to FR-14 with all acceptance criteria.
+- Architecture, ADRs, database, API, security, operations, planning and role playbooks updated. New pages: `architecture/release-scope-vs-baseline`, `architecture/ops-board-and-approvals`, ADR 0005 (release scope) and ADR 0006 (manual invoicing and principle P2), both Proposed pending confirmation.
+- **The knowledge base is now the source of truth.** The versioned PRD PDF is ingested into the KB; requirements are not versioned (see governance).
+
+### Moved
+- Dec 7 draft items that the Dec 9 PRD does not restate (Persona ID check, live defense, fee engine and guarantee, contract drafts, NFRs, metrics) are kept under `/docs/prd/dec-7-draft` for confirmation.
+
+---
+
 ## [1.0.0] - 2026-12-09 (Initial SmartDude release)
 
 ### Added

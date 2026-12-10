@@ -1,0 +1,126 @@
+---
+title: "Roadmap and what follows"
+description: "What is in the Dec 9 release, what is out of scope, the open research tickets, decisions D1 to D18, and what the Dec 7 draft had that is not in this release."
+---
+
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+
+This chapter says what the release defined by the PRD dated Dec 9, 2026 includes, what it deliberately leaves out, which work is still open (the research tickets), and which decisions are already taken. The PRD contains no sprint plan, so this chapter gives no dates. For the delivery view see the [delivery plan](/docs/planning/delivery-plan).
+
+## What is in this release
+
+Smartdude vets engineers once through a gated, rubric-based process, keeps them in a community, matches them to company jobs and shares a clean profile link with the company.
+
+| Area | In this release |
+|---|---|
+| Candidate vetting | Sign-up with CV, GitHub, LinkedIn and government ID (front and back); ID review; pre-screening engine; voice interview of 10 to 15 minutes; work trial in the candidate's own editor, handed in as a pull request; technical interview by a senior engineer; admission to the Community |
+| Human control | Every stage move is approved by a Super admin (D1). No candidate is rejected automatically (D2). Nothing is deleted when a candidate does not move forward (D3) |
+| Ops board | One Kanban board with nine columns plus Not selected, Removed and On hold. Columns 1, 3, 5, 7 and 8 are approval gates |
+| Community and dashboard | Editable profile prefilled from the CV, preview as a company sees it, matched jobs with Opt in and Opt out, pause matches |
+| Jobs and matching | Job intake from a pasted or uploaded job description, match scores from the matching rubric, Ops selects who is invited |
+| Fitment | A short voice interview (8 to 12 minutes proposed) for members who opt in to a job |
+| Company view | One shortlist link per job, no account, expires after 14 days, revocable, every view logged. Profile pages show no scores, no rubric results and no resume file. Company can request an interview, and the scheduler agent books it |
+| Rubrics | Researched, justified and signed off by the founders; versioned; AI scores checked against expert scores before go-live (FR-10, RT-10) |
+| Emails | One automatic email per stage move; neutral not-selected email no sooner than 24 hours after the last step; Super admin can edit every email text |
+| Data and audit | Unchangeable audit record, private scores, government ID images visible only to Super admin, a stage event for every move |
+| Money | Invoices built by hand by a Super admin, with a Razorpay payment link added by hand |
+| Leads | "I'm Hiring" button on the landing page, leads and clients in a simple CRM |
+
+The aim is to share matched profiles within 48 to 72 hours of a Super admin approving a job. Smartdude never promises a number of candidates (D9).
+
+## Out of scope for this release
+
+| Not in this release | What happens instead |
+|---|---|
+| Automatic fee calculation and payment collection | A Super admin writes the fee on each invoice and adds a Razorpay payment link (FR-13, D10, D17) |
+| Third-party ID verification services | A Super admin checks every government ID by eye (FR-1, D10) |
+| Company accounts and a company portal | Companies use the private shortlist link only (D8, D14) |
+| Automatic movement of candidates between stages | A card moves only when a Super admin approves, by button, never by dragging. The only automatic moves are to Removed for missed deadlines and expired links, which Ops can reverse (D5) |
+| A hosted workspace or AI gateway for the trial | The trial runs in the candidate's own editor and AI tools (D7). An editor plugin to capture AI use is decided by research ticket RT-6 |
+
+Engineering consequences are in [Release scope versus baseline](/docs/architecture/release-scope-vs-baseline) and [ADR 0005](/docs/adr/0005-dec-9-release-scope).
+
+## Open work: the research tickets
+
+Each ticket ends in a written recommendation and justification that the founders review. Rubric tickets end with a rubric ready for sign-off under FR-10. No rubric goes live until that sign-off happens, so these tickets gate the scoring features.
+
+| Ticket | Topic | Done when |
+|---|---|---|
+| RT-1 | What a strong profile is | Pre-screening rubric with justification, tested on profiles labelled by senior engineers |
+| RT-2 | GitHub as evidence | List of signals, how each is read, and how each can be gamed |
+| RT-3 | Screening interview design | Screening interview rubric, question strategy and sample transcripts scored |
+| RT-4 | Work trial tasks | Pool of at least 3 tasks per track, each tried by 2 internal engineers |
+| RT-5 | Judging code, architecture and planning | Work trial rubric tried on 10 sample pull requests |
+| RT-6 | How candidates use AI | Recommendation, with a feasibility and privacy note, on an editor plugin |
+| RT-7 | Technical interview form | Interview rubric, interviewer guide and a calibration plan |
+| RT-8 | Matching | Matching rubric tested on 5 real job descriptions |
+| RT-9 | Fitment | Fitment rubric with justification and question bank |
+| RT-10 | Trusting AI scores | Agreement measure, go-live bar and a review routine |
+
+The questions each ticket answers are in [FR-10 and research tickets](/docs/prd/fr10-rubrics-and-research-tickets) and the chapter [Rubrics and research](/docs/knowledge-base/12-rubrics-and-research).
+
+## Decisions D1 to D18
+
+The PRD lists the decisions as a numbered table. The wording below follows it. See [Decisions](/docs/prd/decisions) for the spec page.
+
+| # | Decision |
+|---|---|
+| D1 | A Super admin approves every stage move: ID review, pre-screening, voice interview, work trial, technical interview, shortlist |
+| D2 | No candidate is rejected automatically. AI produces scores and recommendations only |
+| D3 | Nothing is deleted when a candidate does not move forward |
+| D4 | Candidates and companies never see scores, rubrics or evaluation notes |
+| D5 | An expired interview link, a missed trial deadline or a second interview no-show moves the card to Removed automatically. This is withdrawal, not a quality decision, and Ops can reinstate the card |
+| D6 | Every rubric is researched by the team and signed off by the founders before use |
+| D7 | The work trial runs in the candidate's own editor and AI tools, handed in as a pull request. We build no workspace or AI gateway |
+| D8 | Companies see shortlists through a private link, with no account |
+| D9 | We aim to share profiles within 48 to 72 hours of an approved job and never promise a number of candidates |
+| D10 | Government IDs are checked by hand by a Super admin, with no third-party service. Invoices are built by hand by a Super admin and paid through a payment link; nothing is calculated automatically |
+| D11 | Candidates may use any AI tool in the work trial, at their own cost, and disclose it in the pull request. Scoring rewards judgment, not the tool |
+| D12 | A Not selected candidate can apply again after 3 months. The waiting period is never shown to candidates |
+| D13 | Companies do not see nationality. It is used only to filter jobs by eligibility |
+| D14 | The company link opens without an email code in this release |
+| D15 | Interviewers are paid manually each month from the interview log |
+| D16 | The existing scheduler agent books both technical interviews and company interviews. Engineering confirms it covers both |
+| D17 | The Super admin writes the fee on each invoice. Payment is collected through a Razorpay payment link |
+| D18 | The government ID upload is the front and back of the card |
+
+Two of these still need engineering follow-up: D16 asks engineering to confirm the scheduler agent covers both interview types (its internals are not specified in the PRD), and D15 has no product feature behind it beyond the interview log.
+
+## Items marked proposed in the PRD
+
+These values are labelled "proposed" or "Admin sets" in the PRD and may change without a new decision.
+
+| Item | Value in the PRD |
+|---|---|
+| Voice interview link window | Admin sets the window; proposed 7 days |
+| Voice interview reminders | Proposed 3 days and 1 day before expiry |
+| Trial reminders | Proposed at the halfway point and 24 hours before the deadline |
+| Fitment interview length | Proposed 8 to 12 minutes |
+| Shortlist link expiry | 14 days (Admin setting) |
+| Data retention periods | Confirmed by legal counsel before launch |
+
+## What the Dec 7 draft had that this release does not
+
+The earlier draft (Dec 7, 2026, called the MMP) described a larger, automated product. The Dec 9 PRD replaces it as the product definition. Items from the draft that are not part of this release include:
+
+- Persona government ID check and selfie face matching.
+- A hosted work trial workspace with an AI gateway and activity capture, and automatic session Q and A and consistency scoring.
+- A live defense with proxy catching, and an interviewer pool console with a defense log.
+- Clients requesting talent by skill or role, with a 72-hour clock and a 3-candidate shortlist.
+- Automatic placement fee calculation, GST handling, a 90-day guarantee with a refund scale, and non-circumvention terms.
+- Joining checks, day 30, 60 and 90 ratings, and the alumni programme.
+- WhatsApp notifications, quiet hours and one active device per account.
+- A three-sprint plan for Dec 9 to Dec 26, 2026.
+
+Whether each item is deferred or dropped is not stated in the Dec 9 PRD. The full comparison is in [Appendix C: what changed since Dec 7](/docs/knowledge-base/25-appendix-c-what-changed-since-dec-7), and the draft itself is archived at [Dec 7 draft](/docs/prd/dec-7-draft).
+
+## What follows
+
+The PRD names no later release. Possible next steps are therefore only questions for the product owner. The most direct follow-ons implied by this release are:
+
+1. Complete the research tickets and obtain founder sign-off on each rubric (FR-10), including the AI-versus-expert agreement check (RT-10).
+2. Confirm retention periods with legal counsel (FR-12).
+3. Confirm that the scheduler agent covers both technical and company interviews (D16).
+4. When automatic fee calculation returns, restore engineering principle P2 (see [Design principles](/docs/architecture/design-principles) and [ADR 0006](/docs/adr/0006-manual-invoicing-and-principle-p2), status Proposed).
+
+Related pages: [The product](/docs/knowledge-base/01-the-product), [FAQ](/docs/knowledge-base/21-frequently-asked-questions), [Release history](/docs/operations/release-history).

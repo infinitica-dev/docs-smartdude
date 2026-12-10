@@ -1,0 +1,10 @@
+{
+  "title": "Dec 7 Draft (superseded)",
+  "description": "Earlier PRD draft: what changed, and the items not restated in the Dec 9 PRD",
+  "pages": [
+    "index",
+    "contract-drafts",
+    "non-functional-requirements",
+    "metrics-and-events"
+  ]
+}

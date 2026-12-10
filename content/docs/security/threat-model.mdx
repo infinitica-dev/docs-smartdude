@@ -1,65 +1,63 @@
 ---
 title: "Threat model"
-description: "STRIDE-style threat table for SmartDude: proxy interviewing, AI-assisted cheating, prompt injection, trial escape, account takeover, link leakage, fee circumvention, payment fraud, insider misuse and bias."
+description: "Threats to the Dec 9 PRD release (outside help, AI-assisted trial code, duplicate accounts, link leakage, ID misuse, bias, prompt injection, invoice fraud, insider misuse, replays) with mitigations."
 ---
 
-<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+<RoleBadge roles={["sde", "qa", "mgmt"]} />
 
-This is a STRIDE-style threat model for SmartDude. It maps each threat to the mitigation already present in the design principles (P1 to P10), the PRD requirements and the architecture. It is a living review aid, not a penetration-test report.
-
-STRIDE categories: **S**poofing, **T**ampering, **R**epudiation, **I**nformation disclosure, **D**enial of service, **E**levation of privilege. Bias is included as a product-specific threat because fairness is a stated platform guarantee (P6).
+This is a working threat model for the Dec 9 PRD release. It lists what could go wrong, which control the PRD or architecture gives, and what remains open. Because every stage move needs a Super admin decision and nothing is rejected automatically, many threats end at a human check; the model says so where that is the control.
 
 ## What is being protected
 
 | Asset | Why it matters |
 |---|---|
-| The trust claim: "every engineer is vetted on real work and every hire is guaranteed" | The core product promise; proxy or fraud cases found after placement target is 0 confirmed |
-| ID images, recordings, selfies | Highest-sensitivity personal data |
-| CTC and personal data | Commercial and privacy harm if leaked |
-| Placement fee revenue | Fee is collected through Razorpay at joining |
-| Audit trail | Evidence for disputes and compliance |
-| Trial infrastructure and AI budget | Cost and isolation |
+| Government ID images | Identity documents; misuse harms candidates |
+| Recordings, transcripts, scores | Evaluation integrity and candidate privacy |
+| Candidate records and the audit log | Fairness and traceability (nothing deleted, nothing edited) |
+| Shortlist links and company-visible profiles | Candidate privacy; client trust |
+| Invoices and payment links | Money and fraud |
+| Rubrics | Fair, signed-off scoring |
+| Prompts and AI agents | Cannot be steered by candidates or documents |
+
+## Actors
+
+External candidates, company contacts, visitors to the landing page, outside helpers, and insiders (Ops, Super admin, Interviewer).
 
 ## Threat table
 
-| # | Threat | STRIDE | Attack | Mitigation (design source) | Residual or detection |
-|---|---|---|---|---|---|
-| T1 | Proxy interviewing | S | A different person takes the AI interview, the trial, the Q&A or the defense | Government ID check through Persona before the trial; the verified photo is the face reference; face match at the start and 2 random points in the AI interview, trial and session Q&A; live face match at the defense (no new document); joining-day face match; Suspected proxy gets a second reviewer within 3 working days and both must agree before an integrity Fail (FR-4.12); a proxy found after hire gives a full refund, candidate barred (AC-7.13) | Defense is the human check where proxies are caught; confirmed proxies tracked as a metric |
-| T2 | AI-assisted cheating in interviews | S, T | Real-time AI answers, a second voice, scripted recitation | Signs flagged, never auto-rejected: second voice, face leaving frame, long silences then fluent recited answers, matches to known generated text (FR-2); flags go to Human review; resume-claim probing; per-candidate generated session Q&A questions so answers cannot be shared; live change request at the defense with screen share | Flags need human judgment (P1); calibration of interviewers (10% scored twice) |
-| T3 | Prompt injection of AI interviewers | T, E | Candidate tells the AI to change its instructions, reveal the rubric or other candidates' data | The interviewer follows a fixed script, adapts questions to the CV, resists attempts to change instructions, never reveals the rubric, thresholds or other candidates' information (FR-2); AI declines, continues, records an integrity flag (AC-2.5); scoring is rubric based with quoted evidence and a pass rule from settings, so the AI cannot self-approve; the PM bot in the trial answers requirement questions only and declines to give solutions (AC-3.7) | Promptfoo suites include injection cases; golden datasets and shadow-mode graders |
-| T4 | Candidate code escaping the trial | E, T, D | Submitted code or an AI agent acts on the platform, another candidate or outside data | P8 Trial isolation: candidate code runs only in GitHub Codespaces, never on SmartDude servers; a private repository per candidate; egress allowlist; all AI calls via the gateway with one virtual key per trial and a token budget; no AI tool bypasses the gateway; no workspace action can affect another candidate, the platform or outside data (FR-3 and PRD 14) | Workspace provider outage pauses new trials (AC-3.17) |
-| T5 | Account takeover | S | Stolen password, credential stuffing, a shared account | Argon2id with breached-password check; one-time code on every sign-in (5 minutes, 3 attempts, resend 30 seconds, max 5 per hour); rate-limit module on Redis; one active device with new-device email; recovery through Ops comparing the selfie to a new one (AC-1.4); Google sign-in also requires the code; WAF at the edge | Sign-ins and device sign-outs are audited |
-| T6 | Shortlist link leakage | I | A client forwards or leaks the secure link | Link opens only for signed-in users from the client's company email domain; expires after 14 days; every view logged and each opened profile counts as an introduction; denied outside the domain with client admin approval path (AC-6.13); CTC never shown; education and LinkedIn and GitHub hidden until booking; messaging only through the product until offer acceptance | Views are evidence for non-circumvention; audit log records every shortlist view |
-| T7 | Circumvention of the fee | R, T | Client hires an introduced candidate off-platform, or understates CTC | Introduction is recorded at first profile view; 12-month non-circumvention from the last introduction covers group companies and other vendors acting for the client (FR-7.6); client must tell us; contact only through the platform until offer acceptance; candidate terms ask the candidate to tell us of such offers; placed candidates updating employer alerts Ops; fee is calculated from the recorded offer, and an understated CTC means the fee is due on the actual amount (contract clause 4.5) | Ops confirms before invoicing (AC-7.11); contract is the enforcement basis |
-| T8 | Fraudulent or mistaken payments | T, R | Wrong amount paid, forged webhook, typed amount, abuse of refunds | P2 code computes every amount; nobody can type an amount; Ops credits and refunds only through guarantee rules with a reason; webhook signature verification and idempotent processing; shortfall or excess is recorded and Ops alerted, invoice not marked Paid until settled (AC-7.4); refunds go through Razorpay after Ops confirms; GST number validated (AC-7.14); overrides need a written reason | All fee changes and overrides audited |
-| T9 | Insider misuse of ID images and recordings | I, E, R | An Ops or Admin member browses or exfiltrates sensitive data | P7 least privilege: only Ops and Admin may see ID images and recordings; every access is logged in the append-only hash-chained audit log; denied attempts recorded; ID images deleted 30 days after the check (proposed default); Ops and Admin cannot delete audit records; no override without a reason | Periodic review of ID and recording access logs; chain verification |
-| T10 | Bias in scoring and ranking | (Fairness) | Protected attributes or proxies influence outcomes | P6 fairness by construction: institution, gender, age, religion, caste, origin and photo never used in scoring or ranking; education hidden from interviewers and clients until booking; accent, grammar slips that do not affect meaning and pace are never scored; requirements based on protected attributes are removed from jobs (FR-6); P1 no automated rejection, with a reason category and an appeal; monthly fairness report with alert at more than 20% below the overall rate (AC-11.4); grader calibration against human grading with Cohen's kappa | Fairness report by region and institution group, from optional self-reported data |
-
-## Additional threats considered
-
-| Threat | STRIDE | Mitigation |
-|---|---|---|
-| Repudiation of a decision ("I never overrode that") | R | Override records with reason, author, time; hash-chained audit log |
-| Tampering with scores or settings | T | Overrides only through records; settings are versioned, changes audited and effective for new decisions only |
-| Tampering with the audit log | T | Append-only with hash chain; no delete for any role |
-| Information disclosure through logs | I | No ID images, recordings, CVs or CTC in application logs; Secrets Manager for secrets |
-| Denial of service on sign-in or AI interview | D | WAF, rate limits (Redis), horizontal Fargate services; interview responsiveness target 99.5% monthly; provider outage pauses safely and alerts Ops (P5) |
-| Elevation of privilege across roles | E | API guards plus Postgres RLS per role; Admin-only settings |
-| Provider compromise or outage | S, D | Adapter plus mock per provider (P5); secrets in Secrets Manager; steps pause safely, no silent skip |
-| Variant solution leak (published trial solution) | I | Variant leaves rotation within 24 hours (AC-3.13); at least 3 variants per track and level; similarity flags between submissions (AC-3.12) |
-| Duplicate or fake identities | S | Duplicate check across email, mobile, device, LinkedIn and GitHub URL; name comparison; flagged to Ops, never auto-rejected |
+| # | Threat | Impact | Mitigations from the PRD and architecture | Residual risk or open item |
+|---|---|---|---|---|
+| T1 | Outside help in the voice interview (second voice, read-out answers) | An invalid score | The agent flags signs of outside help for the Super admin (FR-3.8); the interview is dynamic, follow-ups build on answers and CV claims, no two candidates get the same script (FR-3.3); a Super admin reads transcript and recording before approving; the technical interview later tests the same person live | Detection is a flag, not proof. Research ticket RT-4 covers testing resume claims |
+| T2 | AI-assisted trial code, or copied work | Inflated trial report | AI use is allowed and disclosed (D11); scoring rewards judgment and the pull request write-up, with how AI was used as a dimension (FR-4.8); two highly similar submissions are flagged on both cards (AC-4.5); tasks come from a pool and are never repeated for a candidate (FR-4.3); the technical interview reviews the repository with the candidate (FR-5) | Editor plugin to capture AI use is decided by RT-6; RT-5 covers judging code |
+| T3 | Duplicate accounts | Repeat attempts, bias, fraud | An email, mobile, GitHub or LinkedIn on another account is flagged to Ops, not blocked (FR-1.7, AC-1.4); a re-applying Not selected candidate within 3 months waits in On hold (AC-2.4, D12); the Super admin sees the flag | Flag-only by design; relies on the Super admin check |
+| T4 | Shortlist link leakage (forwarded or posted) | Candidate profiles exposed to non-clients | Unguessable token; expires after 14 days (Admin setting); Ops can revoke; every view is logged; profiles hold only company-visible fields, with no scores, compensation, nationality or resume file (FR-9.3, FR-9.4, D13) | No email code in this release (D14). Anyone with the link can view until expiry. First-view and view log help detection |
+| T5 | Expired or revoked link replay | Unwanted access | The endpoint returns the expired page with a contact email and no data for expired, revoked and unknown tokens (AC-9.4); tokens stored hashed; rate limits on link endpoints | Rate limit values Not specified in the PRD |
+| T6 | ID image misuse (insider view, leak, long retention) | Identity harm | Only Super admin can view and every view is logged (FR-12.7); encrypted storage; images deleted after a retention period set with legal counsel; the approval decision is kept; third-party verification is not used so images are not sent out (D10); a name mismatch needs a note (AC-1.7) | Retention period pending legal counsel. Super admin is a trusted role; the log is the control |
+| T7 | Bias in scoring or decisions | Unfair outcomes | No rubric uses institution, gender, age, religion, caste, nationality or photo (FR-10.6); pre-screening never uses them (FR-2.7); rubrics are researched, justified and founder signed (FR-10.2, FR-10.3); AI agreement with expert scores is checked before go-live (FR-10.5, RT-10); scores and recommendations never decide alone (D2); a Super admin can override and both are recorded (AC-2.2) | Fairness of reviewers themselves is a process matter. Nationality filter only for job eligibility |
+| T8 | Prompt injection of the voice agent or readers | Steered scores, leaked scoring or instructions | The agent stays on its rubric, declines to reveal scoring, and records a flag when asked (FR-3.8, AC-3.5); the fitment agent is built from job fields and the profile; CV, job description and pull request text are treated as data, never as instructions; AI output is advisory and a Super admin decides; Promptfoo adversarial suites | Residual: a poisoned CV or pull request could skew a score; the Super admin reads evidence |
+| T9 | Invoice tampering or payment-link fraud | Money diverted; fake invoices | Only Super admin can create, edit or see invoices (FR-13.6); every change is audited and an edited invoice keeps the old version (AC-13.3); the company receives the invoice by email as a page with the payment link; sending only to mapped client contacts | The payment link is typed by hand, so a mistyped or malicious link is possible. Proposed: validate that the link is on the Razorpay domain and require a second Super admin check. Payment status is marked by hand |
+| T10 | Insider misuse (Ops or Super admin viewing or exporting data) | Privacy breach | Least privilege: Ops cannot see ID images or invoices; interviewers see assigned candidates only; recording and ID views are logged; the audit log is immutable and hash-chained; no one can delete a candidate record (FR-12.1, FR-12.2) | A Super admin can see everything; independent review of the audit log is a process need |
+| T11 | Interviewer sees AI scores and anchors on them | Biased interview | Interviewers see no AI score until they submit their own form (FR-5.4); conflicts of interest block assignment (FR-5.1) | None beyond configuration errors |
+| T12 | Stage manipulation (moving a card without approval) | Unfair advancement | Approval is button-driven by Super admin only, never drag (BD-2); no endpoint moves a card without an approval event; every move records who, from, to, score, time (FR-12.6) | Automatic moves are limited to the Removed cases and On hold release |
+| T13 | Fake I'm Hiring leads and spam | Noise, email abuse | Spam-protected form, email and phone validated (FR-14.2); a repeat email attaches to the existing lead (AC-14.2) | Exact method Not specified |
+| T14 | Candidate data exposure through email | Leak of scores | Emails never carry scores or notes (D4); the not-selected email is the same neutral text for every decline | Replies land in the Ops inbox; Ops must not forward them |
+| T15 | Repository access abuse (trial repositories, interviewer read access) | Leak of candidate work or template tasks | Private repositories from a template; access ends at the deadline; interviewers get read access only for their assigned interview (FR-4.4, FR-5.3) | Candidates can copy the task out; tasks rotate through the pool |
+| T16 | Scheduler agent mis-booking or abuse | Wrong interview time, spam | Books from the interviewer's or candidate's availability and notifies both; Ops notified on company bookings (FR-5.2, FR-9.5) | Internals are Not specified in the PRD |
 
 ## Using this model
 
-- When adding a feature, find the row it touches and confirm the mitigation still holds.
-- New write paths must follow the audit and `track()` rules so detection continues to work.
-- Each mitigation should map to at least one automated test: RLS tests, contract tests, Promptfoo injection cases, Playwright flows. See [Launch security checklist](/docs/security/launch-security-checklist).
-- Architecture changes need an ADR (see [Changing the architecture](/docs/architecture/changing-the-architecture)).
+| When | Do |
+|---|---|
+| Adding a feature | Walk the table; add a row if a new asset or actor appears |
+| Before launch | Tick each mitigation in the [Launch security checklist](/docs/security/launch-security-checklist) |
+| After an incident | Update the row, and open a follow-up on any residual risk (see [Incident response](/docs/operations/incident-response)) |
+| Changing a rubric | Re-run the fairness check and the agreement check before go-live |
 
 ## Related
 
-- [Design principles](/docs/architecture/design-principles)
+- [Launch security checklist](/docs/security/launch-security-checklist)
 - [Data classification](/docs/security/data-classification)
 - [RLS and access](/docs/database/rls-and-access)
-- [Work trial and gateway](/docs/architecture/work-trial-and-gateway)
-- [Voice interviewers](/docs/architecture/voice-interviewers)
+- [AI architecture](/docs/architecture/ai-architecture)
+
+Source: Ingested from the PRD dated Dec 9, 2026, sections FR-1 to FR-5, FR-9, FR-10, FR-12 to FR-14 and Decisions.

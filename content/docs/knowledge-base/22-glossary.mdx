@@ -1,0 +1,97 @@
+---
+title: "Glossary"
+description: "Product terms from the Dec 9 PRD and the engineering terms used across the Smartdude documentation."
+---
+
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+
+Two lists: product terms from the PRD dated Dec 9, 2026, then engineering terms from the architecture baseline. Items marked proposed or illustrative are not fixed by a source.
+
+## Product terms
+
+| Term | Meaning |
+|---|---|
+| Smartdude | A Talent-as-a-Service platform. Engineers apply once, pass gated stages and join the community; companies send a job and receive a link to matched profiles |
+| Candidate | An engineer applying to join. Can sign up, take interviews, do the work trial, edit their profile and opt in or out of matched jobs. Cannot see any score, rubric or evaluation note |
+| Community member | A candidate who passed every stage. Can do everything a candidate can, plus receive job matches. Cannot see other members or company details before opting in |
+| Community | Column 9 of the board: the pool of admitted members that jobs are matched against |
+| Ops | Internal team member. Sees the board and every record, adds notes, resends invites, assigns tasks and interviewers, manages leads and clients, enters jobs and builds shortlists. Cannot approve or decline a stage move or delete a record |
+| Super admin | Founder or designated lead. Everything Ops can, plus approving or declining every stage move, admitting members, verifying government IDs, building invoices, and managing rubrics, tracks, task pools and settings. The PRD uses this term, not "Admin", for the role |
+| Admin (settings) | The PRD also says "Admin sets" or "Admin maintains" for configurable lists and values such as ID types, optional fields, tracks and the link window. In practice these are changed without engineering work by a Super admin |
+| Interviewer | A senior engineer running technical interviews. Sees the assigned candidate's profile and repository, reviews the code, runs the interview and submits the evaluation form. Does not see AI scores before submitting |
+| Company viewer | A hiring contact at a client company. Has no account. Opens the shortlist link, views profiles, requests an interview and pays an invoice through its link |
+| Track | The role and main skill a candidate is vetted on: Front-End React, Front-End Next.js, Back-End Node.js, Back-End Java (Spring Boot), Full-Stack Next.js plus Node.js. Admin can add tracks without engineering work |
+| Gate | A board column where only a Super admin can approve or decline: columns 1, 3, 5, 7 and 8 |
+| Approval gate | Same as gate. Approval is by button, never by dragging. A decline needs a reason from a short list plus an optional note |
+| Card | One candidate on the board, showing name, track, days in column, latest score and any flag |
+| Ops board | The single Kanban board where every candidate is a card, visible to Ops and Super admin |
+| Column | One of: ID review, Pre-screening, Pre-screened, Voice interview invited, Voice interview done, Work trial assigned, Trial submitted, Technical interview, Community |
+| Not selected | Status after a Super admin declines at any gate. The card shows which gate. Record is kept. A Super admin can reopen it |
+| Removed | Status after a missed deadline, an expired link or a second interview no-show. A withdrawal, not a quality decision. Ops can reinstate the card |
+| On hold | Status when Ops or a Super admin paused a card with a reason, or a Not selected candidate applied again within 3 months |
+| ID review | Column 1. A Super admin views the front and back of the government ID beside the sign-up name and photo, then approves, asks for a new upload or declines |
+| Government ID | An identity document chosen from a list Admin maintains (such as Aadhaar, PAN, passport, driving licence or voter ID), uploaded as front and back images (D18). Checked by hand (D10) |
+| Pre-screening | The engine that scores a profile against the pre-screening rubric and explains its score. It never rejects anyone |
+| Recommendation | The AI's advice at a stage: Proceed or Do not proceed (pre-screening), a recommendation after the voice interview, Admit or Do not admit (technical interview form). Never a decision |
+| Voice interview | Also called the screening voice interview. A 10 to 15 minute dynamic interview by a voice AI agent on communication clarity and resume claims |
+| Work trial | A task from the track's pool, a private GitHub repository from a template and a deadline. The candidate uses their own editor and AI tools and hands in a pull request |
+| Trial item | One entry in a track's pool: task brief, repository template, resources, expected effort and default deadline |
+| Trial report | The report produced on submission against the work trial rubric, with each score citing lines, commits or the write-up |
+| Technical interview | A live interview by a senior engineer, followed by an evaluation form and a Super admin decision |
+| Evaluation form | The interviewer's form: a score per rubric dimension, notes and a recommendation of Admit or Do not admit, due within 24 hours |
+| Scheduler agent | The existing agent that books technical interviews and company interviews (D16). Internals not specified in the PRD |
+| Profile page | The clean page a company sees for one candidate: header, about, experience at a glance, work experience, projects, skills, education and working with them. No scores or resume file |
+| Shortlist link | One private, unguessable link per job, no account, expiring after 14 days (Admin setting), revocable by Ops, every view logged |
+| Shortlist | The candidates Ops picked for one job, in order |
+| Job intake | Ops or Super admin creates a job for a client and pastes or uploads the job description, which the product reads into fields that Ops confirms |
+| Match score | A score for each available member against a job, from the matching rubric, shown to Ops with reasons |
+| Fitment interview | A short voice AI interview (8 to 12 minutes proposed) about one specific job, for members who opt in, due within 24 hours |
+| Fitment score | The overall score from the fitment interview. Ops uses it with the match score to pick the shortlist by hand |
+| Match status | New, Opted in, Fitment interview done, Shared with company, Interview requested, Closed |
+| Opt in / Opt out | The member's choice on a matched job. Opting in starts the fitment interview. Opting out asks for an optional reason |
+| Rubric | A researched, justified, founder-signed, versioned scoring scheme with dimensions, a 1 to 5 scale, weights and a recommendation rule |
+| Research ticket | RT-1 to RT-10. A piece of research ending in a written recommendation that the founders review |
+| Not-selected email | The same neutral message sent to anyone who does not move forward, no sooner than 24 hours after their last step |
+| Invoice | Built by hand by a Super admin: line items, tax, total, due date, notes and a Razorpay payment link. Status Sent, Paid, Part paid, Cancelled or Overdue |
+| Lead | An enquiry from the "I'm Hiring" form. Status New, Contacted, Qualified, Converted to client or Lost |
+| Client | A company record in the CRM with contacts, notes, an owner and a timeline |
+| Timeline | The client record's history: links sent, jobs created, interviews requested, invoices sent, payments marked |
+| 48 to 72 hour aim | The target to share matched profiles within 48 to 72 hours of Super admin approval of a job. Not a promise of a number of candidates |
+
+## Engineering terms
+
+| Term | Meaning |
+|---|---|
+| Modular monolith | One TypeScript API holding every business domain as a module, with separate Python services for AI work and background workers for anything time-based |
+| `apps/web` | Next.js app with the portals: candidate and community dashboard, Ops board, Super admin, interviewer console, public shortlist links, landing page |
+| `apps/api` | NestJS API on Fastify with Drizzle. All business logic, one module per domain |
+| `apps/workers` | BullMQ workers on Redis for deadlines, reminders, link expiries, the delayed not-selected email and the 3-month hold |
+| `services/ai` | Python 3.12 with FastAPI: CV reading, pre-screening, trial report, job description reading, match scoring, summaries and evals |
+| `services/voice` | LiveKit Agents (Python): screening interview and fitment interview |
+| Monorepo | One pnpm plus Turborepo repository for all apps and packages |
+| Contract | A Zod schema and type in `packages/contracts` for an entity, DTO or event. The single source of truth between teams |
+| Contracts first (P9) | Change the contract first, then the mocks, then the consumers |
+| Adapter | One interface plus a mock for every provider, in `packages/adapters`, so providers can fail or change without touching business logic |
+| Mock | The stand-in implementation of an adapter used by `pnpm dev` and tests |
+| RLS | Postgres row-level security. Each role's data access is enforced in the database |
+| `audit_log` | The append-only, unchangeable audit record: who did what and when |
+| `track()` | The single call through which all analytics events are written to the events table (P10) |
+| Events table | The table of stage and system events from which conversion and time-in-stage are measured |
+| State engine | The one place where state transitions happen. Every transition writes an audit entry and a `track()` event |
+| Approval gate (engineering) | A transition that the state engine accepts only from a Super admin approval event, never from a drag or an automatic job |
+| Rubric version | The version of a rubric stored with every score, so old scores stay explainable when a rubric changes |
+| Config is data (P4) | Thresholds, weights and lists are versioned settings; each decision stores the settings version it used |
+| Agreement check | The measure of how closely AI scores match expert scores before an AI-scored rubric goes live (RT-10). The architecture baseline used Cohen's kappa for its evals; the PRD does not name a statistic |
+| Kappa | Cohen's kappa, a chance-corrected agreement measure used in the baseline's eval approach. Whether it is the RT-10 measure is not specified in the PRD |
+| Eval | An automated test of an AI grader or generator against a golden dataset, using Promptfoo in the baseline |
+| Shadow mode | Running an AI grader beside human grading without using its output, to measure agreement first |
+| Virtual key | A per-trial AI key from the baseline's AI gateway. Baseline only: apps/gateway is not built in this release (D7) |
+| Worker | A BullMQ job runner for time-based work |
+| Presigned URL | A short-lived link to an S3 object, used for ID images and recordings. Illustrative; not named in the sources |
+| Release-scoped exception | A rule that is knowingly suspended for one release. P2 (code computes every amount) is suspended because invoice amounts are typed by a Super admin |
+| P1 to P10 | The ten engineering principles from the architecture baseline: no automated rejection, code computes every amount, immutable audit, config is data, provider isolation, fairness by construction, least privilege, trial isolation, contracts first, event log |
+| ADR | Architecture Decision Record. Any architecture change needs one |
+| Baseline | The architecture knowledge base v1.0, which predates the Dec 9 PRD. The only change made is Fastify instead of Express |
+| Dec 7 draft | The earlier PRD draft (the MMP), replaced by the Dec 9 PRD as the product definition |
+
+Related pages: [Core concepts](/docs/knowledge-base/02-core-concepts), [Design principles](/docs/architecture/design-principles), [Providers and adapters](/docs/architecture/providers-and-adapters), [Appendix A](/docs/knowledge-base/23-appendix-a-requirement-map).

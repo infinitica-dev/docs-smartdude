@@ -1,52 +1,55 @@
 ---
 title: "QA Standard Operating Procedure"
-description: "SmartDude test strategy: tools, acceptance-criteria-driven test matrix, DAT and QAT protocols, AI evals, load and isolation tests, and the release sign-off checklist."
+description: "SmartDude test strategy driven by the Dec 9 acceptance criteria: approval-gate, neutral email, shortlist link, RLS, accessibility and rubric tests, plus release sign-off."
 ---
 
 <RoleBadge roles={["qa", "sde", "ai", "mgmt"]} />
 
 # QA standard operating procedure
 
-QA at SmartDude is led by Tino. The QA team (Thiganth and Raja) executes the two testing protocols described below. Tests are written against the PRD acceptance criteria, so a requirement is covered only when its AC has a test.
+QA at SmartDude is led by Tino. The QA team (Thiganth and Raja) executes the two testing protocols described below. Tests are written against the acceptance criteria of the PRD dated Dec 9, 2026, so a requirement is covered only when its AC has a test.
 
 ## 1. Test strategy and tools
 
 | Layer | Tool | What it covers |
 |---|---|---|
-| Unit | Vitest | Pure logic: state engine transitions, money calculator, scoring pass rules, settings resolution |
-| API | Supertest (with Vitest) | `apps/api` endpoints, validation against Zod contracts, auth and one-time code rules, audit and `track()` side effects |
-| End to end and accessibility | Playwright with axe | Portal journeys across `(candidate)`, `(client)`, `(interviewer)`, `(ops)`; WCAG 2.1 AA checks |
-| Python services | Pytest | `services/ai` (CV parsing, grading, consistency, question generation) and `services/voice` |
-| Load | k6 | Capacity targets from PRD section 14 |
-| AI quality | Promptfoo | Prompt suites, golden datasets, shadow-mode grader agreement |
+| Unit | Vitest | State engine transitions, approval rules, link expiry logic, rubric versioning, settings resolution |
+| API | Supertest (with Vitest) | `apps/api` endpoints, validation against Zod contracts, one-time code sign-in, audit and `track()` side effects |
+| End to end and accessibility | Playwright with axe | Journeys across the candidate and community dashboard, Ops board, Super admin, interviewer console, shortlist link, landing page. WCAG checks. |
+| Python services | Pytest | `services/ai` (CV reading, pre-screening, trial report, JD reading, matching) and `services/voice` |
+| AI quality | Promptfoo | Prompt suites, golden datasets, AI-versus-expert agreement (RT-10) |
 | Isolation | Vitest and Supertest against Postgres 16 | Row-level security per role |
+| Load | k6 | Not specified in the PRD. Capacity targets are not defined in the Dec 9 PRD. |
 | Fixtures and mocks | `packages/testing`, `packages/adapters` mocks, MSW | Deterministic provider behavior |
 
 Standard commands: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`. See [Dev setup](/docs/operations/dev-setup).
 
 ## 2. Acceptance-criteria-driven test matrix
 
-Every acceptance criterion in the PRD is a test ID. Name the test after the AC (for example `AC-1.5`) so a failing test points straight to the requirement.
+Every acceptance criterion in the PRD is a test ID. Name the test after the AC (for example `AC-4.3`) so a failing test points straight to the requirement.
 
-| Area | AC range | Source page |
+| Area | AC range | Spec page |
 |---|---|---|
-| Sign-in, sign-up, CV, light ID | AC-1.1 to AC-1.22 | [FR-1](/docs/prd/fr1-sign-in-and-sign-up) |
-| AI entry interview | AC-2.1 to AC-2.15 | [FR-2](/docs/prd/fr2-ai-entry-interview) |
-| Government ID check and work trial | AC-3.0.1 to AC-3.0.8, AC-3.1 to AC-3.17 | [FR-3](/docs/prd/fr3-id-check-and-work-trial) |
-| Automatic screening | AC-3A.1 to AC-3A.8 | [FR-3A](/docs/prd/fr3a-automatic-screening) |
-| Live defense | AC-4.1 to AC-4.16 | [FR-4](/docs/prd/fr4-live-defense) |
-| Placement fee and guarantee | AC-7.1 to AC-7.15 | [FR-7](/docs/prd/fr7-placement-fee-and-guarantee) |
-| Ops, notifications, consent | AC-9.1 to AC-9.3, AC-10.1, AC-10.2, AC-11.1 to AC-11.4 | [FR-9 to FR-11](/docs/prd/fr9-11-ops-notifications-consent) |
+| Sign-up and government ID | AC-1.1 to AC-1.8 | [FR-1](/docs/prd/fr1-sign-up-and-government-id) |
+| Pre-screening | AC-2.1 to AC-2.4 | [FR-2](/docs/prd/fr2-pre-screening) |
+| Screening voice interview | AC-3.1 to AC-3.5 | [FR-3](/docs/prd/fr3-screening-voice-interview) |
+| Work trial | AC-4.1 to AC-4.5 | [FR-4](/docs/prd/fr4-work-trial) |
+| Technical interview | AC-5.1 to AC-5.4 | [FR-5](/docs/prd/fr5-technical-interview) |
+| Job intake and matching | AC-7.1 to AC-7.3 | [FR-7](/docs/prd/fr7-job-intake-and-matching) |
+| Fitment voice interview | AC-8.1 to AC-8.2 | [FR-8](/docs/prd/fr8-fitment-voice-interview) |
+| Shortlist link and company profile | AC-9.1 to AC-9.5 | [FR-9](/docs/prd/fr9-shortlist-link-and-company-profile) |
+| Invoicing | AC-13.1 to AC-13.3 | [FR-13](/docs/prd/fr13-invoicing-and-payment) |
+| Company leads and CRM | AC-14.1 to AC-14.4 | [FR-14](/docs/prd/fr14-company-leads-and-crm) |
 
-Matching, shortlist and after-the-hire criteria are in [FR-6](/docs/prd/fr6-matching-and-shortlist) and [FR-8](/docs/prd/fr8-after-the-hire).
+FR-6, FR-10, FR-11 and FR-12 have no numbered ACs in the PRD. Cover them from their requirement IDs (FR-6.x, FR-10.x, FR-11.x, FR-12.x) and the tests in sections 4 to 8.
 
 Matrix columns to keep for every AC:
 
 | Column | Meaning |
 |---|---|
-| AC id | For example AC-1.2 |
-| Scenario and expected result | Copied from the PRD, unchanged |
-| Level | Unit, API, E2E, load or eval |
+| AC id | For example AC-1.6 |
+| Scenario and expected result | Copied from the PRD spec page, unchanged |
+| Level | Unit, API, E2E or eval |
 | Test location | Path in `tests/` or the package |
 | DAT status | Passed, failed or not yet run by the developer |
 | QAT status | Passed, failed or not yet run by QA |
@@ -55,17 +58,19 @@ Matrix columns to keep for every AC:
 
 | AC | Test idea | Level |
 |---|---|---|
-| AC-1.2 | Enter a wrong one-time code 3 times, assert the code is dead and a new one is allowed after the stated wait | API |
-| AC-1.5 | Sign in on a second device, assert the first device is signed out and shows why | E2E |
-| AC-7.1 | Confirm joining at CTC 12,00,000, assert invoice is 1,20,000 plus 21,600 GST, total 1,41,600 | Unit and API |
-| AC-9.2 | Save an override without a reason, assert it is rejected | API |
-| AC-11.3 | As a role without permission, open a recording, assert access denied and an audit entry written | API |
+| AC-1.5 | Submit sign-up with one ID image, assert submit is blocked and names the missing image | E2E |
+| AC-2.1 | Engine returns Do not proceed, assert the card stays in Pre-screened and no email is queued | API |
+| AC-2.3 | Switch the AI mock to unavailable, assert the card stays in Pre-screening and Ops is alerted after 24 hours | API |
+| AC-3.1 | Complete a voice interview, assert scores and transcript are on the card within 1 hour | API and E2E |
+| AC-4.3 | Pass the deadline with no pull request, assert the card is Removed, the email is sent and repository access ends | API |
+| AC-9.4 | Open a revoked or expired link, assert the "This link has expired" page with a contact email | E2E |
+| AC-14.2 | Submit the form twice with one email, assert one record with two timeline entries | API |
 
 ## 3. The two testing protocols: DAT and QAT
 
 | Protocol | Meaning | Who runs it | Purpose |
 |---|---|---|---|
-| DAT | Developer Autonomous Testing | The developer, before opening or merging a PR | Prove the change works alone against mocks, with no dependence on another team |
+| DAT | Developer Autonomous Testing | The developer, before opening or merging a PR | Prove the change works alone against mocks |
 | QAT | QA Autonomous Testing | The QA team (Thiganth and Raja) under Tino | Independently verify the change against the acceptance criteria on a clean checkout and on `dev` |
 
 Both protocols rely on the same fact: every provider has a mock, so neither needs a live vendor.
@@ -75,72 +80,107 @@ Both protocols rely on the same fact: every provider has a mock, so neither need
 1. `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` pass.
 2. New or changed behavior has tests named by AC id where an AC exists.
 3. Contract changed first, then mocks, then consumers.
-4. Every new write path writes an audit entry, calls `track()` and checks consent where data is collected.
+4. Every new write path writes an audit entry and calls `track()`.
 5. Docs updated per the [governance](/docs/operations/knowledge-base-governance) rules.
 
 ### QAT checklist
 
 1. Re-run the full suite on a clean checkout.
-2. Execute the AC matrix for the change, including the failure and edge scenarios, not only the happy path.
-3. Run RLS isolation tests for each role touched.
+2. Execute the AC matrix for the change, including failure and edge scenarios.
+3. Run the approval-gate, email, shortlist link and RLS suites for each role touched.
 4. Run Playwright with axe on touched pages.
 5. Record results in the matrix and report defects with the AC id.
 
-## 4. Row-level security isolation tests
+## 4. Approval-gate tests
 
-Role data access is enforced with Postgres row-level security for the five roles: Candidate, Client, Interviewer, Ops, Admin. For each role, test that:
+The central rule (D1, D2, BD-2): columns 1, 3, 5, 7 and 8 are approval gates, only a Super admin can approve or decline there, and no endpoint may move a card without Super admin approval.
 
-- A candidate sees only their own data and never other candidates or client names before opting in.
-- A client sees only candidates shortlisted for them.
-- An interviewer sees only assigned candidates, with institution names hidden.
-- Only Ops and Admin see ID images and recordings, and each access is logged (AC-11.3).
-- Audit records cannot be changed or deleted by any role.
+| Test | Expected result |
+|---|---|
+| Call every stage-move endpoint as Ops, Interviewer, Candidate and anonymous | Denied, no stage change, audit entry for the denied attempt where applicable |
+| Approve each gate (1, 3, 5, 7, 8) as Super admin | Card moves to the next column, one audit entry and one `track()` event with who, card, from, to, score and time |
+| Decline without a reason | Rejected: a decline needs a reason from the list plus an optional note |
+| Engine or voice or trial recommendation is Do not proceed or Do not admit | Card waits at the gate. Nothing is sent until a Super admin decides (AC-2.1). |
+| Super admin approves against the recommendation | Approval stands, both are recorded (AC-2.2) |
+| Drag a card across an approval gate in the UI | Not possible. Only the button works. |
+| Bulk approve or decline several cards (BD-3) | Each card gets its own audit entry and the right email |
+| System moves to Removed (expired link, missed deadline, second no-show) | Allowed without approval (D5), reversible by Ops, record kept |
+| Any decline, Removed or pause | No record, score, recording or history is deleted (FR-12.1) |
+
+## 5. Neutral email tests
+
+| Test | Expected result |
+|---|---|
+| A decline at any gate | The same neutral not-selected email text is sent, whichever gate it was (FR-11) |
+| Timing | The not-selected email is sent no sooner than 24 hours after the candidate's last step (FR-11.3) |
+| Content | The email never names a stage, a score, a rubric or a reason |
+| Dashboard | Each email also appears as a notification on the candidate's dashboard (FR-11.5) |
+| Candidate view during review | Only "Please wait. We'll get back to you on that." is shown (FR-1.8, FR-1.15) |
+| Logging | Every email is logged on the card with time and delivery status (FR-11.4) |
+| Replies | A reply lands in the Ops inbox and attaches to the candidate's card |
+| Super admin edits the text | The new text applies to emails sent afterwards, no engineering change |
+
+## 6. Shortlist link tests
+
+| Test | Expected result |
+|---|---|
+| Open a valid link | Shortlist page loads and the view is logged (AC-9.1) |
+| Guess or alter a token | No data returned. Tokens are private and unguessable. |
+| Expiry | After 14 days (Admin setting) the "This link has expired" page with a contact email shows (AC-9.4) |
+| Revocation by Ops | The link stops working immediately and shows the same page |
+| No scores | No score, rubric result, interview note, compensation or resume file appears in the HTML or the API response, on the shortlist or any profile page. Check responses, not only screens. |
+| Fields | Only fields marked "Shown to companies" appear. Nationality and expected compensation never appear (D13). |
+| Candidate withdraws after the link is sent | The profile is removed from the link and Ops is notified (AC-9.5) |
+| Interview with this person | The scheduler agent offers slots, books the call for both, Ops and the candidate are notified and the match becomes Interview requested (AC-9.3) |
+| No account | The link opens without sign-in or email code (D14) |
+| Sending | Approving the shortlist emails the link to the mapped client contacts (AC-14.3). With no contact, sending is blocked and the Super admin is asked to add one (AC-14.4). |
+
+## 7. Row-level security isolation tests
+
+Access is enforced with Postgres row-level security for the roles Candidate, Community member, Ops, Super admin, Interviewer and Company viewer (a token link with no account). For each role, test that:
+
+- A candidate sees only their own data, never a score, rubric or evaluation note.
+- A community member sees no other members and no company name before opting in.
+- Ops sees every candidate record but cannot approve, decline, delete a record or a score, and cannot see invoices.
+- Only a Super admin sees government ID images, and every view is logged (FR-12.7).
+- An interviewer sees only assigned candidates and no AI scores until their own form is submitted (FR-5).
+- Scores, rubric results, interview notes and recordings are visible only to Ops, Super admin and the assigned interviewer (FR-12.3).
+- A company viewer sees only candidates on their link.
+- Invoices are visible only to a Super admin (FR-13.6).
+- The audit record cannot be changed or deleted by any role.
 
 See [RLS and access](/docs/database/rls-and-access).
 
-## 5. Accessibility
+## 8. Accessibility (Playwright with axe)
 
-Candidate and client pages meet WCAG 2.1 AA. Playwright runs axe on key pages and fails the build on violations. A text-based interview alternative exists (FR-2.9). Pages must show content within 2 seconds on a typical Indian 4G connection.
+Playwright runs axe on key pages and fails the build on violations: sign-up and ID upload, the candidate dashboard, the Ops board, the shortlist page and profile page (phone and desktop, FR-9), and the landing page with the "I'm Hiring" form (desktop and phone, FR-14.1). The PRD does not name an accessibility standard; the architecture quality bar is WCAG 2.1 AA.
 
-## 6. Load tests (k6)
+## 9. Rubric and agreement evals
 
-Targets come from PRD section 14. See [Non-functional requirements](/docs/prd/non-functional-requirements).
+- Promptfoo suites and golden datasets cover the CV reader, pre-screening, the screening and fitment interviews, the trial report and match scoring.
+- Rubric tests (FR-10): every score stores the rubric version used; a rubric change applies to new scores only; a rubric without founder sign-off, author and date cannot go live.
+- Agreement (FR-10.5, RT-10): senior engineers score a sample by hand, and the AI's agreement with them is checked before an AI-scored rubric goes live. The measure, the go-live bar and the review routine are defined by RT-10 and are Not specified in the PRD until that ticket is done. The earlier kappa threshold in the Dec 7 draft is not carried forward.
+- Fairness (FR-10.6, FR-2.7): institution, gender, age, religion, caste, nationality and photo must not influence any score. Nationality is used only to filter jobs by eligibility and must not reach a company (D13).
+- Interviewer agents are tested for staying on the rubric, never revealing scoring (AC-3.5) and flagging signs of outside help.
 
-| Target | Value |
-|---|---|
-| Planned capacity, first 12 months | 5,000 sign-ups, 1,500 AI interviews, 600 trials and 100 defenses per month |
-| Concurrency | 50 AI interviews running at the same time |
-| AI reply latency | Within 2 seconds of the candidate finishing a sentence, 95% of the time |
-| CV results | Within 15 seconds for 95% of CVs |
-| Page content | Within 2 seconds on a typical Indian 4G connection |
-| Payment status | Within 15 minutes of payment |
-| Connection | AI interview and defense work on 1 Mbps |
+See [Rubrics and scoring](/docs/architecture/rubrics-and-scoring).
 
-## 7. AI evals (Promptfoo)
+## 10. Provider-failure tests
 
-- Promptfoo suites and golden datasets cover the CV reader, interview scoring, trial grading, session Q&A questions and the consistency check.
-- Graders start in shadow mode against human grading and are measured with Cohen's kappa. The AI grader goes live only when agreement reaches kappa 0.6 or more (PRD 7.6, 16.1).
-- Eval checks include fairness: institution, gender, age, religion, caste, origin and photo must not influence scoring or ranking (P6).
-- Interviewer prompts are tested against attempts to change instructions or reveal the rubric (FR-2.10, AC-2.5).
-- Prompt, rubric or threshold changes require a fresh eval run before merge.
+For each provider in use (Claude, LiveKit, GitHub, SES, Razorpay link, calendar and scheduler), use the mock to simulate an outage and assert: the card stays where it is, Ops is alerted, the user is not told they failed, and no step is silently skipped. See [Incident response](/docs/operations/incident-response).
 
-See [Scoring and evals](/docs/architecture/scoring-and-evals).
-
-## 8. Provider-failure tests
-
-For each provider, use the mock to simulate an outage and assert: the affected step pauses safely, the user is told, Ops sees the outage, and no step is silently skipped. See [Incident response](/docs/operations/incident-response).
-
-## 9. Release sign-off checklist
+## 11. Release sign-off checklist
 
 | Check | Owner |
 |---|---|
 | All four pnpm commands green on the release commit | Developer (DAT) |
-| AC matrix for the release has no failed or unrun rows | QA (QAT) |
+| AC matrix for the release (AC-1.1 to AC-14.4) has no failed or unrun rows | QA (QAT) |
+| Approval-gate suite green | QA |
+| Neutral email suite green | QA |
+| Shortlist link suite green, including the no-scores response check | QA |
 | RLS isolation suite green | QA |
 | Playwright with axe green, no new accessibility violations | QA |
-| k6 results meet the section 6 targets on `dev` | QA |
-| Promptfoo suites green, no regression in golden datasets | AI lead |
-| Money calculator tests green, including the 1,41,600 example | Backend lead |
+| Promptfoo suites green, rubric versions and sign-off recorded | AI lead |
 | Provider-failure tests green | QA |
 | No secrets in the diff, migrations reviewed | Tino |
 | Documentation and release history updated | Tino |

@@ -1,0 +1,66 @@
+---
+title: "Security, privacy and compliance"
+description: "What Smartdude keeps, who can see it, what candidates can ask for, and how fairness is protected."
+---
+
+<RoleBadge roles={["sde","ai","qa","mgmt"]} />
+
+Every candidate, score and decision is kept and traceable. Only the candidate's own deletion request, as the law requires, removes data (FR-12).
+
+## What is kept, and what is never deleted
+
+| Event | What happens to the record |
+|---|---|
+| Declined (Not selected) | Record, scores, recordings and history are kept (FR-12.1) |
+| Removed | Kept in full; Ops can reinstate |
+| Paused (On hold) | Kept in full |
+| Candidate asks for deletion | Data is deleted as the law requires; the only route to deletion |
+
+## The audit record
+
+The audit record stores who did what and when for every score, approval, decline, override, stage move, rubric change, shortlist share and view of a recording. It cannot be edited (FR-12.2). Invoice changes also go to the audit record, including the old version of an edited invoice (FR-13.4, AC-13.3).
+
+## Who can see what
+
+| Data | Candidate | Ops | Super admin | Assigned interviewer | Company viewer |
+|---|---|---|---|---|---|
+| Scores, rubric results, interview notes, recordings | No | Yes | Yes | Yes (AI scores only after the interviewer submits their own form) | No |
+| Government ID images | Own upload | No | Yes (every view logged) | No | No |
+| Profile page fields marked "Shown to companies" | Own profile | Yes | Yes | Profile and CV of assigned candidates | Yes, on the link only |
+| Nationality, expected compensation | Own profile | Yes | Yes | Not specified in the PRD | No |
+| Invoices | No | No | Yes | No | Own invoice by its link |
+
+## Candidate data rights
+
+Candidates can view, download and correct their data, and ask for deletion, from their account (FR-12.4). Retention periods are confirmed by legal counsel before launch; the PRD gives no numbers.
+
+Before any data is collected, the candidate accepts consent terms for AI evaluation, recording of interviews, use of public GitHub data and sharing their profile with companies. The version and time are stored (FR-1.4).
+
+## Government IDs
+
+Government ID images are visible only to Super admin, and every view is logged. Images are deleted after a retention period set with legal counsel; the approval decision is kept (FR-12.7). IDs are checked by hand; no third-party verification service is used (D10).
+
+## Sharing with companies
+
+- Profiles are shared with a company only after the member opts in to that company's job (FR-12.5).
+- Companies open a private, unguessable link with no account. It expires after 14 days (Admin setting), can be revoked by Ops and logs every view (FR-9.3).
+- Pages show only fields marked "Shown to companies". No scores, rubric results, interview notes, compensation, nationality or resume file appear (FR-9.4, D4, D13).
+
+## Measurement
+
+Every stage records an event (who, card, from, to, score, time) so the team can measure conversion and time in each stage from day one (FR-12.6). See [Appendix B](/docs/knowledge-base/24-appendix-b-analytics-events).
+
+## Fairness
+
+No rubric uses institution name, gender, age, religion, caste, nationality or photo to score a candidate (FR-10.6, FR-2.7). Nationality is used only to filter jobs by eligibility and is never shown to companies (D13). No candidate is rejected automatically; AI scores and recommends, a Super admin decides (D2). A profile with no public GitHub activity is judged on its CV and projects.
+
+> [!NOTE]
+> The company link opens without an email code in this release (D14).
+
+## Related pages
+
+- [Data classification](/docs/security/data-classification)
+- [Launch security checklist](/docs/security/launch-security-checklist)
+- [Audit and events](/docs/database/audit-and-events)
+
+Source: Ingested from the PRD dated Dec 9, 2026, section FR-12.

@@ -1,105 +1,107 @@
 ---
 title: "Observability"
-description: "OpenTelemetry, Sentry, dashboards and alarms for SmartDude, with service level indicators drawn from the PRD non-functional requirements and metrics."
+description: "OpenTelemetry, Sentry, dashboards and alerts for SmartDude, with service level indicators drawn from the Dec 9 PRD acceptance criteria and Ops alert thresholds."
 ---
 
 <RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
 
 # Observability
 
-The architecture sets observability through **OpenTelemetry and Sentry, with dashboards and alarms**, on AWS ap-south-1 (ECS Fargate services for web, api, workers, gateway and ai). This page lists what to measure and alert on. Specific dashboard names, alarm thresholds beyond the PRD numbers, and paging tools are not specified in the PRD or architecture and are marked proposed.
+The architecture sets observability through **OpenTelemetry and Sentry, with dashboards and alarms**, on AWS ap-south-1 (ECS Fargate services for web, api, workers and ai). This page lists what to measure and alert on. Dashboard names, alarm thresholds beyond the PRD numbers, and paging tools are not specified in the PRD or architecture and are marked proposed.
+
+> [!NOTE]
+> The Dec 9 PRD sets no availability percentage, latency or capacity targets. The service level indicators below are the time windows that the acceptance criteria and the Ops alert rules actually state.
 
 ## 1. Signals
 
 | Signal | Tool | Notes |
 |---|---|---|
-| Traces and metrics | OpenTelemetry | Instrument `apps/api`, `apps/workers`, `apps/gateway`, `services/ai`, `services/voice` |
-| Errors | Sentry | Web portals and every service. Never send ID images, recordings, CV text or payment data in events. |
+| Traces and metrics | OpenTelemetry | Instrument `apps/api`, `apps/workers`, `services/ai`, `services/voice` |
+| Errors | Sentry | Web portals and every service. Never send government ID images, recordings, CV text or invoice data in events. |
 | Logs | Service logs per ECS service | Redact personal data. Correlate with trace ids. |
-| Audit and events | `audit_log` and the events table (`track()`) | Product facts, not operational telemetry. See [Audit and events](/docs/database/audit-and-events). |
+| Audit and events | The audit record and the stage event (who, card, from, to, score, time) | Product facts, not operational telemetry (FR-12.6). See [Audit and events](/docs/database/audit-and-events). |
 
 ## 2. Service level indicators from the PRD
 
 | SLI | Target | Source |
 |---|---|---|
-| Availability of candidate, client and interviewer flows | 99.5% monthly, measured 8 am to 11 pm IST | PRD section 14 |
-| AI reply latency | Within 2 seconds of the candidate finishing a sentence, 95% of the time (p95) | PRD section 14 |
-| CV read time | Results within 15 seconds for 95% of CVs (p95) | FR-1, PRD section 14 |
-| Page content | Within 2 seconds on a typical Indian 4G connection | PRD section 14 |
-| Payment status | Shown within 15 minutes of payment | PRD section 14, AC-7.2 |
-| Job to shortlist | 3 candidates within 72 hours of approval, at least 80% of jobs | PRD 1.4 |
-| Recovery after an outage | Within 4 hours | PRD section 14 |
-| Capacity | 5,000 sign-ups, 1,500 AI interviews, 600 trials, 100 defenses per month, 50 concurrent AI interviews | PRD section 14 |
+| Card time in column versus target | Cards over the target time for their column are highlighted. The target per column is Not specified in the PRD (set by Super admin or product, proposed). | BD-2 |
+| Email delivery status | Every email is logged on the card with time and delivery status | FR-11.4 |
+| Not-selected email timing | Sent no sooner than 24 hours after the candidate's last step | FR-11.3 |
+| Voice interview score ready | Scores and transcript on the card within 1 hour of the candidate finishing | AC-3.1 |
+| Work trial assignment | Brief, repository access and deadline within 5 minutes of assignment | AC-4.1 |
+| Trial report | Report ready within 24 hours of the pull request being opened | AC-4.2 |
+| Pre-screening engine wait | Ops alerted if a card waits over 24 hours in Pre-screening | AC-2.3 |
+| Technical interview form | Reminder to the interviewer after 24 hours, Ops alerted at 48 hours | AC-5.4 |
+| Job to shared profiles | Aim of 48 to 72 hours from Super admin approval of a job. No number of candidates is promised. | D9, FR-7 |
+| Fitment interview | Taken within 24 hours of opting in. One reminder, and after 48 hours the match closes. | FR-8, AC-8.1 |
+| Match response | No response in 48 hours shows Ops the gap, then one reminder, then the match shows No response | AC-7.2, AC-7.3 |
+| Link rejoin window | Candidate can rejoin a dropped interview within 15 minutes | AC-3.2 |
 
 ## 3. Dashboards (proposed layout)
 
 | Dashboard | Panels |
 |---|---|
-| Platform health | Availability in the 8 am to 11 pm IST window, error rate, latency by service, Fargate task health |
-| Voice interviews | Concurrent interviews against 50, turn latency p95 against 2 seconds, dropped connections, rejoin success |
-| CV reader | Read time p95 against 15 seconds, low-confidence field rate, failures by file type |
-| Trials and gateway | Active trials, token spend against budget (warning at 80%), gateway errors, egress blocks |
-| Workers | Queue depth and age, clock jobs (72-hour approval, 7-day invite windows), quiet hours holds, webhook failures, retention runs |
-| Money | Invoice generation time (within 1 hour of joining confirmation), payment status delay, failed refunds |
-| Providers | Per-adapter success rate and latency for Anthropic, LiveKit, Persona, Rekognition, GitHub, Razorpay, SES, WhatsApp BSP, calendar |
-| Ops queues | Items per queue, time to due, overdue items (see section 4) |
+| Platform health | Error rate, latency by service, Fargate task health |
+| Ops board health | Cards per column, days in column against target, cards waiting at each approval gate, oldest waiting gate decision |
+| Voice interviews | Interviews in progress, dropped connections and rejoin success, time to score on the card against 1 hour |
+| AI work | Pre-screening queue age against 24 hours, trial report time against 24 hours, CV reading failures by file type |
+| Work trials | Tasks assigned within 5 minutes, repositories created, deadlines approaching, pull requests detected, Removed for no pull request |
+| Email | Sent, delivered and failed by trigger, delayed not-selected queue, replies waiting in the Ops inbox |
+| Workers | Queue depth and age, deadlines, reminders, link expiries, the 3-month hold, shortlist link expiry |
+| Jobs and shortlists | Time from job approval to link sent against 48 to 72 hours, members invited, opted in, no response, fitment done |
+| Providers | Per-adapter success rate and latency for Claude, LiveKit, GitHub, SES, Razorpay link storage and calendar and scheduler |
+| Leads and invoices | New leads, time to first contact, invoices Sent, Overdue, Paid |
 
-## 4. Ops queue and clock alerts
+## 4. Ops alerts from the PRD
 
-These come from the PRD and need to be visible to Ops, not only to engineers.
+These need to be visible to Ops, not only to engineers.
 
 | Condition | Required behavior |
 |---|---|
-| A queue item passes its due time | It turns red on the board and Ops receives an email alert (AC-9.1) |
-| A job has fewer than 3 candidates ready at 48 hours of its 72-hour clock | Ops is alerted (FR-9.3) |
-| Interviewer has not submitted the rubric after 24 hours | Reminder, and after 48 hours Ops is alerted (AC-4.12) |
-| No interviewer slots in the next 14 days | Ops is alerted (AC-4.7) |
-| A payment arrives with the wrong amount | Ops is alerted (AC-7.4) |
-| Refund fails twice | Ops is alerted (AC-7.15) |
-| Client GST number invalid | Invoice held and Ops alerted (AC-7.14) |
-| Neither side confirms joining within 3 days of the date | Reminders to both, Ops alerted at 7 days (AC-7.7) |
-| Fairness report shows a stage pass rate for one group more than 20% below the overall rate | Admin is alerted (AC-11.4) |
-
-Timed queues in the PRD: identity reviews, Human review interviews and session Q&As, integrity and consistency flags, Job Profile approvals, shortlist picks, appeals and disputes, unpaid or short-paid invoices, refunds, joining confirmations.
+| Pre-screening card waiting over 24 hours because the engine is unavailable | Ops is alerted (AC-2.3) |
+| Technical interview form not submitted after 24 hours | Reminder to the interviewer. Ops is alerted at 48 hours (AC-5.4). |
+| A card is over its target time in a column | The card is highlighted on the board (BD-2) |
+| A candidate has duplicate contact or profile links | The card carries a duplicate flag for Ops (AC-1.4) |
+| Candidate submission has the same similarity as another | Both are flagged for the Super admin (AC-4.5) |
+| A candidate withdraws after a shortlist link is sent | Ops is notified (AC-9.5) |
+| A company requests an interview | Ops and the candidate are notified (AC-9.3) |
+| A new lead arrives | Super admin is notified by email and in the product (FR-14.4) |
+| A shortlist is approved for a client with no contact on record | The link cannot be sent and the Super admin is asked to add a contact (AC-14.4) |
+| An invoice passes its due date unpaid | Highlighted as Overdue for the Super admin (AC-13.2) |
 
 ## 5. Alarms (proposed)
 
 | Alarm | Trigger idea |
 |---|---|
-| Availability burn | Error budget burn during 8 am to 11 pm IST |
-| AI latency | p95 turn latency above 2 seconds for a sustained window |
-| CV read | p95 above 15 seconds |
-| Provider failure | Adapter error rate or circuit open on any provider, which also surfaces an outage banner to Ops (P5) |
-| Queue age | Oldest job in any BullMQ queue beyond its expected delay, especially clock and notification queues |
-| Webhooks | Razorpay or Persona webhook failures or backlog |
-| Spend | Anthropic token spend or gateway budgets abnormal |
-| Security | Denied access to ID images or recordings (AC-11.3), spikes in failed one-time codes |
+| Provider failure | Adapter error rate or circuit open on Claude, LiveKit, GitHub, SES or the calendar, which also alerts Ops (P5) |
+| Pre-screening wait | Any card in Pre-screening over 24 hours |
+| Score delay | Voice interview score not on the card within 1 hour |
+| Task assignment | Work trial not assigned within 5 minutes |
+| Trial report | No report within 24 hours of a pull request |
+| Queue age | Oldest job in any BullMQ queue beyond its expected delay, especially deadlines, reminders and the delayed not-selected email |
+| Email | Delivery failure rate rising, or the not-selected email sent early |
+| Security | Denied access to government ID images, recordings or scores, spikes in failed one-time codes, a shortlist link with unusual view counts |
 | Data | RDS storage, backups, S3 errors |
 
 Page on Sev 1 and Sev 2 conditions from the [incident response](/docs/operations/incident-response) levels. Route lower severity to a team channel.
 
-## 6. Product metrics (PRD section 15)
+## 6. Product metrics
 
-Recorded through the single `track()` call into the events table from launch.
+Every stage records an event (who, card, from, to, score, time) from day one, so the team can measure conversion and time in each stage (FR-12.6). The PRD does not define named success targets. Metrics to derive from the events (proposed):
 
 | Metric | Definition |
 |---|---|
-| Stage conversion | Share moving between sign-up, light ID, AI interview, ID check, trial submitted, session Q&A, defense invited, vetted. Vetted divided by sign-ups is the overall acceptance rate |
-| Time in stage | Median and 90th percentile hours per stage |
-| Supply by skill and role | Vetted candidates per skill, role and level |
-| Shortlist speed | Hours from job approval to shortlist sent, by hire type |
-| Shortlist acceptance | Shortlisted profiles booked for interview divided by profiles sent |
-| Hire rate | Accepted offers divided by shortlists sent |
-| Guarantee outcome | Hires still employed at 30, 60 and 90 days, replacements and refunds |
-| Integrity | Flags raised and confirmed per stage, proxies found after hire |
-| Score validity | Correlation between trial and defense scores and later client ratings |
-| Candidate experience | Feedback report usefulness rating, drop-off per stage |
-| Revenue | Placement fees invoiced, collected, refunded, days to collect |
+| Stage conversion | Share of cards moving between columns, and the Not selected and Removed share per gate |
+| Time in column | Median and 90th percentile days per column |
+| Approval wait | Time a card waits for a Super admin decision at each gate |
+| Job to link | Hours from job approval to shortlist link sent, against 48 to 72 |
+| Opt-in and fitment | Opted in, no response and fitment done per job |
+| Company interest | Interviews requested per shortlist link, first view time |
+| Leads | Leads by status, and conversion to client |
 
-Success targets for the first 6 months are in the [PRD overview](/docs/prd/overview): shortlist within 72 hours for 80% of jobs, at least 2 of 3 shortlisted candidates interviewed on average, at least 40% of shortlists leading to a hire, at least 90% of hires still employed at guarantee end, 0 confirmed proxy cases after placement, at least 90% of fees collected within 15 days, at least 15 paying clients.
-
-Event list: see [Metrics and events](/docs/prd/metrics-and-events) and [Appendix B](/docs/knowledge-base/23-appendix-b-analytics-events).
+The event list is in [Appendix B](/docs/knowledge-base/24-appendix-b-analytics-events).
 
 ## 7. Privacy in telemetry
 
-Telemetry must follow the same rules as the product: no institution name, gender, age, religion, caste, origin or photo in metrics used for scoring or ranking, and no raw ID, recording or payment data in logs or Sentry. See [Data classification](/docs/security/data-classification).
+Telemetry follows the same rules as the product: scores, rubrics and notes stay internal, no institution name, gender, age, religion, caste, nationality or photo in anything used for scoring or ranking, and no government ID, recording or invoice data in logs or Sentry. See [Data classification](/docs/security/data-classification).

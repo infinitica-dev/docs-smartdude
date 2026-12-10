@@ -11,7 +11,7 @@ Accepted. This is the only change made since the architecture baseline v1.0.
 
 ## Context
 
-The v1.0 baseline specified NestJS 12 for `apps/api` ([ADR 0001](/docs/adr/0001-frameworks-and-versions)). NestJS can run on more than one HTTP platform. The AI proxy `apps/gateway` already runs on Fastify, so the team uses Fastify elsewhere in the repo. The aim of this change is a faster HTTP layer with no change to the domain structure.
+The v1.0 baseline specified NestJS 12 for `apps/api` ([ADR 0001](/docs/adr/0001-frameworks-and-versions)). NestJS can run on more than one HTTP platform. The AI proxy `apps/gateway` is also a Fastify app in the baseline (it is not used this release, see [ADR 0005](/docs/adr/0005-dec-9-release-scope)), so Fastify is already part of the repo's stack. The aim of this change is a faster HTTP layer with no change to the domain structure.
 
 ## Decision
 

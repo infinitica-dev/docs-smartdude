@@ -1,0 +1,100 @@
+---
+title: "Rubrics and scoring"
+description: "FR-10 as an engineering design: rubrics as versioned settings, founder sign-off, dimensions with a 1 to 5 scale, weights, recommendation rules, the matching rubric and the agreement check."
+---
+
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+
+# Rubrics and scoring
+
+Every score in the product comes from a rubric the team researched and justified. No rubric goes live until the founders have reviewed and approved the reasoning behind it (FR-10, D6). Rubrics are **versioned settings** (principle P4): Super admin edits them without engineering work, and every score stores the rubric version used.
+
+> [!NOTE]
+> Field names and sketches are **illustrative**. The PRD defines behaviour, not schema.
+
+## The six rubrics
+
+| Rubric | Used in | Must cover at least | Research ticket |
+|---|---|---|---|
+| Pre-screening | FR-2 | Relevant experience for the track, project substance, public code evidence | RT-1, RT-2 |
+| Screening interview | FR-3 | Communication clarity, depth and truth of resume claims | RT-3 |
+| Work trial | FR-4 | Requirements met, code quality, architecture, planning, testing, use of AI, written explanation | RT-4, RT-5, RT-6 |
+| Technical interview form | FR-5 | Ownership of the code, depth of reasoning, code review response, AI judgment, communication | RT-7 |
+| Matching | FR-7 | Skill fit, experience fit, engagement type, location and time zone | RT-8 |
+| Fitment | FR-8 | Motivation, interest in the domain, working style, expectations | RT-9 |
+
+RT-10 (trusting AI scores) covers the agreement check across AI-scored rubrics. The research table is on [FR-10 rubrics and research tickets](/docs/prd/fr10-rubrics-and-research-tickets).
+
+## Rubric structure (FR-10.1)
+
+| Part | Rule |
+|---|---|
+| Dimensions | Named criteria, at least those in the table above |
+| Scale | 1 to 5 per dimension |
+| Descriptors | A description of what 1, 3 and 5 look like for each dimension |
+| Weights | Per dimension |
+| Recommendation rule | Turns dimension scores and weights into a recommendation |
+
+Recommendation outputs by rubric: pre-screening gives Proceed or Do not proceed (FR-2.4); the technical interview form gives Admit or Do not admit (FR-5.5); the screening interview gives "a recommendation" (FR-3.5), values Not specified in the PRD. The weighted total and the rule are computed in code from model scores. A recommendation never moves a card.
+
+```text
+// Illustrative rubric version record, not existing code
+rubric_version {
+  rubric: "pre-screening", track: "Back-End Node.js", version: 3,
+  dimensions: [{ name, weight, descriptors: { 1, 3, 5 } }],
+  recommendation_rule, justification_ref,
+  signoff: { founder, date }, author, status: "active"
+}
+```
+
+## Justification and sign-off (FR-10.2, FR-10.3)
+
+- Each rubric comes with a written justification: why each dimension is there, what evidence supports it, and what it deliberately leaves out.
+- A rubric is used only after founder sign-off. **Sign-off, author and date are stored** with the version.
+- The sign-off record is a precondition for the `active` status: the settings service refuses to activate a version without one.
+- Rubric changes are audited (FR-12.2).
+
+## Versioning (FR-10.4)
+
+Rubrics are versioned settings that Super admin can edit without engineering work. Every score stores the rubric version it used. **Changes apply to new scores only**; old scores keep the version they were produced under and are never recomputed. Tracks can be added by Admin without engineering work, so a rubric is resolved by rubric type plus track.
+
+```mermaid
+flowchart LR
+    DRAFT["Draft version"] --> JUST["Justification written"]
+    JUST --> SIGN["Founder sign-off stored"]
+    SIGN --> EVAL["Agreement check (RT-10)"]
+    EVAL --> LIVE["Active version"]
+    LIVE --> SCORE["New scores store the version"]
+```
+
+## Agreement check before go-live (FR-10.5)
+
+Before an AI-scored rubric goes live, senior engineers score a sample by hand and the AI's agreement with them is checked (RT-10). The measure, bar and review routine come from RT-10; the baseline tooling is Promptfoo, golden datasets and Cohen's kappa. See [AI architecture](/docs/architecture/ai-architecture#evals-and-the-agreement-check-rt-10).
+
+## Fairness (FR-10.6)
+
+No rubric uses institution name, gender, age, religion, caste, nationality or photo to score a candidate. Nationality is used only to filter jobs by eligibility (D13). The settings service rejects a dimension that names a forbidden attribute, and eval suites test it.
+
+## Matching rubric (FR-7)
+
+| Rule | Detail |
+|---|---|
+| Who is scored | Every available community member, against the job |
+| Dimensions | Skill fit, experience fit, engagement type, location and time zone |
+| Exclusion | A member whose engagement interest or location does not fit is excluded, with the reason shown (FR-7.4) |
+| Output | A ranked list with each member's match score and reasons (FR-7.5) |
+| Research | RT-8 (matching rubric tested on 5 real job descriptions) |
+
+The weights and any scale are Not specified in the PRD beyond FR-10.1; they live in the matching rubric version.
+
+## Scores stay internal
+
+Candidates and companies never see scores, rubrics or evaluation notes (D4). Interviewers do not see AI scores until they submit their own form (FR-5.4). Scores are visible only to Ops, Super admin and the assigned interviewer (FR-12.3).
+
+## Related pages
+
+- [AI architecture](/docs/architecture/ai-architecture)
+- [Rubrics and research (knowledge base)](/docs/knowledge-base/12-rubrics-and-research)
+- [Design principles](/docs/architecture/design-principles)
+
+Source: Ingested from the PRD dated Dec 9, 2026, section FR-10 and Research tickets.
