@@ -87,20 +87,19 @@ export default function HomePage() {
           className="text-5xl sm:text-7xl md:text-8xl leading-[0.95] tracking-[-2.46px] max-w-7xl font-normal text-white animate-fade-rise"
           style={{ fontFamily: "'Instrument Serif', serif" }}
         >
-          Show what you’ve built. <em className="not-italic text-[#9ca3af]">Find relevant work.</em>
+          Connecting great engineers <em className="not-italic text-[#9ca3af]">to great engineering teams.</em>
         </h1>
 
         <p className="text-[#9ca3af] text-base sm:text-lg max-w-2xl mt-8 leading-relaxed animate-fade-rise-delay">
-          Candidates join free, describe their work once and choose which employers may see their
-          evidence. Employers receive a shortlist of engineers who have demonstrated relevant
-          skills and chosen to pursue the role.
+          SmartDude is an AI-native recruitment platform that connects pre-vetted engineers to
+          fast-growing startups &amp; GCCs.
         </p>
 
         <Link
-          href="/docs"
+          href="/docs/prd/overview"
           className="liquid-glass rounded-full px-14 py-5 text-base text-white mt-12 hover:scale-[1.03] transition-transform cursor-pointer animate-fade-rise-delay-2"
         >
-          Begin Journey
+          Explore how hiring works
         </Link>
       </main>
 
