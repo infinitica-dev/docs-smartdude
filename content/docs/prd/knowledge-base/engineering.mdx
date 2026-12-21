@@ -1,0 +1,17 @@
+---
+title: "Engineering guide"
+description: "Build and review the lifecycle boundaries the PRD defines."
+---
+
+Use [handoff records](/docs/prd/shared-controls/what-each-handoff-must-preserve) for the fields and version that each transition must preserve. Implementation choices can be made against those product rules and the [interface and recovery rules](/docs/prd/shared-controls/interface-permissions-and-recovery).
+
+| Boundary | State and recovery to verify | Source |
+| --- | --- | --- |
+| Profile to voice | Confirm one active profile. Keep the dashboard available while voice waits for a verified GitHub link, session permission and working audio. Resume the saved turn when interrupted. | [C1](/docs/prd/candidate/c1), [C3](/docs/prd/candidate/c3), [C4](/docs/prd/candidate/c4) |
+| Eligibility to application | Check visibility, hard rules, current identity approval, job version, deadline and explicit consent. One Persona review item per inquiry. Withdrawal cancels pending disclosure. | [C7](/docs/prd/candidate/c7), [C8](/docs/prd/candidate/c8), [A2](/docs/prd/super-admin/a2), [C9](/docs/prd/candidate/c9) |
+| Approved brief to shortlist | Start one clock for the authorized job version. Freeze one batch at close and recheck withdrawal and buyer access when masked evidence is opened. | [B2](/docs/prd/company/b2), [B3](/docs/prd/company/b3), [B4](/docs/prd/company/b4), [B5](/docs/prd/company/b5) |
+| Interview and offer | Keep one active meeting for the round. Track the current offer and its acceptances, and prevent the superseded version from authorizing a handoff. | [B6](/docs/prd/company/b6), [B7](/docs/prd/company/b7), [offer revision rules](/docs/prd/company/offer-revisions-and-settlement-exceptions) |
+| Settlement to contact release | Check the agreed amount and current permission before disclosure. Route stale, mismatched or disputed settlement to review. | [B8](/docs/prd/company/b8), [A6](/docs/prd/super-admin/a6) |
+| Recovery and privacy | Check the current grant and state before retrying. Preserve event history, stop obsolete reminders and keep identity media separate. | [A3](/docs/prd/super-admin/a3), [A5](/docs/prd/super-admin/a5), [message schedule](/docs/prd/shared-controls), [operational access](/docs/prd/super-admin/operational-access-and-privacy) |
+
+Use the [candidate delivery index](/docs/prd/release/candidate-delivery-and-test-index) or [employer workbook index](/docs/prd/release/employer-and-post-release-delivery-index) to identify related work. Review the matching [QA scenario](/docs/prd/knowledge-base/qa) when a change affects a gate, retry, disclosure or release condition.

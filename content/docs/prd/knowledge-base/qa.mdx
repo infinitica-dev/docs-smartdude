@@ -1,0 +1,44 @@
+---
+title: "QA traceability"
+description: "Trace the PRD journeys through delivery IDs, observable expected outcomes and release evidence."
+---
+
+Run with synthetic candidate and employer data and a controllable campaign clock. Record the PRD and build versions, scenario, observed result, evidence and disposition. The [acceptance tests](/docs/prd/validation/acceptance-tests-and-release-gates) define the expected outcomes. Use [Q01–Q03 rehearsals](/docs/prd/validation/end-to-end-release-rehearsals) for end-to-end release evidence.
+
+## Candidate entry and evidence
+
+| Flow | Delivery references | Evidence to capture |
+| --- | --- | --- |
+| [C1](/docs/prd/candidate/c1), [C2](/docs/prd/candidate/c2), [C3](/docs/prd/candidate/c3) | SD-I459, SD-I465 (deferred C2 work) | Case 01 (C01–05). Duplicate uploads and draft recovery yield one profile. Confirmed evidence and Home survive skipped GitHub. |
+| [C4](/docs/prd/candidate/c4), [C5](/docs/prd/candidate/c5) | SD-I461 | Case 02 (V01–03). Resume interrupted audio at the saved question. Verify the private-work evidence and resulting decision. |
+| [C6](/docs/prd/candidate/c6) | SD-I463, SD-I464, SD-I468 (deferred work) | Case 03 (P01–03). One reviewed revision contributes evidence once. Wrong authorship gets no credit. |
+| [C7](/docs/prd/candidate/c7) | SD-I466, SD-I468 (deferred work) | Case 04 (M01–04). Below-floor and direct-link attempts expose no hidden job. Eligible visibility still depends on hard constraints. |
+| [C10](/docs/prd/candidate/c10) | SD-I465 (deferred work) | Case 10 and Q02 return visit. Disconnect collection, exercise opt-out and verify the reassessment clock. |
+
+## Identity and application
+
+| Flow | Delivery references | Evidence to capture |
+| --- | --- | --- |
+| [C8](/docs/prd/candidate/c8), [A2](/docs/prd/super-admin/a2) | SD-I462. Child IDs SD-I316, SD-I576–580 and SD-I650. | C8's A01 direct-link check plus case 05 (A01–04). Duplicate provider success yields one pending reviewer item. Before Super admin approval, verify that no fitment session, notification, completed application or employer card exists. |
+| [C9](/docs/prd/candidate/c9) | SD-I467 | Case 05 and Q01 ID pending at Apply. Recheck the job after manual approval, require explicit opt-in and confirm withdrawal removes the card and pending reminders. |
+| [C11](/docs/prd/candidate/c11) | Employer workbook H1–H7 cover the related offer and handoff stages. | Q02 hiring handoff. Verify both parties' decisions, offer version and gated contact release. |
+
+## Employer and settlement
+
+| Flow | Delivery references | Evidence to capture |
+| --- | --- | --- |
+| [B1](/docs/prd/company/b1), [B2](/docs/prd/company/b2) | Employer workbook E1–E9 | Case 06 (E01–02). Resume both intake branches and publish only the latest authorized brief. |
+| [B3](/docs/prd/company/b3), [B4](/docs/prd/company/b4), [B5](/docs/prd/company/b5) | Employer workbook B1–B5. SD-I467 and SD-I468 for B4-related work. | Cases 07–08. Exercise 167 hours and close, empty results, withdrawn evidence, repeated delivery and access through a forwarded link. Verify one eligible batch and no unauthorized masked preview. |
+| [B6](/docs/prd/company/b6) | Employer workbook S1–S5 | Case 08 and Q02 hiring handoff. A contested slot or reschedule leaves one active meeting with updated local times and links. |
+| [B7](/docs/prd/company/b7), [B8](/docs/prd/company/b8), [A6](/docs/prd/super-admin/a6) | Employer workbook H1–H7 | Case 09 (H01–03). A revised offer invalidates obsolete approval. Reconcile partial, stale or duplicate settlement and release contacts once when all gates pass. |
+
+## Super admin and release
+
+| Flow | Delivery references | Evidence to capture |
+| --- | --- | --- |
+| [A1](/docs/prd/super-admin/a1), [A4](/docs/prd/super-admin/a4), [A5](/docs/prd/super-admin/a5) | SD-I460 (deferred work); SD-I469 includes A5 | Use each flow's rule check and the [message schedule](/docs/prd/shared-controls). Verify queue triage, restricted scoring changes, replay of failures and cancellation of obsolete work. |
+| [A3](/docs/prd/super-admin/a3) | SD-I469 | Case 10 and the G02 check in A3. Verify the correct data-rights path, suppression of optional collection and appropriate access history. |
+| [A7](/docs/prd/super-admin/a7) | SD-I301, SD-I310, SD-I406 | Q03 decision. Capture migration rehearsal and sign-off evidence. A failed gate needs a recorded owner and disposition. |
+| [A8](/docs/prd/super-admin/a8) | Use A8 and [outcome measures](/docs/prd/validation/how-stakeholders-judge-progress) for traceability. | Verify measurement completeness and that optional features stay gated while approvals or evidence are missing. |
+
+Cross-reference the [candidate delivery index](/docs/prd/release/candidate-delivery-and-test-index) and [employer delivery index](/docs/prd/release/employer-and-post-release-delivery-index) for the full parent and child mappings.

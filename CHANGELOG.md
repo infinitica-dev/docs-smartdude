@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+- Added 29 interactive PRD v1.3 flowcharts with text transcripts, source diagrams and QA reference links.
+- Added nine proposed screen wireframes and a knowledge base for Product, Engineering and QA.
+
 ## [1.3.0] - 2026-12-21
 
 - Replaced the active documentation with Smartdude PRD v1.3, including all 58 sections and 29 diagrams.

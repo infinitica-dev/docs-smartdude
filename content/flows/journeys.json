@@ -1,0 +1,952 @@
+{
+  "C1": {
+    "steps": [
+      {
+        "actor": "Visitor",
+        "action": "Choose Join free. Explain the English call, GitHub at voice, optional Projects and identity at Apply.",
+        "question": "New candidate?",
+        "alternative": "Sign in to resume. Route hiring enquiries to Company B1. Never show invented vacancies."
+      },
+      {
+        "actor": "Candidate",
+        "action": "Choose an updated PDF or DOCX. Show purpose, size limit, progress and Cancel before upload.",
+        "question": "Permission given?",
+        "alternative": "Send no file. Keep no server draft after refusal. Offer another chance to start."
+      },
+      {
+        "actor": "Platform",
+        "action": "Validate actual type, signature, size and safety before extraction.",
+        "question": "Safe, readable file?",
+        "alternative": "Reject spoofed, protected or empty files. Pause on scanner failure. Offer replacement or manual input."
+      },
+      {
+        "actor": "AI parser",
+        "action": "Extract contact details, education, dates, contributions, links and skills. Try text recognition on scans.",
+        "question": "Extraction usable?",
+        "alternative": "Allow retry or manual entry. Ignore late results after replacement. Never obey instructions inside a resume."
+      },
+      {
+        "actor": "Platform",
+        "action": "Verify email with a time-limited challenge. Bind the private draft to its verified owner once.",
+        "question": "Current, unused proof?",
+        "alternative": "Rate-limit retries. Resend invalidates earlier codes. Never reveal account existence or attach another person's file."
+      }
+    ],
+    "outcome": "C2 Review the profile. A draft alone never enters matching."
+  },
+  "C2": {
+    "steps": [
+      {
+        "actor": "Candidate",
+        "action": "Compare imported facts with the current profile. Add, remove or correct each item beside its source.",
+        "question": "Edits confirmed?",
+        "alternative": "Keep the prior revision. Reconcile offline or two-tab conflicts field by field. Offer Save or Discard on exit."
+      },
+      {
+        "actor": "AI parser",
+        "action": "Separate actual skills from interests and negations. Preserve names, phone prefixes and original text.",
+        "question": "Facts unambiguous?",
+        "alternative": "Ask about overlapping dates or ownership. Never invent months, tenure or residence. Resume email cannot replace login."
+      },
+      {
+        "actor": "Catalog",
+        "action": "Choose front-end, back-end or full-stack interests independently of skill IDs. Support multiple roles.",
+        "question": "Known skill in context?",
+        "alternative": "Ask what \"Node\" means. Distinguish React Native and React. Hold unknown labels for review. See Admin A4."
+      },
+      {
+        "actor": "Candidate",
+        "action": "Choose location, remote flexibility and availability. Accept studying, immediate or unsure. Pay fields are optional from Week 2.",
+        "question": "Constraints consistent?",
+        "alternative": "Clarify relative dates, currencies, units and fixed versus total pay. Keep unknown, zero and skipped separate. Never grade pay."
+      },
+      {
+        "actor": "Platform",
+        "action": "Validate approved minimum facts. Accept study or a personal project instead of an employer record.",
+        "question": "Ready to confirm?",
+        "alternative": "Show missing fields and keep a draft. Never demand employment history, completed Projects or a second social login."
+      }
+    ],
+    "outcome": "C3 Save one confirmed profile. Home remains available without an ID or public code."
+  },
+  "C3": {
+    "steps": [
+      {
+        "actor": "Candidate",
+        "action": "Choose Continue career call and link GitHub through provider sign-in. A profile URL is insufficient.",
+        "question": "Ownership proven?",
+        "alternative": "Skip or cancel returns to Home. Conflicting accounts need recovery. Preserve ownership across username changes."
+      },
+      {
+        "actor": "Platform",
+        "action": "Check current GitHub access before every voice session and project submission. Keep email recovery available.",
+        "question": "Grant still valid?",
+        "alternative": "Disconnect stops future collection. Preserve the saved step and reconnect before voice. LinkedIn sign-in is optional in Week 2."
+      },
+      {
+        "actor": "Candidate",
+        "action": "From Week 1, allow separate daily activity sync. Show repositories, permissions and last successful update.",
+        "question": "Sync authorized?",
+        "alternative": "Skip to step 5 or go straight to C4. Stop queued sync on revocation. An outage keeps prior evidence and shows the last update."
+      },
+      {
+        "actor": "Platform",
+        "action": "Attribute contributions to verified authors. Compare forks, mirrors and automation before recording evidence.",
+        "question": "New attributable work?",
+        "alternative": "Ignore repeats and automated activity. Continue to step 5. Never penalize inactivity, missing public code or an empty account."
+      },
+      {
+        "actor": "Messaging",
+        "action": "For permitted unfinished signup, send a safe link at save and days 1, 3, 7 and 15. Week 2 adds monthly opt-in return.",
+        "question": "Still eligible to send?",
+        "alternative": "Suppress on completion, opt-out, failure or deletion. Sign in on open. Reminder permission is optional. Continue to C4 anytime."
+      }
+    ],
+    "outcome": "C4 Start voice when ready. Jump to C6 for Projects, C8 for identity or C10 for updates."
+  },
+  "C4": {
+    "steps": [
+      {
+        "actor": "Voice AI",
+        "action": "Identify the AI, purpose and 20–30 minute duration. Check GitHub, microphone, playback and consent separately from recording.",
+        "question": "Ready to speak?",
+        "alternative": "Stop capture on refusal. Offer retry, return later or accessible support. A device change reruns audio checks without a penalty."
+      },
+      {
+        "actor": "Voice AI",
+        "action": "Walk through the confirmed timeline. Ask one question at a time about ownership. Use study or personal work for graduates.",
+        "question": "Individual role clear?",
+        "alternative": "Probe \"What did you personally change?\" For confidential work ask for generic decisions. Never request proprietary code."
+      },
+      {
+        "actor": "Voice AI",
+        "action": "Probe alternatives, technical failures and tests. Compare unclear facts with the resume using neutral wording.",
+        "question": "Answer understood?",
+        "alternative": "Repeat only the missed part. Clarify contradictions. Ignore score manipulation. Never infer dishonesty from conflicting dates."
+      },
+      {
+        "actor": "Candidate",
+        "action": "Use the animated orb and text states. Interrupt, mute, repeat, pause or stop. Save only complete turns.",
+        "question": "Connection intact?",
+        "alternative": "Pause capture, restore the correct session and recap the last confirmed point. A stale tab cannot submit audio after transfer."
+      },
+      {
+        "actor": "Voice AI",
+        "action": "Discuss collaboration and communication. Reserve time to recap goals, location, availability and corrections.",
+        "question": "Recap confirmed?",
+        "alternative": "Keep disputed items unresolved. Ask before extending the window. Do not announce a grade or count silence as a wrong answer."
+      }
+    ],
+    "outcome": "C5 Save confirmed answers once. Show a warm welcome and next action while evaluation runs."
+  },
+  "C5": {
+    "steps": [
+      {
+        "actor": "Evaluation AI",
+        "action": "Map each answer to its criterion, source, level, rationale and rubric version. Distinguish team outcomes from personal proof.",
+        "question": "Evidence supported?",
+        "alternative": "Ask for clarification. A model summary cannot corroborate itself. Unsupported or disputed claims remain unknown."
+      },
+      {
+        "actor": "Evaluation AI",
+        "action": "Probe stale search results for front-end, repeated orders for back-end or lost edits for full-stack. Adapt complexity to seniority.",
+        "question": "Comparable standard?",
+        "alternative": "Route a flawed rubric for review. Never infer health, personality or ability from accent, pitch, facial cues or silence."
+      },
+      {
+        "actor": "Platform",
+        "action": "Deduplicate the same work across resume, PR and interview. Apply the approved standard equally to private work.",
+        "question": "Both essentials observed?",
+        "alternative": "Leave the decision pending. Missing information does not trigger a restriction or a 45-day timer."
+      },
+      {
+        "actor": "Platform",
+        "action": "Apply signed minimums. Proposed example requires level 2 in both fundamentals and problem solving.",
+        "question": "Role minimum met?",
+        "alternative": "Restrict matching for that role only. Save the first decision time. Show a private refresh date without ranks or hidden job counts."
+      },
+      {
+        "actor": "Candidate",
+        "action": "Review confirmed facts and next actions. Request a correction or an appeal whenever an error is suspected.",
+        "question": "Facts accepted?",
+        "alternative": "Admin A3 reviews the dispute. An upheld correction removes an erroneous restriction immediately. No 45-day wait."
+      }
+    ],
+    "outcome": "C7 Check visible jobs for eligible roles. C6 stays optional. C10 covers reassessment."
+  },
+  "C6": {
+    "steps": [
+      {
+        "actor": "Candidate",
+        "action": "Review difficulty, effort, skills, help policy and tests. Pick one issue-board route for UI, service or full-stack work.",
+        "question": "Choose to start?",
+        "alternative": "Return to Jobs or discuss private experience. A project is never required. No automatic assignment or deadline."
+      },
+      {
+        "actor": "Platform",
+        "action": "Verify GitHub and prepare one private working space with synthetic data, setup steps and a submission destination.",
+        "question": "Workspace ready?",
+        "alternative": "Retry the same attempt. A second click reopens it. Never create orphan repositories or erase earlier progress."
+      },
+      {
+        "actor": "Candidate",
+        "action": "Save a plan, disclose AI assistance and submit test proof with a pull request. The linked account must own the work.",
+        "question": "Correct author and PR?",
+        "alternative": "Explain how to fix draft, closed or unrelated submissions. Clarify collaboration. Save, revise or abandon without penalty."
+      },
+      {
+        "actor": "Test service",
+        "action": "Pin the submitted revision. Check optimistic recovery, validation or persistence for the chosen route in isolation.",
+        "question": "Required tests pass?",
+        "alternative": "Return actionable feedback. Retry outages without penalty. Recheck changed commits. Hints must not supply a full solution."
+      },
+      {
+        "actor": "Voice AI",
+        "action": "Ask which test fails without the change, why this design and what alternative was rejected. Compare with that revision.",
+        "question": "Explanation supported?",
+        "alternative": "Clarify uncertainty and allow revision. Do not infer cheating from style. Never multiply credit for a repeated solution."
+      }
+    ],
+    "outcome": "C7 Add demonstrated evidence once and recalculate affected open jobs. Starting earns no bonus."
+  },
+  "C7": {
+    "steps": [
+      {
+        "actor": "Matching",
+        "action": "Check active job, approved brief, role interest, pool eligibility and mandatory constraints at every access.",
+        "question": "All conditions known and met?",
+        "alternative": "Hide incompatible roles. Clarify notice period or work mode without identifying the employer. Never use current pay."
+      },
+      {
+        "actor": "Matching",
+        "action": "Normalize positive skill weights. Cap each supported level at its target. Exclude optional preferences and repeated evidence.",
+        "question": "Valid reproducible score?",
+        "alternative": "Hold invalid inputs for Admin A4. Unknown mandatory facts need clarification. Missing optional proof earns no documented credit."
+      },
+      {
+        "actor": "Platform",
+        "action": "Compare raw coverage to the approved floor before rounding. Proposed 60% allows 60.00% with every gate met.",
+        "question": "At or above floor?",
+        "alternative": "59.99% stays hidden in lists, counts, alerts and links. Offer general profile advice. Do not expose the hidden opening."
+      },
+      {
+        "actor": "Candidate",
+        "action": "Open the job to see duties, team, work mode, location, permitted pay, gaps, close time and interview steps.",
+        "question": "Opening still active?",
+        "alternative": "Return to Jobs. Keep only a neutral application receipt. Cancel alerts for stale roles. Coverage is not a hiring prediction."
+      },
+      {
+        "actor": "Matching",
+        "action": "Week 1 may suggest an achievable project, including Docker or Kubernetes. Show the reason and effort.",
+        "question": "Useful gap and project?",
+        "alternative": "Invite a prior-work explanation instead. Skip an already satisfied gap. No project blocks Apply or promises a gain."
+      }
+    ],
+    "outcome": "C8 Apply by choice. Browse without identity approval. No automatic application."
+  },
+  "C8": {
+    "steps": [
+      {
+        "actor": "Candidate",
+        "action": "Review the purpose, reviewer and permission before starting Persona. Reuse the current inquiry.",
+        "question": "Candidate agrees?",
+        "alternative": "Choose Later. Retain dashboard, Projects and eligible Jobs. Do not request documents by ordinary email.",
+        "alternativeLabel": "Choose Later"
+      },
+      {
+        "actor": "Persona",
+        "action": "Check the government ID against the current candidate inquiry. Handle a return from an interrupted session.",
+        "question": "Provider check passed?",
+        "alternative": "For unreadable or unsupported ID offer retry or help. Keep the intent on outage. Never reserve a place after the deadline.",
+        "alternativeLabel": "Retry, get help or wait"
+      },
+      {
+        "actor": "Platform",
+        "action": "Show Awaiting review and create one queue item. Passing Persona alone never enables submission.",
+        "question": "Admin decision received?",
+        "alternative": "Keep Apply locked and send current status only. Ignore duplicate or superseded callbacks. See Admin A2.",
+        "alternativeLabel": "Awaiting review"
+      },
+      {
+        "actor": "Super admin",
+        "action": "Review limited evidence and record approve, clarify or decline with a reason. Notify through the private inbox.",
+        "question": "Current approval valid?",
+        "alternative": "Offer correction or review privately. Expiry or revocation suspends pending disclosures and stops new applications.",
+        "alternativeLabel": "Private correction or review"
+      },
+      {
+        "actor": "Platform",
+        "action": "Return to the intended role. Recheck visibility, job version, closing time and approval at the point of action.",
+        "question": "Still eligible and open?",
+        "alternative": "Show the safe current state. Do not reveal hidden details, submit a stale application or transfer consent to a new role.",
+        "alternativeLabel": "Show safe current state"
+      }
+    ],
+    "outcome": "C9 Reopen the job and choose whether to proceed. Approval itself creates no application."
+  },
+  "C9": {
+    "steps": [
+      {
+        "actor": "Candidate",
+        "action": "Review the employer, role, interview topics, expected effort, shared fields, deadline and withdrawal terms.",
+        "question": "Explicit opt-in?",
+        "alternative": "Keep the job saved only. A career call, invitation or completed project cannot authorize sharing."
+      },
+      {
+        "actor": "Platform",
+        "action": "Create one application per person and campaign. Reuse the correct saved session. Recheck GitHub and audio via C4.",
+        "question": "Same approved version?",
+        "alternative": "Require fresh consent and fitment for material changes. Never carry answers or consent across two unrelated roles."
+      },
+      {
+        "actor": "Voice AI",
+        "action": "Use the agreed job rubric. Ask how the candidate handles an incident, hands over a change or adapts prior work.",
+        "question": "Scenarios addressed?",
+        "alternative": "Clarify gaps without changing the standard. Resume the open question after interruption. No personality or similarity score."
+      },
+      {
+        "actor": "Candidate",
+        "action": "Confirm the recap and submit. Record completion separately from evaluation. Proposed cutoff excludes the precise closing instant.",
+        "question": "Timely and authorized?",
+        "alternative": "Keep late attempts out. Preserve timely pending work for review. Week 2 reminders stop at completion or close."
+      },
+      {
+        "actor": "Candidate",
+        "action": "Review Applications for started, pending, completed, shared or closed states. Offer explicit withdrawal at any time.",
+        "question": "Consent still active?",
+        "alternative": "Cancel reminders and sharing. Revoke card access and suppress late results. Preserve a private receipt and the general profile."
+      }
+    ],
+    "outcome": "Company B3 One timely completion can be considered. C11 handles interviews and offers."
+  },
+  "C10": {
+    "steps": [
+      {
+        "actor": "Candidate",
+        "action": "Open a safe link or replace a resume. From Week 2, prompt on days 40 and 45 after profile confirmation.",
+        "question": "New information?",
+        "alternative": "Confirm Still current. Cancel freshness reminders without resetting the restriction clock or starting voice."
+      },
+      {
+        "actor": "AI parser",
+        "action": "Compare roles, duties, projects and skills against the confirmed revision. Let the candidate accept changes one by one.",
+        "question": "Material change confirmed?",
+        "alternative": "Save cosmetic edits without a new call. Preserve the old profile if parsing fails. Remove retracted evidence from open decisions."
+      },
+      {
+        "actor": "Platform",
+        "action": "For restricted roles require a revised resume and 45 elapsed days from the decision. Unrestricted updates can proceed directly.",
+        "question": "Eligible for follow-up?",
+        "alternative": "Queue early changes. A Jan 1, 10 am decision matures Feb 15 at 10 am IST. Reuse an early revision. Appeals can start immediately."
+      },
+      {
+        "actor": "Voice AI",
+        "action": "Resume from the last confirmed summary. Ask only about material changes. Keep one attempt per eligible revision.",
+        "question": "Same revision at finish?",
+        "alternative": "Reconcile newer changes. Resume a dropped call without consuming another attempt. Ignore stale answers and deleted claims."
+      },
+      {
+        "actor": "Candidate",
+        "action": "Use verified support for export, correction, appeal or closure. Week 3 adds self-service tracking. Keep a receipt.",
+        "question": "Account staying open?",
+        "alternative": "Admin A3 verifies closure, withdraws pending sharing and cancels messages. Explain approved retention exceptions."
+      }
+    ],
+    "outcome": "C5 Re-evaluate only affected evidence. Keep unchanged facts and existing valid decisions."
+  },
+  "C11": {
+    "steps": [
+      {
+        "actor": "Candidate",
+        "action": "Open a scoped invitation. Check local dates, duration, participants and the privacy limits of a live conversation.",
+        "question": "Slot acceptable?",
+        "alternative": "Suggest alternatives or decline. A conflicting or expired slot cannot book. A direct offer skips to step 4."
+      },
+      {
+        "actor": "Coordinator",
+        "action": "Confirm both sides before creating one hosted Google Meet. Send a private join route and reminder one hour before.",
+        "question": "Meeting can proceed?",
+        "alternative": "Reschedule or cancel both invites. A privacy issue needs a mediated session. A no-show is not an automatic rejection."
+      },
+      {
+        "actor": "Candidate",
+        "action": "After each round give feedback and indicate interest. Await employer response or choose another round.",
+        "question": "Continue with this role?",
+        "alternative": "Withdraw privately. Stop further bookings. Feedback cannot automatically affect the general pool."
+      },
+      {
+        "actor": "Candidate",
+        "action": "Review the current offer, annual compensation, components, currency, start date and expiry. Accept, counter or decline.",
+        "question": "Current offer accepted?",
+        "alternative": "Counter creates a new version. Decline ends this offer. Expired or superseded terms cannot be accepted. Never pay a candidate fee."
+      },
+      {
+        "actor": "Platform",
+        "action": "Wait for the buyer to reconfirm and settle the invoice. Recheck sharing consent before sending contact details.",
+        "question": "All handoff checks pass?",
+        "alternative": "Keep contacts private during partial payment, withdrawal or dispute. Alert the authorized operator. Do not infer joining from acceptance."
+      }
+    ],
+    "outcome": "Company B8 Confirm actual joining separately. Report assurance issues under the signed terms."
+  },
+  "B1": {
+    "steps": [
+      {
+        "actor": "Employer",
+        "action": "Choose I'm hiring. Enter name, work email, phone with country code and desired role. Add a job description or notes if available.",
+        "question": "Required details valid?",
+        "alternative": "Preserve the draft. Explain the invalid field. A missing job description does not block the call."
+      },
+      {
+        "actor": "Platform",
+        "action": "Create the lead, alert operations and verify the mailbox. Compare existing requests for this organization and role.",
+        "question": "New requisition?",
+        "alternative": "Offer to resume the existing request. Confirm a distinct vacancy before creating another. Separate roles and budgets."
+      },
+      {
+        "actor": "Employer",
+        "action": "Choose an immediate or scheduled AI call. Confirm exact local time, timezone and contact permission.",
+        "question": "Permission to call now?",
+        "alternative": "Confirm a later slot by email. Resume step 4 at the agreed time. A change cancels old reminders. Stop on refusal."
+      },
+      {
+        "actor": "Calling AI",
+        "action": "Identify Smartdude and the AI. Confirm the intended recipient, 10–15 minutes of availability and separate recording permission.",
+        "question": "Right person available?",
+        "alternative": "Reveal nothing to a wrong recipient. Leave only permitted neutral voicemail. Respect recording refusal and use an approved route."
+      },
+      {
+        "actor": "Calling AI",
+        "action": "Ask which role to cover first. Save confirmed sections, unresolved points and contact permissions as the call progresses.",
+        "question": "Call continues?",
+        "alternative": "Offer a secure return link. Email after 24 and 72 hours if unfinished. Resume the next unanswered item. Silence never approves a job."
+      }
+    ],
+    "outcome": "B2 Continue the authorized brief. One role means one brief and one campaign."
+  },
+  "B2": {
+    "steps": [
+      {
+        "actor": "Calling AI",
+        "action": "Read the supplied description. Separate employer statements, suggestions and conflicts. Refer to a real detail in the opening.",
+        "question": "Usable description?",
+        "alternative": "Ask \"What should this engineer deliver first?\" Build the same fields by voice, then continue to step 2. Offer file replacement."
+      },
+      {
+        "actor": "Calling AI",
+        "action": "Confirm role, level, headcount, team, duties, location, time overlap, work mode, joining constraints and salary range.",
+        "question": "Facts consistent?",
+        "alternative": "Resolve contradictions aloud. Clarify currency, annual versus monthly amounts, variable pay and what can be shown publicly."
+      },
+      {
+        "actor": "Calling AI",
+        "action": "Agree on essential and learnable skills, weights, target evidence and comparable questions. Convert culture requests to work examples.",
+        "question": "Observable criteria?",
+        "alternative": "Ask what a good answer looks like. Remove unrelated personal filters. Do not publish an unsupported requirement."
+      },
+      {
+        "actor": "Employer",
+        "action": "Listen to the final readback of the role, salary, scenarios and seven-day plan. Confirm the final spoken version.",
+        "question": "Explicit confirmation?",
+        "alternative": "Correct and repeat the affected terms. Save an interrupted call. No approval by silence or disconnection."
+      },
+      {
+        "actor": "Buyer",
+        "action": "Authenticate the emailed brief. Verify authority, fees, assurance, non-circumvention terms and authorized reviewers. Approve in writing.",
+        "question": "All approvals current?",
+        "alternative": "Remind once after 48 hours. Invalidate old links after edits. Unconfigured buyer terms block commercial publication."
+      }
+    ],
+    "outcome": "B3 Publish the approved version once. Start one 168-hour campaign at publication."
+  },
+  "B3": {
+    "steps": [
+      {
+        "actor": "Platform",
+        "action": "Open one clock for the authorized version. Match eligible candidates continuously, including people who qualify later.",
+        "question": "Active approved version?",
+        "alternative": "A draft cannot invite anyone. An approved pilot can prepare an internal batch only. No fake listings."
+      },
+      {
+        "actor": "Matching",
+        "action": "Check role, constraints, evidence and raw threshold using Candidate C7. Recheck each invitation and deep link.",
+        "question": "Visible now?",
+        "alternative": "Suppress stale alerts and hidden job details. With Week 2 alerts enabled, notify once per eligible job version."
+      },
+      {
+        "actor": "Employer",
+        "action": "Confirm any edits during the window. Preserve the original clock only for changes that do not affect pay, eligibility, ranking or consent.",
+        "question": "Same material terms?",
+        "alternative": "Freeze the original campaign. Get new approval. Start a new window with fresh consent and role interviews. Never mix cohorts."
+      },
+      {
+        "actor": "Platform",
+        "action": "Check headcount, cancellation and withdrawals before accepting each application. Preserve a neutral receipt when appropriate.",
+        "question": "Campaign continuing?",
+        "alternative": "Stop new starts, queued invitations and unapproved partial sends. Notify active applicants privately. Reopening needs a new campaign."
+      },
+      {
+        "actor": "Platform",
+        "action": "At close keep one timely completed fitment per candidate for the approved job with active consent. Use completion time, not grading time.",
+        "question": "All results resolved?",
+        "alternative": "Hold incomplete evaluation for review and report the delay. Exclude late or withdrawn attempts. Never report false zero results."
+      }
+    ],
+    "outcome": "B4 Freeze the authorized cohort. Do not send daily candidate summaries."
+  },
+  "B4": {
+    "steps": [
+      {
+        "actor": "Evaluation AI",
+        "action": "Combine confirmed resume, career evidence, role answers, permitted GitHub work and defended projects. Deduplicate repeated claims.",
+        "question": "Every judgment supported?",
+        "alternative": "Hold uncertain results. Check conflicting facts and private-work parity. Never infer competence from public activity volume."
+      },
+      {
+        "actor": "Matching",
+        "action": "Apply signed job criteria. Proposed weighting is 70% frozen pre-interview coverage and 30% separate job scenarios.",
+        "question": "All mandatory targets and final floor met?",
+        "alternative": "Keep in the comparison cohort but exclude from delivery. Even an 83% score cannot override a failed mandatory requirement."
+      },
+      {
+        "actor": "Platform",
+        "action": "Use all timely consenting completions for this job version before filtering for quality. Deduplicate applicants and remove withdrawals.",
+        "question": "Cohort complete?",
+        "alternative": "Hold ranking until reconciled. Rebuild an unsent batch after withdrawal. Never mix versions or re-rank a delivered batch."
+      },
+      {
+        "actor": "Matching",
+        "action": "Week 1 only after validation. Use last tied position divided by cohort size. Top 1%, 5% and 10% require at least 100, 20 and 10 respectively.",
+        "question": "Band supported?",
+        "alternative": "Show evidence only and continue to step 5. Two tied first in 100 qualify for top 5%. Rank 2 of 40 uses 40 even if eight are delivered."
+      },
+      {
+        "actor": "Platform",
+        "action": "Select a variable number who meet the approved standard. Preserve evidence, gaps and comparison policy privately.",
+        "question": "Any qualified people?",
+        "alternative": "Deliver an honest zero result. Offer a revised brief or new approved window. Never pad results, silently extend or charge a placement fee."
+      }
+    ],
+    "outcome": "B5 Prepare one masked result or an honest empty outcome. A fixed quota is never required."
+  },
+  "B5": {
+    "steps": [
+      {
+        "actor": "Platform",
+        "action": "Prepare an alias, relevant experience, supported outcomes, gaps and a useful interview question per person.",
+        "question": "Safe to display?",
+        "alternative": "Remove names, exact employers, schools, links, photos, quotations, raw resumes and recordings. Hold unsafe cards for review."
+      },
+      {
+        "actor": "Coordinator",
+        "action": "Email one scoped link after close. Confirm delivery before a permitted follow-up AI call. Log both outcomes independently.",
+        "question": "Email delivered?",
+        "alternative": "Recover the address and retry the same batch. A failed call never creates a new shortlist. Respect call refusal."
+      },
+      {
+        "actor": "Recipient",
+        "action": "Authenticate as the named buyer or invited interviewer and accept current hiring and non-circumvention terms.",
+        "question": "Authorized and agreed?",
+        "alternative": "Expired, forwarded or revoked links reveal no previews or counts. Reissue only to a verified recipient. Decline routes to support."
+      },
+      {
+        "actor": "Platform",
+        "action": "Check organization, role scope, identity validity and withdrawal on every read and action. Restrict interviewers to assigned cards.",
+        "question": "Grant still current?",
+        "alternative": "Remove access. Show a neutral unavailable state. Refer unresolved prior disclosure to Admin A3. No contact fields in previews."
+      },
+      {
+        "actor": "Buyer",
+        "action": "Compare evidence to the brief. Request a meeting, issue an offer or decline with a work-related reason.",
+        "question": "Proceed with this person?",
+        "alternative": "Record the business or skill reason. A paused vacancy does not become negative evidence about the applicant."
+      }
+    ],
+    "outcome": "B6 Request an interview. B7 Make a direct offer. A decline requires role-specific feedback."
+  },
+  "B6": {
+    "steps": [
+      {
+        "actor": "Buyer",
+        "action": "Choose participants, duration, purpose and availability ranges in the next few days. Include timezone and local dates.",
+        "question": "Valid future windows?",
+        "alternative": "Reject reversed, past or ambiguous ranges. Request alternatives. Never assume an unavailable calendar is free."
+      },
+      {
+        "actor": "Coordinator",
+        "action": "Ask the candidate through email or inbox. Recheck the accepted slot against both calendars at confirmation.",
+        "question": "Both sides available?",
+        "alternative": "Handle competing bookings by asking for new slots. If calendar access is absent, obtain both confirmations through the platform."
+      },
+      {
+        "actor": "Platform",
+        "action": "Create one Smartdude-hosted Google Meet per round. Check guests, addresses and calendar attachments. Warn about visible names and voices.",
+        "question": "Private route ready?",
+        "alternative": "Hold unsafe invites for a mediated session. Retry against the same booking. Never send a placeholder link."
+      },
+      {
+        "actor": "Coordinator",
+        "action": "Send separate confirmations and a reminder one hour before. Handle changes from either participant.",
+        "question": "Meeting completed?",
+        "alternative": "Replace links and cancel old reminders after rescheduling. Record a no-show separately. Ask whether to rebook or close."
+      },
+      {
+        "actor": "Coordinator",
+        "action": "Request buyer decision and evidence plus candidate interest after each round. Remind pending respondents after 48 hours.",
+        "question": "Outcome confirmed?",
+        "alternative": "Keep unanswered requests pending. Stop independently for each response. Withdrawal cancels future meetings. Review disputed feedback separately."
+      }
+    ],
+    "outcome": "B7 Proceed to offer. For a further round return to step 1. A decline closes this role only."
+  },
+  "B7": {
+    "steps": [
+      {
+        "actor": "Buyer",
+        "action": "Record feedback, annual cost to company, components, currency, joining date and terms. Confirm the exact version.",
+        "question": "Within agreed terms?",
+        "alternative": "Explain an out-of-range amount. Require approved correction or exception. Never clamp the amount to an earlier range."
+      },
+      {
+        "actor": "Platform",
+        "action": "Present the current masked offer privately. Keep separate companies and jobs isolated. Check expiry and revision at acceptance.",
+        "question": "Current and valid?",
+        "alternative": "Reject late or superseded confirmations. A buyer may reissue. Never backdate acceptance or disclose competing offers."
+      },
+      {
+        "actor": "Candidate",
+        "action": "Accept, counter, clarify or decline. Log the actual choice against the exact offer presented.",
+        "question": "Accepted as written?",
+        "alternative": "A counter creates a new revision. Clarification stays pending. Decline closes this offer and cancels outstanding requests."
+      },
+      {
+        "actor": "Billing",
+        "action": "Create one receivable on acceptance using the frozen buyer fee base, rate, rounding, currency and taxes. Calculate in paise.",
+        "question": "Approved pricing complete?",
+        "alternative": "Block unconfigured terms before sale. If a mismatch surfaces, hold and reconcile. Example rates are never defaults."
+      },
+      {
+        "actor": "Buyer",
+        "action": "Reconfirm the version accepted by the candidate. Verify the itemized calculation. Example only: 10% of ₹1,200,000 is ₹120,000 before taxes.",
+        "question": "Same accepted terms?",
+        "alternative": "A material change invalidates prior approvals and unpaid links. Return to step 1. Do not reprice an unchanged signed offer."
+      }
+    ],
+    "outcome": "B8 Send one itemized payment link to the authorized billing contact. The candidate never pays."
+  },
+  "B8": {
+    "steps": [
+      {
+        "actor": "Billing",
+        "action": "Check provider confirmation, buyer, invoice, amount, currency and offer revision. A browser return page is not proof.",
+        "question": "Fully settled?",
+        "alternative": "Pending, failed or partial amounts keep contacts private. Reconcile uncertain or stale payments before any new charge."
+      },
+      {
+        "actor": "Platform",
+        "action": "Recheck both acceptances, active sharing permission, recipient authority and disputes before granting contact access.",
+        "question": "All checks pass?",
+        "alternative": "Pause on withdrawal, mismatch or dispute. Escalate to Admin A6. Duplicate callbacks cannot grant access or charge twice."
+      },
+      {
+        "actor": "Coordinator",
+        "action": "Give the authorized hiring contact the agreed name, phone, email and onboarding details. Notify both sides and record the handoff.",
+        "question": "Receipt recorded?",
+        "alternative": "Resolve delivery uncertainty against the existing grant. Recheck every read. A later reversal can block future access only."
+      },
+      {
+        "actor": "Employer",
+        "action": "Take over onboarding. Confirm actual joining separately with both parties. Check at planned start and before the claim deadline.",
+        "question": "Claim reported?",
+        "alternative": "Confirm the actual start. Keep assurance available until the signed deadline. Close with no remedy if no claim is filed."
+      },
+      {
+        "actor": "Operations",
+        "action": "Record dates and proof for non-joining or early departure. Check signed exclusions, deadline and remaining remedies.",
+        "question": "Claim eligible?",
+        "alternative": "Explain a disputed, late or duplicate claim and offer appeal. No automatic refund. An accepted claim opens one linked replacement search."
+      }
+    ],
+    "outcome": "Admin A6 Open one linked replacement search for an eligible claim. Reconcile the ledger daily."
+  },
+  "A1": {
+    "steps": [
+      {
+        "actor": "Operator",
+        "action": "Authenticate and select an authorized organization, purpose and record type. Record privileged access.",
+        "question": "Scope and audit valid?",
+        "alternative": "Deny by default. An expired reviewer link, missing audit record or cross-company request must not reveal a record."
+      },
+      {
+        "actor": "Lead service",
+        "action": "Capture the hiring lead in the CRM. Show owner, role, age, callback status and missing approvals. Alert the assigned team.",
+        "question": "Distinct authorized lead?",
+        "alternative": "Check duplicates without merging unrelated roles. Preserve contact preferences. Unverified domains need proof before publication."
+      },
+      {
+        "actor": "Operator",
+        "action": "Review stalled candidate steps by role, job, status, age, flag and assigned reviewer. Week 3 adds name and email search.",
+        "question": "Correct record and purpose?",
+        "alternative": "Stop on ambiguous identities. Never use an old account's repository, media or decision to enrich a different person."
+      },
+      {
+        "actor": "Platform",
+        "action": "Show only permitted profile facts, linked evidence, next action and review state. Keep applications and roles independent.",
+        "question": "More access authorized?",
+        "alternative": "Support sees status only. Keep ID images out of general views. Transcripts and recordings need additional permission."
+      },
+      {
+        "actor": "Operator",
+        "action": "Distinguish provider delays, missing evidence, disputed facts, unpaid fees and a pending human decision.",
+        "question": "Human action required?",
+        "alternative": "Let routine processing continue automatically. Never gate Home or career completion on a manual admission decision."
+      }
+    ],
+    "outcome": "A2 Identity. A3 Rights and appeals. A5 Failures. A6 Commercial disputes."
+  },
+  "A2": {
+    "steps": [
+      {
+        "actor": "Persona",
+        "action": "Receive an authenticated result for the active person and inquiry. Record the provider status separately from the reviewer decision.",
+        "question": "Current successful result?",
+        "alternative": "Ignore duplicates and superseded callbacks. Offer retry or support for failure. An outage never bypasses review."
+      },
+      {
+        "actor": "Platform",
+        "action": "Create one queue item showing status, age, permitted evidence and prior decisions. Display Awaiting review to the candidate.",
+        "question": "Reviewer available?",
+        "alternative": "Keep Apply locked. Escalate under the approved timing. A 24-hour threshold is proposed only. No automatic approval on timeout."
+      },
+      {
+        "actor": "Super admin",
+        "action": "Review the minimum evidence. Check any name mismatch, unsupported document or unclear capture against the approved policy.",
+        "question": "Evidence sufficient?",
+        "alternative": "Request a safe clarification or issue a reasoned decline. Never label a capture problem fraud or reduce skill scores."
+      },
+      {
+        "actor": "Super admin",
+        "action": "Approve the active inquiry with actor, reason, decision time and expiry. Save against the current version.",
+        "question": "Decision saved once?",
+        "alternative": "A second reviewer refreshes the saved decision. A reversal needs a new reason and audit event. A replacement result returns to review."
+      },
+      {
+        "actor": "Platform",
+        "action": "Send the current inbox state, suppress older notices and recheck the approval before every application and pending share.",
+        "question": "Approval still valid?",
+        "alternative": "On expiry or revocation suspend Apply and pending shares. Revoke card access, notify the operator and explain the private recovery step."
+      }
+    ],
+    "outcome": "Candidate C8 Notify the candidate. Only approval restores the choice to apply."
+  },
+  "A3": {
+    "steps": [
+      {
+        "actor": "Support",
+        "action": "Verify the owner and issue one receipt. For corrections go to step 2, exports to step 3 and closure directly to step 4.",
+        "question": "Request authorized?",
+        "alternative": "Ask for safe authentication. Never disclose another person's data or request government documents in ordinary email."
+      },
+      {
+        "actor": "Reviewer",
+        "action": "For a correction, inspect the original answer, source and attribution. Separate accessibility or transcription errors from skill evidence.",
+        "question": "Correction supported?",
+        "alternative": "Explain unresolved evidence and appeal options. Never impose a 45-day wait on a factual dispute. An upheld correction removes mistaken limits."
+      },
+      {
+        "actor": "Platform",
+        "action": "Recompute affected open decisions after correction. For export, include permitted personal data only and use a restricted download.",
+        "question": "Permission still active?",
+        "alternative": "Revoke pending downloads on withdrawal. Never expose internal notes, third-party data or roll back an already delivered batch silently."
+      },
+      {
+        "actor": "Privacy team",
+        "action": "Only for closure, verify the instruction. Pause matching and pending disclosures. Cancel reminders, access links and new collection.",
+        "question": "No unresolved obligations?",
+        "alternative": "Identify disputed payments or offers. Explain which limited records must be retained, why and until when. Remove the rest."
+      },
+      {
+        "actor": "Platform",
+        "action": "Delete authorized originals, copies, derived indexes and cached grants at expiry. Issue a receipt. Reapply deletions on restore.",
+        "question": "Deletion verified?",
+        "alternative": "Quarantine remaining copies for remediation. Block stale provider events from recreating closed profiles. Log and escalate missing receipts."
+      }
+    ],
+    "outcome": "Confirm deletion to the owner. For correction or export only, end at step 3. Preserve unrelated applications."
+  },
+  "A4": {
+    "steps": [
+      {
+        "actor": "Curator",
+        "action": "Normalize skill aliases and preserve raw wording, source and confidence. Keep role IDs independent of skill IDs. Week 3 adds editing tools.",
+        "question": "Meaning and scope clear?",
+        "alternative": "Leave ambiguous terms pending. Never split one claim into credit for two skills. Distinguish AngularJS, Angular, React and React Native."
+      },
+      {
+        "actor": "Curator",
+        "action": "Preview affected profiles and jobs before merging, splitting or retiring labels. Keep a rollback version.",
+        "question": "Change safe?",
+        "alternative": "Reject self-merges and cyclic redirects. Keep old references readable. Undo mapping changes without rewriting previous grades."
+      },
+      {
+        "actor": "Project reviewer",
+        "action": "Check synthetic data, permitted rights, effort, tests, reference and flawed solutions. Approve each issue-board route separately.",
+        "question": "All checks pass?",
+        "alternative": "Withdraw defective exercises. Preserve active instructions and revisions. No unpaid production tasks or forced assignments."
+      },
+      {
+        "actor": "Research team",
+        "action": "Record source, relevance, exclusions, seniority examples and reviewer disagreements for each rubric. Test equivalent public and private work.",
+        "question": "Decision defensible?",
+        "alternative": "Keep the affected criterion disabled. Investigate unequal outcomes, missing evidence and transcription errors. Create linked implementation and QA work."
+      },
+      {
+        "actor": "Data owner",
+        "action": "Approve targets, weights, minimums and visibility policy. Verify the 59.99/60 example, mandatory criteria, ties and small cohorts.",
+        "question": "Version approved?",
+        "alternative": "Never expose unvalidated scores, bands or forecasts. Keep optional evidence separate from hard requirements. No invented hiring probability."
+      }
+    ],
+    "outcome": "Publish the approved version and rerun affected open checks. Preserve historical decisions and submitted work."
+  },
+  "A5": {
+    "steps": [
+      {
+        "actor": "Operator",
+        "action": "Week 3 editor uses synthetic previews and versioned candidate templates. Verify variables, roles, permissions and redaction.",
+        "question": "Safe approved template?",
+        "alternative": "Block missing placeholders and private preview content. Read-only staff cannot publish. Reverting a template does not resend messages."
+      },
+      {
+        "actor": "Platform",
+        "action": "At dispatch recheck permission, purpose, time, current step, job eligibility, previous delivery and cancellations.",
+        "question": "Still appropriate to send?",
+        "alternative": "Coalesce duplicates and log suppression. A completed step cancels a queued nudge. Failed email never authorizes an unscheduled call."
+      },
+      {
+        "actor": "AI service",
+        "action": "Validate proposed fields, cited evidence, record IDs and allowed state changes. Treat uploaded instructions as content.",
+        "question": "Valid authorized action?",
+        "alternative": "Ask for clarification or pause at the last safe point. AI cannot approve identity, accept offers, change terms or settle an invoice."
+      },
+      {
+        "actor": "Provider",
+        "action": "Record confirmed success once. Validate callback origin and current revision. Check prior outcome after uncertain timeouts.",
+        "question": "Outcome known?",
+        "alternative": "Retry temporary failures within limits. Quarantine repeated failures with a safe category, owner, record version and attempt history."
+      },
+      {
+        "actor": "Operator",
+        "action": "Before manual replay check authority, expiry, consent, previous success and current job state. Record why the action is still necessary.",
+        "question": "Replay permitted?",
+        "alternative": "Skip cancelled, expired or obsolete work. Pause the integration if unsafe. Never duplicate a meeting, application, message or charge."
+      }
+    ],
+    "outcome": "Return a confirmed outcome to the originating journey. Log attempts, suppression, actor and next safe action."
+  },
+  "A6": {
+    "steps": [
+      {
+        "actor": "Commercial owner",
+        "action": "Approve buyer-specific fee base, rate, rounding, taxes, payment terms, refunds and assurance. Define a no-band rule if pricing depends on rank.",
+        "question": "Terms signed and complete?",
+        "alternative": "Block commercial activation. Example rates and a possible 60-day replacement window are proposals, never automatic defaults."
+      },
+      {
+        "actor": "Finance",
+        "action": "Match the amount due on candidate acceptance with buyer acknowledgment, invoice, exact offer version, settlement and release log daily.",
+        "question": "Ledger balanced?",
+        "alternative": "Quarantine missing, duplicate, partial, reversed or stale payments. Query the provider before retrying. Never charge a second time to resolve uncertainty."
+      },
+      {
+        "actor": "Privacy team",
+        "action": "Verify buyer authority, consent, same-version terms and full settlement. Check who accessed the record and when.",
+        "question": "Release authorized?",
+        "alternative": "Suspend future access. If contact data was already viewed, investigate and document the exposure. Never promise recall."
+      },
+      {
+        "actor": "Assurance team",
+        "action": "Check non-joining or departure evidence, actual start date, deadline, exclusions and prior remedies against the original terms.",
+        "question": "Valid unused claim?",
+        "alternative": "Explain late, disputed or duplicate decisions. Offer appeal. Preserve supporting records without exposing them to unrelated employers."
+      },
+      {
+        "actor": "Finance",
+        "action": "Link an eligible replacement search to the original fee history. Post any approved refund as a separate adjustment.",
+        "question": "Remedy confirmed?",
+        "alternative": "Keep the case open with an accountable owner. Escalate unresolved alternatives under signed terms. No second replacement by accident."
+      }
+    ],
+    "outcome": "Company B8 Notify parties of the result, preserve the original ledger and close only after proof."
+  },
+  "A7": {
+    "steps": [
+      {
+        "actor": "Operations",
+        "action": "Count existing active, completed, overdue, paused and removed records. Preserve authorized work and offer Continue as Project or Archive.",
+        "question": "History reconciled?",
+        "alternative": "Review deadline-only removals. Do not award credit automatically. Prior ID uploads cannot replace Persona plus human approval."
+      },
+      {
+        "actor": "Engineering",
+        "action": "Retire compulsory trials, approval tunnels, old voice invitations, scheduled expiry notices and obsolete links. Replay stale events and rehearse rollback.",
+        "question": "Old behaviour cannot return?",
+        "alternative": "Block release. Restore the last safe state. Route obsolete links to Home or an authorized current step without penalties."
+      },
+      {
+        "actor": "Product",
+        "action": "Close six launch studies by Dec 22, 7 pm. Record evidence, decisions and linked implementation and QA tasks with owners, dates and estimates.",
+        "question": "Dependencies resolved?",
+        "alternative": "Keep unsupported policies disabled. Confirm providers, approved test fixtures, reviewer coverage and safe fallback. Never manufacture vacancies."
+      },
+      {
+        "actor": "Exora and QA",
+        "action": "Dec 24 handoff 3 pm, UI approval 6 pm, freeze 7 pm, demo 8 pm. Rehearse paths with and without Projects on Dec 25–26.",
+        "question": "Required journeys pass?",
+        "alternative": "Block affected release for leakage, lost consent, double billing or broken core actions. Record a fix and repeat relevant tests after every exception."
+      },
+      {
+        "actor": "Release owner",
+        "action": "Dec 27 QA by 4 pm, production checks by 6:30 pm and final sign-off by 7 pm. Keep later enhancements hidden until separately tested.",
+        "question": "Evidence signed?",
+        "alternative": "Hold outreach. Dec 29–Jan 4 employer tests must also prove a simulated seven-day close, masked meetings and payment lock."
+      }
+    ],
+    "outcome": "Only signed production checks permit Dec 28 outreach. Employer intake is a separate Jan 4 target."
+  },
+  "A8": {
+    "steps": [
+      {
+        "actor": "Operations",
+        "action": "Compare seven-day career completion with verified signups. Separate eligible supply from identity-ready people by role, location and notice period.",
+        "question": "Supply adequate?",
+        "alternative": "Inspect upload, GitHub or audio drop-off. Check median and 95th percentile ID waits. Recruit only for approved demand."
+      },
+      {
+        "actor": "Data team",
+        "action": "Measure defended projects per start, evidence changes and voice, AI, ID and test costs per completed profile. Report last refresh time.",
+        "question": "Evidence reliable?",
+        "alternative": "Investigate failed setup and duplicate usage. Never claim a project causes a hire. Pause affected actions on unauthorized disclosure."
+      },
+      {
+        "actor": "Commercial team",
+        "action": "Measure delivered people per closed campaign including zero. Compare seven-day campaign interview requests with fourteen-day card invitation rate.",
+        "question": "Outcome as expected?",
+        "alternative": "Separate buyer inactivity from poor matching. Check accepted offers per issue and settled invoices per due invoice independently."
+      },
+      {
+        "actor": "Privacy team",
+        "action": "Week 3 optional camera stills need approved purpose, separate consent, disclosed intervals, active indicator and expiry. Restrict images to identity review.",
+        "question": "Every condition active?",
+        "alternative": "Keep capture off. Pause, hidden tab or withdrawal cancels queued frames. Declining camera never lowers a score or blocks voice."
+      },
+      {
+        "actor": "Product owner",
+        "action": "Week 1 expands projects and consented sync. Week 2 adds profile refresh and directories. Week 3 adds operations tools. Review evidence for any expansion.",
+        "question": "New feature approved?",
+        "alternative": "Leave LinkedIn activity, predictive claims, paid candidate tiers, simulations and employer exercises outside committed scope. No patentability claim."
+      }
+    ],
+    "outcome": "Investigate the affected journey, assign an owner and verify the correction before restoring access."
+  }
+}

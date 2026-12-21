@@ -1,5 +1,4 @@
 import React from 'react';
-import Image from 'next/image';
 import defaultMdxComponents from 'fumadocs-ui/mdx';
 import type { MDXComponents } from 'mdx/types';
 import { MermaidDiagram } from './mermaid-diagram';
@@ -7,24 +6,8 @@ import { RoleBadge } from './role-badge';
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
 import { Callout } from 'fumadocs-ui/components/callout';
 import { Card, Cards } from 'fumadocs-ui/components/card';
-
-function DocImage(props: React.ComponentProps<'img'>) {
-  const { src, alt, width, height } = props;
-  if (typeof src !== 'string' || !src.startsWith('/docs/prd/diagrams/')) {
-    return <defaultMdxComponents.img {...props} />;
-  }
-
-  return (
-    <Image
-      src={src}
-      alt={alt ?? ''}
-      width={Number(width)}
-      height={Number(height)}
-      className="rounded-lg"
-      unoptimized
-    />
-  );
-}
+import { PrdFlow } from './prd-flow';
+import { PrdWireframe } from './prd-wireframe';
 
 // Recursively extract all text content from React nodes/tokens
 function extractText(node: React.ReactNode): string {
@@ -91,7 +74,8 @@ function PreBlock(props: React.ComponentProps<'pre'>) {
 export function getMDXComponents(components?: MDXComponents) {
   return {
     ...defaultMdxComponents,
-    img: DocImage,
+    PrdFlow,
+    PrdWireframe,
     pre: PreBlock,
     Mermaid: MermaidDiagram,
     MermaidDiagram,
