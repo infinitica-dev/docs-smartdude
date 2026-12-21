@@ -10,7 +10,7 @@ export function baseOptions(): BaseLayoutProps {
           className="flex items-center gap-1.5 text-2xl tracking-tight text-fd-foreground select-none"
           style={{ fontFamily: "'Instrument Serif', serif" }}
         >
-          <span>SmartDude</span>
+          <span>Smartdude</span>
           <sup className="text-xs font-sans text-sky-400">®</sup>
           <span className="text-xs font-sans text-slate-400 ml-1 font-normal tracking-normal">Docs</span>
         </div>

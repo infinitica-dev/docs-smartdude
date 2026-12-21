@@ -1,4 +1,4 @@
-# Contributing to SmartDude Documentation
+# Contributing to Smartdude Documentation
 
 The current product requirements come from PRD v1.3, dated 21 December 2026. The website follows the source order. Each role index links to interactive flow pages with a text transcript and the original source image.
 

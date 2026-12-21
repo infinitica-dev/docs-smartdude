@@ -101,7 +101,7 @@ const wireframes: Record<string, Wireframe> = {
     states: [
       {
         label: 'Before verification', title: 'Verify your identity', status: 'Permission required',
-        message: 'Persona checks your government ID. A SmartDude Super admin reviews limited evidence before you can apply.',
+        message: 'Persona checks your government ID. A Smartdude Super admin reviews limited evidence before you can apply.',
         primary: 'Continue to Persona', secondary: 'Later',
       },
       {

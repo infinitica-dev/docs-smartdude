@@ -27,7 +27,7 @@ export default function HomePage() {
             className="text-3xl tracking-tight text-white inline-flex items-baseline"
             style={{ fontFamily: "'Instrument Serif', serif" }}
           >
-            <span>SmartDude</span>
+            <span>Smartdude</span>
             <sup className="text-xs ml-0.5 font-sans">®</sup>
           </Link>
 
@@ -91,7 +91,7 @@ export default function HomePage() {
         </h1>
 
         <p className="text-[#9ca3af] text-base sm:text-lg max-w-2xl mt-8 leading-relaxed animate-fade-rise-delay">
-          SmartDude is an AI-native recruitment platform that connects pre-vetted engineers to
+          Smartdude is an AI-native recruitment platform that connects pre-vetted engineers to
           fast-growing startups &amp; GCCs.
         </p>
 
@@ -105,7 +105,7 @@ export default function HomePage() {
 
       {/* Footer subtle brandmark */}
       <footer className="relative z-10 w-full py-6 text-center text-xs text-[#9ca3af]/60 font-mono tracking-wider">
-        SmartDude • Product Requirements v1.3 • 21 December 2026
+        Smartdude • Product Requirements v1.3 • 21 December 2026
       </footer>
     </div>
   );
