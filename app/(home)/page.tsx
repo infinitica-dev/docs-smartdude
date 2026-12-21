@@ -87,13 +87,12 @@ export default function HomePage() {
           className="text-5xl sm:text-7xl md:text-8xl leading-[0.95] tracking-[-2.46px] max-w-7xl font-normal text-white animate-fade-rise"
           style={{ fontFamily: "'Instrument Serif', serif" }}
         >
-          AI-native recruiting <em className="not-italic text-[#9ca3af]">for fast-growing startups &amp; GCCs.</em>
+          Connecting great engineers <em className="not-italic text-[#9ca3af]">to great engineering teams.</em>
         </h1>
 
         <p className="text-[#9ca3af] text-base sm:text-lg max-w-2xl mt-8 leading-relaxed animate-fade-rise-delay">
-          Candidates join free, talk through their work in an AI-led career call, and choose which
-          jobs to pursue. Hiring teams describe the role in an AI-led intake call and receive a
-          shortlist of engineers who have shown the skills the role needs and chosen to apply.
+          SmartDude is an AI-native recruitment platform that connects pre-vetted engineers to
+          fast-growing startups &amp; GCCs.
         </p>
 
         <Link
