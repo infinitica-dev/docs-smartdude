@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, Suspense } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { ArrowRight, Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
 function UnlockForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const returnTo = searchParams.get('returnTo');
 
@@ -22,7 +21,7 @@ function UnlockForm() {
     const trimmed = password.trim();
     if (!trimmed) {
       toast.error('Passkey Required', {
-        description: 'Please enter your team or master passkey.',
+        description: 'Please enter the shared passkey.',
       });
       return;
     }
@@ -45,21 +44,10 @@ function UnlockForm() {
         return;
       }
 
-      // Automatically determine destination based on role or original returnTo
-      let target = data.redirectTo || '/docs';
-      if (returnTo && returnTo !== '/docs' && !returnTo.startsWith('/unlock')) {
-        target = returnTo;
-      }
-
-      toast.success(`Access Granted: ${data.roleConfig?.name || 'Authorized'}`, {
-        description: `Entering ${data.roleConfig?.name || 'documentation'}...`,
-      });
-
-      // Set cookie on client immediately for instant propagation
-      document.cookie = `sd_docs_role=${data.role}; path=/; max-age=604800; SameSite=Lax`;
-
-      // Hard redirect immediately loads target route without client router stalls
-      window.location.href = target;
+      const destination = new URL(returnTo || '/docs', window.location.origin);
+      const sameSite = destination.origin === window.location.origin;
+      toast.success('Access granted');
+      window.location.href = sameSite && destination.pathname !== '/unlock' ? destination.href : '/docs';
     } catch {
       toast.error('Connection Error', {
         description: 'An unexpected network error occurred. Please try again.',
@@ -118,7 +106,7 @@ function UnlockForm() {
         </h1>
 
         <p className="text-[#9ca3af] text-sm sm:text-base max-w-md mx-auto mb-10 leading-relaxed animate-fade-rise-delay">
-          Enter your team passkey to open the Smartdude documentation.
+          Enter the shared passkey to open the Smartdude documentation.
         </p>
 
         {/* Minimalist Liquid Glass Form */}

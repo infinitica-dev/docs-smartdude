@@ -1,49 +1,64 @@
-import { TeamRole, TEAM_ROLES } from './auth';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import type { NextResponse } from 'next/server';
 
-export interface AuthResult {
-  role: TeamRole;
-  defaultRedirect: string;
+export const DOCS_SESSION_COOKIE = 'sd_docs_session';
+export const DOCS_SESSION_MAX_AGE = 7 * 24 * 60 * 60;
+
+export const docsCookieOptions = {
+  path: '/',
+  httpOnly: true,
+  sameSite: 'lax',
+  secure: process.env.NODE_ENV === 'production',
+} as const;
+
+const previousCookies = ['sd_docs_role', 'sd_docs_kb_session'];
+
+function credentials() {
+  const password = process.env.DOCS_SHARED_PASSWORD?.trim();
+  const secret = process.env.DOCS_KB_SESSION_SECRET;
+  if (!password || !secret || Buffer.byteLength(secret) < 32) return null;
+  return { password, secret };
 }
 
-/**
- * Server-only credential verification.
- * Passwords NEVER leave this file — never bundled in client JS.
- *
- * Password conventions:
- *  - Minimum 14 chars
- *  - Mixed case + digits + symbols
- *  - Personalised so each person recognises theirs
- *  - Override any entry via env vars in production (never commit real secrets)
- */
-export function verifyPasswordServer(password: string): AuthResult | null {
-  const trimmed = password.trim();
-  if (!trimmed) return null;
-
-  // All credentials grant full access (master role) — temporary unrestricted mode
-  const allCredentials: string[] = [
-    // master — Joshua & Tino
-    process.env.JOSHUA_PASSWORD  || 'J0shua@0rb1t#26',
-    process.env.TINO_PASSWORD    || 'T1n0$Bl3print!26',
-    // sde — Product Engineering (Prasad and Yeshwanth: EXORA)
-    process.env.VISHALV_PASSWORD       || 'V!shalV_L3ad$26',
-    process.env.VISHALBHARATH_PASSWORD || 'Bh@rath_Cr@ft#26',
-    process.env.PRASAD_PASSWORD        || 'Pr@sad_St@ck#26',
-    process.env.YESHWANTH_PASSWORD     || 'Y3shw@nth_C0de!26',
-    // ai — AI & Data Engineering (Shaad: EXORA)
-    process.env.PRITHIV_PASSWORD || 'Pr1th!v_N3ur@l$26',
-    process.env.VISHALG_PASSWORD   || 'V!shalG_Pr0mpt$26',
-    process.env.AASHITHAA_PASSWORD || 'A@sh1thaa_Ev@l!26',
-    process.env.SHAAD_PASSWORD   || 'Sh@@d_Synth#2026',
-    process.env.VEDIKA_PASSWORD  || 'V3d!ka_D@taOps26',
-    // qa — Quality Assurance
-    process.env.THIGANTH_PASSWORD    || 'Th!g@nth_D3v#26',
-    process.env.RAJAKUMARAN_PASSWORD || 'R@ja_Qu@l1ty!26',
-  ];
-
-  if (allCredentials.includes(trimmed)) {
-    return { role: 'master', defaultRedirect: TEAM_ROLES.master.defaultRedirect };
-  }
-
-  return null;
+export function isDocsSignInConfigured() {
+  return credentials() !== null;
 }
 
+function digest(text: string) {
+  return createHash('sha256').update(text).digest();
+}
+
+function sign(expiry: string, config: NonNullable<ReturnType<typeof credentials>>) {
+  return createHmac('sha256', config.secret)
+    .update('smartdude.docs.session.v1')
+    .update(digest(config.password))
+    .update(expiry)
+    .digest('base64url');
+}
+
+export function signInToDocs(password: string) {
+  const config = credentials();
+  if (!config || !timingSafeEqual(digest(password.trim()), digest(config.password))) return null;
+
+  const expires = String(Math.floor(Date.now() / 1000) + DOCS_SESSION_MAX_AGE);
+  return `${expires}.${sign(expires, config)}`;
+}
+
+export function hasDocsSession(value?: string) {
+  const config = credentials();
+  if (!value || !config) return false;
+
+  const match = /^(\d+)\.([\w-]{43})$/.exec(value);
+  if (!match) return false;
+
+  const [, expiry, signature] = match;
+  const expires = Number(expiry);
+  const now = Math.floor(Date.now() / 1000);
+  if (!Number.isSafeInteger(expires) || expires <= now || expires > now + DOCS_SESSION_MAX_AGE) return false;
+
+  return timingSafeEqual(Buffer.from(signature), Buffer.from(sign(expiry, config)));
+}
+
+export function expirePreviousDocsCookies(response: NextResponse) {
+  for (const cookie of previousCookies) response.cookies.set(cookie, '', { ...docsCookieOptions, maxAge: 0 });
+}

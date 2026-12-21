@@ -95,11 +95,9 @@ export function KbQuestionBox({
         {loading && <p>Searching the knowledge base…</p>}
         {result && 'error' in result && (
           result.error === 'sign-in-required' ? (
-            <p><Link className="underline" href={signInHref}>Sign in with your team passkey</Link> to use Ask the KB.</p>
+            <p><Link className="underline" href={signInHref}>Sign in with the shared passkey</Link> to use Ask the KB.</p>
           ) : result.error === 'invalid-question' ? (
             <p>Enter a question up to {limit} characters long.</p>
-          ) : result.error === 'access-denied' ? (
-            <p>Your docs role does not have access to Ask the KB.</p>
           ) : (
             <p>Ask the KB is currently unavailable. You can still <Link className="underline" href="/docs/prd/knowledge-base">browse the knowledge base</Link> or use docs search.</p>
           )

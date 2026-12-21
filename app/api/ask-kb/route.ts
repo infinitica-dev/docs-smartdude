@@ -1,20 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { answerKbQuestion, KB_ASK_PATH, KB_QUESTION_LIMIT } from '@/lib/kb-search';
-import { isKbSessionConfigured, KB_SESSION_COOKIE, readKbSession } from '@/lib/kb-session';
-import { isPathAllowedForRole } from '@/lib/auth';
+import { answerKbQuestion, KB_QUESTION_LIMIT } from '@/lib/kb-search';
+import { DOCS_SESSION_COOKIE, hasDocsSession, isDocsSignInConfigured } from '@/lib/auth.server';
 
 function reply(data: object, status = 200) {
   return NextResponse.json(data, { status, headers: { 'Cache-Control': 'private, no-store' } });
 }
 
 export async function POST(request: NextRequest) {
-  if (!isKbSessionConfigured()) {
+  if (!isDocsSignInConfigured()) {
     return reply({ error: 'unavailable' }, 503);
   }
 
-  const role = readKbSession(request.cookies.get(KB_SESSION_COOKIE)?.value);
-  if (!role) return reply({ error: 'sign-in-required' }, 401);
-  if (!isPathAllowedForRole(KB_ASK_PATH, role)) return reply({ error: 'access-denied' }, 403);
+  if (!hasDocsSession(request.cookies.get(DOCS_SESSION_COOKIE)?.value)) {
+    return reply({ error: 'sign-in-required' }, 401);
+  }
 
   let question: unknown;
   try {
@@ -30,7 +29,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    return reply(await answerKbQuestion(question.trim(), role));
+    return reply(await answerKbQuestion(question.trim()));
   } catch {
     return reply({ error: 'unavailable' }, 503);
   }
