@@ -40,34 +40,34 @@ export default function HomePage() {
               Home
             </Link>
             <Link
-              href="/docs/architecture/system-architecture"
+              href="/docs/prd/overview"
               className="text-sm font-medium text-[#9ca3af] hover:text-white transition-colors"
             >
-              Architecture
+              Overview
             </Link>
             <Link
-              href="/docs/database/db-visualization"
+              href="/docs/prd/candidate"
               className="text-sm font-medium text-[#9ca3af] hover:text-white transition-colors"
             >
-              Database
+              Candidate
             </Link>
             <Link
-              href="/docs/api/overview"
+              href="/docs/prd/company"
               className="text-sm font-medium text-[#9ca3af] hover:text-white transition-colors"
             >
-              API Reference
+              Company
             </Link>
             <Link
-              href="/docs/production/release-runbook"
+              href="/docs/prd/super-admin"
               className="text-sm font-medium text-[#9ca3af] hover:text-white transition-colors"
             >
-              Production
+              Super admin
             </Link>
             <Link
-              href="/docs/roles/sde"
+              href="/docs/prd/release"
               className="text-sm font-medium text-[#9ca3af] hover:text-white transition-colors"
             >
-              Playbooks
+              Release
             </Link>
           </div>
 
@@ -87,14 +87,13 @@ export default function HomePage() {
           className="text-5xl sm:text-7xl md:text-8xl leading-[0.95] tracking-[-2.46px] max-w-7xl font-normal text-white animate-fade-rise"
           style={{ fontFamily: "'Instrument Serif', serif" }}
         >
-          Vetted once. <em className="not-italic text-[#9ca3af]">Hired</em>{' '}
-          <em className="not-italic text-[#9ca3af]">everywhere.</em>
+          Show what you’ve built. <em className="not-italic text-[#9ca3af]">Find relevant work.</em>
         </h1>
 
         <p className="text-[#9ca3af] text-base sm:text-lg max-w-2xl mt-8 leading-relaxed animate-fade-rise-delay">
-          SmartDude is Talent-as-a-Service for AI-native engineering teams. Engineers are
-          vetted once through gated, rubric-based stages, join the community, and are
-          matched to company jobs, with a human decision at every gate.
+          Candidates join free, describe their work once and choose which employers may see their
+          evidence. Employers receive a shortlist of engineers who have demonstrated relevant
+          skills and chosen to pursue the role.
         </p>
 
         <Link
@@ -107,7 +106,7 @@ export default function HomePage() {
 
       {/* Footer subtle brandmark */}
       <footer className="relative z-10 w-full py-6 text-center text-xs text-[#9ca3af]/60 font-mono tracking-wider">
-        SmartDude • Talent-as-a-Service for AI-native engineering teams. Documentation v1.1.0
+        SmartDude • Product Requirements v1.3 • 21 December 2026
       </footer>
     </div>
   );

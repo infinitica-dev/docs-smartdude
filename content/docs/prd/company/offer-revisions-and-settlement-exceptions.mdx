@@ -1,0 +1,25 @@
+---
+title: "36 Offer revisions and settlement exceptions"
+---
+
+**H01.1 Separate milestones** Track offer issued, candidate accepted, buyer reconfirmed, payment due, settled, contact released, joined and assurance resolved separately. A Hire click begins an offer. Candidate acceptance creates one amount due against the current employer offer. Payment and joining remain distinct events.
+
+## H01.2 Changes after an offer
+
+| Case | Required outcome |
+| --- | --- |
+| Amount outside the agreed range | Flag the discrepancy, require an authorized correction or confirmed exception and present the full revised offer. Never silently clamp the amount to the earlier range. |
+| Candidate negotiates or declines | Keep the original history. A counteroffer requires a new version. A decline ends that offer and any outstanding payment request. |
+| Two offers to the same person | Isolate each buyer, job, consent and offer. Never disclose another buyer’s terms. A decision for one job cannot authorize a second charge. |
+| Accept and expire race | Check the active revision and expiry at confirmation. If acceptance is late, show expiry and allow the buyer to reissue. Never backdate. |
+
+## Payment status and handoff
+
+| State | Required response |
+| --- | --- |
+| Both approvals recorded | Issue one payment link for the exact offer and fee. Show the buyer the calculation and expiry. |
+| Pending, partial or failed | Keep contacts masked. Give a recovery path and reconcile delayed confirmation before another charge. |
+| Settlement confirmed | Check the buyer, offer version, amount and currency. Release the agreed contact fields once and notify both parties of the handoff. |
+| Duplicate or disputed | Ignore repeated confirmations. Pause unresolved handoffs, preserve the ledger and route disputes to authorized staff. |
+
+Show the authorized hiring contact only the agreed candidate name, phone, email and onboarding details. Notify the candidate of the recipient, accepted terms and next step. A later reversal suspends further access and triggers review. It cannot retract information already seen.

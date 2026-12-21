@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.3.0] - 2026-12-21
+
+- Replaced the active documentation with Smartdude PRD v1.3, including all 58 sections and 29 diagrams.
+- Organized the sidebar around the business overview, candidate, company and super admin journeys, shared controls, acceptance and delivery.
+- Archived the v1.1.0 documentation and its source material in [archive/v1.1.0](archive/v1.1.0).
+
 ## [1.1.0] - 2026-12-10 (PRD Dec 9 ingest)
 
 ### Changed

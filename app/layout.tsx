@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://docs.smartdude.ai'),
   title: 'SmartDude Documentation',
   description:
-    'Official documentation for SmartDude (smartdude.ai) — a Talent-as-a-Service platform that supplies Indian companies with vetted, AI-native engineers on demand.',
+    'SmartDude product requirements for the candidate, company and super admin journeys, including release scope and acceptance tests.',
 };
 
 import { Toaster } from '@/components/ui/sonner';
