@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { AUTH_COOKIE_NAME, TEAM_ROLES } from '@/lib/auth';
 import { verifyPasswordServer } from '@/lib/auth.server';
+import { getKbRoleForPasskey, issueKbSession, KB_SESSION_COOKIE, KB_SESSION_MAX_AGE } from '@/lib/kb-session';
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const { password } = body;
 
-    if (!password) {
+    if (typeof password !== 'string' || !password.trim()) {
       return NextResponse.json(
         { error: 'Please enter your access passkey.' },
         { status: 400 }
@@ -36,6 +37,16 @@ export async function POST(request: NextRequest) {
       sameSite: 'lax',
       secure: process.env.NODE_ENV === 'production',
       maxAge: 60 * 60 * 24 * 7, // 7 days
+    });
+
+    const kbRole = getKbRoleForPasskey(password);
+    const kbSession = kbRole && issueKbSession(kbRole);
+    response.cookies.set(KB_SESSION_COOKIE, kbSession || '', {
+      path: '/',
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: kbSession ? KB_SESSION_MAX_AGE : 0,
     });
 
     return response;

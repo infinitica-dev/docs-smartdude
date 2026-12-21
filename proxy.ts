@@ -18,6 +18,8 @@ const { rewrite: getMarkdownPagePath } = rewritePath(
 
 export default function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  // The KB route verifies its own server-issued session and returns JSON auth errors.
+  if (pathname === '/api/ask-kb') return NextResponse.next();
   const markdownPath = rewriteSuffix(pathname);
 
   // 1. Always-public routes — no auth required
