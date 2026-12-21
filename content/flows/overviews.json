@@ -1,0 +1,48 @@
+{
+  "business-overview": {
+    "lanes": [
+      {
+        "label": "Candidate",
+        "steps": ["Join free and confirm a resume", "Talk through work in a career call"]
+      },
+      {
+        "label": "Employer",
+        "steps": ["Explain the role on an AI call", "Approve requirements and hiring terms"]
+      }
+    ],
+    "decision": "Smartdude checks the role against the evidence",
+    "outcomes": [
+      {
+        "label": "No visible match",
+        "steps": ["Keep the profile and wait for a suitable role", "No forced application"]
+      },
+      {
+        "label": "Eligible match",
+        "steps": ["Candidate chooses Apply and verifies identity", "Complete the role interview for shortlist consideration"]
+      }
+    ]
+  },
+  "placement-overview": {
+    "lanes": [
+      {
+        "label": "Employer",
+        "steps": ["Reviews masked cards after seven days", "Issues or revises a written offer"]
+      },
+      {
+        "label": "Candidate",
+        "steps": ["Decides whether to meet or continue", "Checks the exact terms and accepts or counters"]
+      }
+    ],
+    "decision": "Has the candidate accepted the current buyer offer?",
+    "outcomes": [
+      {
+        "label": "No",
+        "steps": ["Resolve the counteroffer or close the process", "Keep contacts private"]
+      },
+      {
+        "label": "Yes",
+        "steps": ["Record fee due and get buyer confirmation", "Check payment and consent before sharing contacts"]
+      }
+    ]
+  }
+}
