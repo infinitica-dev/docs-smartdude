@@ -1,4 +1,3 @@
-import { isPathAllowedForRole, type TeamRole } from './auth';
 import { expandDocsMarkdown, source } from './source';
 
 export const KB_ASK_PATH = '/docs/prd/knowledge-base/ask';
@@ -106,7 +105,6 @@ function plainText(markdown: string) {
 }
 
 interface Passage extends KbExcerpt {
-  pageUrl: string;
   headingWords: Set<string>;
   bodyWords: Set<string>;
 }
@@ -119,7 +117,7 @@ function extractPassages(pageUrl: string, title: string, markdown: string): Pass
   function add(text: string) {
     if (text.length < 24 || text.length > 1200) return;
     sections.push({
-      url, title, section, text, pageUrl,
+      url, title, section, text,
       headingWords: words(`${pageUrl.replaceAll('/', ' ')} ${title} ${section ?? ''}`),
       bodyWords: words(text),
     });
@@ -186,22 +184,22 @@ function faqScore(question: string, terms: Set<string>, faq: (typeof faqs)[numbe
   }));
 }
 
-export async function answerKbQuestion(question: string, role: TeamRole): Promise<KbAnswer> {
+export async function answerKbQuestion(question: string): Promise<KbAnswer> {
   const terms = words(question);
   if (!terms.size) return { kind: 'no-match', excerpts: [] };
 
-  const allowed = (await getPassages()).filter(entry => isPathAllowedForRole(entry.pageUrl, role));
+  const passages = await getPassages();
   const faqMatches = faqs.map(faq => ({ faq, score: faqScore(question, terms, faq) }))
     .filter(({ score }) => score > 0)
     .sort((a, b) => b.score - a.score);
   for (const { faq } of faqMatches) {
-    const passage = allowed.find(entry => entry.url === faq.url && entry.text.includes(faq.marker));
+    const passage = passages.find(entry => entry.url === faq.url && entry.text.includes(faq.marker));
     if (passage) return { kind: 'faq', excerpts: [excerpt(passage)] };
   }
 
   const singleTerm = [...terms][0];
   const exactId = terms.size === 1 && /^[a-z]+\d+$/.test(singleTerm);
-  const ranked = allowed.flatMap(entry => {
+  const ranked = passages.flatMap(entry => {
     let matched = 0;
     let score = 0;
     for (const term of terms) {

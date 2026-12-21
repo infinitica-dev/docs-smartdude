@@ -1,38 +1,23 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { AUTH_COOKIE_NAME, TEAM_ROLES, TeamRole } from '@/lib/auth';
+import React, { useState } from 'react';
+import { toast } from 'sonner';
 import { LogOut, Shield } from 'lucide-react';
 
 export function UserSessionSidebar() {
-  const [currentRole, setCurrentRole] = useState<TeamRole>('master');
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-
-  useEffect(() => {
-    const match = document.cookie
-      .split('; ')
-      .find((row) => row.startsWith(`${AUTH_COOKIE_NAME}=`));
-    if (match) {
-      const val = match.split('=')[1] as TeamRole;
-      if (TEAM_ROLES[val]) {
-        setCurrentRole(val);
-      }
-    }
-  }, []);
 
   const handleLogout = async () => {
     setIsLoggingOut(true);
     try {
-      await fetch('/api/auth/lock', { method: 'POST' });
+      const response = await fetch('/api/auth/lock', { method: 'POST' });
+      if (!response.ok) throw new Error('Sign-out failed');
+      window.location.href = '/unlock';
     } catch {
-      // Ignore network errors
+      toast.error('Could not sign out. Please try again.');
+      setIsLoggingOut(false);
     }
-
-    document.cookie = `${AUTH_COOKIE_NAME}=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
-    window.location.href = '/unlock';
   };
-
-  const activeConf = TEAM_ROLES[currentRole] || TEAM_ROLES.sde;
 
   return (
     <div className="w-full pt-3 border-t border-fd-border/70">
@@ -43,10 +28,10 @@ export function UserSessionSidebar() {
           </div>
           <div className="flex flex-col min-w-0">
             <span className="text-[10px] font-mono uppercase tracking-wider text-fd-muted-foreground leading-none">
-              Access Role
+              Documentation access
             </span>
-            <span className="text-xs font-medium text-fd-foreground truncate leading-tight mt-0.5" title={activeConf.name}>
-              {activeConf.name}
+            <span className="text-xs font-medium text-fd-foreground truncate leading-tight mt-0.5">
+              Full access
             </span>
           </div>
         </div>

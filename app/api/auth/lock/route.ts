@@ -1,20 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { AUTH_COOKIE_NAME } from '@/lib/auth';
-import { KB_SESSION_COOKIE } from '@/lib/kb-session';
+import { NextResponse } from 'next/server';
+import { DOCS_SESSION_COOKIE, docsCookieOptions, expirePreviousDocsCookies } from '@/lib/auth.server';
 
-export async function POST(request: NextRequest) {
+export async function POST() {
   const response = NextResponse.json({ success: true });
-  response.cookies.set(AUTH_COOKIE_NAME, '', {
-    path: '/',
-    maxAge: 0,
-    expires: new Date(0),
-  });
-  response.cookies.set(KB_SESSION_COOKIE, '', {
-    path: '/',
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    maxAge: 0,
-  });
+  response.cookies.set(DOCS_SESSION_COOKIE, '', { ...docsCookieOptions, maxAge: 0 });
+  expirePreviousDocsCookies(response);
   return response;
 }
