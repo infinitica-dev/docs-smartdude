@@ -1,4 +1,4 @@
-## SmartDude Knowledge Base Pull Request
+## Smartdude Knowledge Base Pull Request
 
 ### 1. Document Scope & Lead Contributor
 - **Contributing Lead / Author**: [ ] Tino (Platform/Arch & QA Automation Lead) | [ ] Vishal V (Backend) | [ ] Prithivi (AI Systems) | [ ] QA Team (Thiganth/Raja) | [ ] Other

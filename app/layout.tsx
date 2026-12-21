@@ -17,9 +17,9 @@ const instrumentSerif = Instrument_Serif({
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://docs.smartdude.ai'),
-  title: 'SmartDude Documentation',
+  title: 'Smartdude Documentation',
   description:
-    'Documentation for SmartDude, the AI-native recruiting platform for fast-growing startups and GCCs. Explore candidate and employer journeys, release scope, and acceptance tests.',
+    'Documentation for Smartdude, the AI-native recruiting platform for fast-growing startups and GCCs. Explore candidate and employer journeys, release scope, and acceptance tests.',
 };
 
 import { Toaster } from '@/components/ui/sonner';

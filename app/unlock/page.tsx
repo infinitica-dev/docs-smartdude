@@ -95,7 +95,7 @@ function UnlockForm() {
             className="text-3xl tracking-tight text-white inline-flex items-baseline"
             style={{ fontFamily: "'Instrument Serif', serif" }}
           >
-            <span>SmartDude</span>
+            <span>Smartdude</span>
             <sup className="text-xs ml-0.5 font-sans">®</sup>
           </Link>
 
@@ -114,11 +114,11 @@ function UnlockForm() {
           className="text-5xl sm:text-6xl md:text-7xl leading-[0.98] tracking-[-1.5px] font-normal text-white mb-4 animate-fade-rise"
           style={{ fontFamily: "'Instrument Serif', serif" }}
         >
-          Access SmartDude docs
+          Access Smartdude docs
         </h1>
 
         <p className="text-[#9ca3af] text-sm sm:text-base max-w-md mx-auto mb-10 leading-relaxed animate-fade-rise-delay">
-          Enter your team passkey to open the SmartDude documentation.
+          Enter your team passkey to open the Smartdude documentation.
         </p>
 
         {/* Minimalist Liquid Glass Form */}
@@ -168,7 +168,7 @@ function UnlockForm() {
 
       {/* Footer */}
       <footer className="relative z-10 w-full py-6 text-center text-xs text-[#9ca3af]/60 font-mono tracking-wider">
-        SmartDude • AI-native recruiting platform
+        Smartdude • AI-native recruiting platform
       </footer>
     </div>
   );

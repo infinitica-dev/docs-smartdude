@@ -1,4 +1,4 @@
-# SmartDude Documentation
+# Smartdude Documentation
 
 The [Smartdude product requirements](content/docs/index.mdx) are based on PRD v1.3, dated 21 December 2026. The supplied Markdown and its diagrams are the source of truth for the current site.
 
