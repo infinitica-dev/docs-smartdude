@@ -87,7 +87,7 @@ export default function HomePage() {
           className="text-5xl sm:text-7xl md:text-8xl leading-[0.95] tracking-[-2.46px] max-w-7xl font-normal text-white animate-fade-rise"
           style={{ fontFamily: "'Instrument Serif', serif" }}
         >
-          Connecting great engineers <em className="not-italic text-[#9ca3af]">to great engineering teams.</em>
+          Hire <em className="not-italic text-[#9ca3af]">great engineers.</em>
         </h1>
 
         <p className="text-[#9ca3af] text-base sm:text-lg max-w-2xl mt-8 leading-relaxed animate-fade-rise-delay">
