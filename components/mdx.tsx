@@ -8,6 +8,7 @@ import { Callout } from 'fumadocs-ui/components/callout';
 import { Card, Cards } from 'fumadocs-ui/components/card';
 import { PrdFlow } from './prd-flow';
 import { PrdWireframe } from './prd-wireframe';
+import { AskKb } from './ask-kb';
 
 // Recursively extract all text content from React nodes/tokens
 function extractText(node: React.ReactNode): string {
@@ -76,6 +77,7 @@ export function getMDXComponents(components?: MDXComponents) {
     ...defaultMdxComponents,
     PrdFlow,
     PrdWireframe,
+    AskKb,
     pre: PreBlock,
     Mermaid: MermaidDiagram,
     MermaidDiagram,
