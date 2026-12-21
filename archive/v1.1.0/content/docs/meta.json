@@ -1,0 +1,17 @@
+{
+  "title": "Documentation",
+  "pages": [
+    "index",
+    "knowledge-base",
+    "prd",
+    "roles",
+    "architecture",
+    "database",
+    "api",
+    "security",
+    "production",
+    "operations",
+    "planning",
+    "adr"
+  ]
+}

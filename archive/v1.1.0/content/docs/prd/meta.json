@@ -1,0 +1,25 @@
+{
+  "title": "Product Requirements (PRD)",
+  "description": "SmartDude PRD dated Dec 9, 2026: gated vetting, community, matching, shortlist link, manual invoicing",
+  "pages": [
+    "overview",
+    "users-and-roles",
+    "end-to-end-flow-and-board",
+    "fr1-sign-up-and-government-id",
+    "fr2-pre-screening",
+    "fr3-screening-voice-interview",
+    "fr4-work-trial",
+    "fr5-technical-interview",
+    "fr6-community-profile-and-dashboard",
+    "fr7-job-intake-and-matching",
+    "fr8-fitment-voice-interview",
+    "fr9-shortlist-link-and-company-profile",
+    "fr10-rubrics-and-research-tickets",
+    "fr11-emails-and-notifications",
+    "fr12-data-audit-and-privacy",
+    "fr13-invoicing-and-payment",
+    "fr14-company-leads-and-crm",
+    "decisions",
+    "dec-7-draft"
+  ]
+}

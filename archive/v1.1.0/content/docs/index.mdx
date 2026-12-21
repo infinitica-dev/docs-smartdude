@@ -1,0 +1,141 @@
+---
+title: "SmartDude Documentation"
+description: "Home of the SmartDude knowledge base: the product, the PRD dated Dec 9, 2026, architecture, data, security, operations and role playbooks."
+---
+
+<RoleBadge roles={["sde", "ai", "qa", "mgmt"]} />
+
+# SmartDude Documentation
+
+SmartDude is a Talent-as-a-Service platform. It vets engineers **once** through a gated, rubric-based process, keeps them in a **community**, matches them to company jobs, and shares a clean **shortlist link** with the company.
+
+In this release:
+
+- A candidate passes **four gated stages** (pre-screening, a voice interview, a work trial and a technical interview) after a manual government ID review, and then joins the community.
+- **A Super admin approves every stage move.** No candidate is rejected automatically, and nothing is deleted when a candidate does not move forward.
+- Scores, rubrics and evaluation notes are never shown to candidates or companies.
+- Companies send a job. Ops matches community members to it, members opt in and take a short fitment voice interview, Ops builds a shortlist, a Super admin approves it, and the link is emailed to the company contacts. Companies have no account.
+- Invoices are built by hand by a Super admin and paid through a Razorpay payment link.
+- The aim is to share matched profiles within **48 to 72 hours** of a Super admin approving the job. SmartDude never promises a number of candidates.
+
+## Browse by section
+
+<Cards>
+  <Card title="Knowledge Base" href="/docs/knowledge-base/00-start-here" description="Plain-language guide to the product, the candidate journey, the Ops board, jobs, matching and shortlist links. Start here if you are new." />
+  <Card title="PRD" href="/docs/prd/overview" description="The product requirements ingested from the PRD dated Dec 9, 2026: roles, flow, board, FR-1 to FR-14, acceptance criteria and decisions D1 to D18." />
+  <Card title="PRD: Dec 7 draft archive" href="/docs/prd/dec-7-draft" description="The earlier Dec 7 draft (MMP scope), kept for reference only. It is not the current product definition." />
+  <Card title="Architecture" href="/docs/architecture/system-architecture" description="Modular monolith plus AI services: components, modules, principles, state machines, AI, voice and scheduler agents, infrastructure." />
+  <Card title="Release scope vs baseline" href="/docs/architecture/release-scope-vs-baseline" description="What the architecture baseline contains, what this release uses, and what is not built." />
+  <Card title="Database" href="/docs/database/data-model" description="Data model, row-level security and access, audit log and the events table." />
+  <Card title="API" href="/docs/api/overview" description="The NestJS on Fastify API, OpenAPI at /api/docs, and the contract-first rules behind it." />
+  <Card title="Security" href="/docs/security/launch-security-checklist" description="Data classification, the launch security checklist and the threat model." />
+  <Card title="Production" href="/docs/production/release-runbook" description="The release runbook for shipping to production." />
+  <Card title="Operations" href="/docs/operations/onboarding" description="Onboarding, dev setup, branching and environments, QA SOP, incident response, observability, governance and release history." />
+  <Card title="Planning" href="/docs/planning/delivery-plan" description="The delivery plan for this release." />
+  <Card title="ADR" href="/docs/adr/0001-frameworks-and-versions" description="Architecture decision records, including the Dec 9 release scope and manual invoicing (P2 exception)." />
+  <Card title="Role playbooks" href="/docs/roles/sde" description="Working guides for Product Engineering, AI and Voice, QA, and Management, Product and Ops." />
+</Cards>
+
+## Role playbooks
+
+| Playbook | For | Page |
+|---|---|---|
+| Product Engineering | Engineers working on `apps/web`, `apps/api`, `apps/workers` and shared packages | [/docs/roles/sde](/docs/roles/sde) |
+| AI and Voice | Engineers working on `services/ai` and `services/voice` | [/docs/roles/ai](/docs/roles/ai) |
+| QA | Test, automation and release sign-off | [/docs/roles/qa](/docs/roles/qa) |
+| Management, Product and Ops | Founders, product, Ops and Super admin, delivery management | [/docs/roles/managing](/docs/roles/managing) |
+
+## Quickstart reading path by role
+
+<Tabs items={["Product Engineering", "AI and Voice", "QA", "Management"]}>
+  <Tab value="Product Engineering">
+    1. [Start here](/docs/knowledge-base/00-start-here) and [The product](/docs/knowledge-base/01-the-product)
+    2. [End-to-end flow and board](/docs/prd/end-to-end-flow-and-board) and [The Ops board](/docs/knowledge-base/14-the-ops-board)
+    3. [System architecture](/docs/architecture/system-architecture), [Release scope vs baseline](/docs/architecture/release-scope-vs-baseline) and [Monorepo and packages](/docs/architecture/monorepo-and-packages)
+    4. [Design principles](/docs/architecture/design-principles), [State machines](/docs/architecture/state-machines) and [Ops board and approvals](/docs/architecture/ops-board-and-approvals)
+    5. [API domain modules](/docs/architecture/api-domain-modules) and [Invoicing and payments](/docs/architecture/invoicing-and-payments)
+    6. [Data model](/docs/database/data-model), [RLS and access](/docs/database/rls-and-access), [Audit and events](/docs/database/audit-and-events)
+    7. [Dev setup](/docs/operations/dev-setup), then the [Product Engineering playbook](/docs/roles/sde)
+  </Tab>
+  <Tab value="AI and Voice">
+    1. [Pre-screening and voice interview](/docs/knowledge-base/06-pre-screening-and-voice-interview), [Fitment interview and shortlist link](/docs/knowledge-base/11-fitment-interview-and-shortlist-link) and [Rubrics and research](/docs/knowledge-base/12-rubrics-and-research)
+    2. [AI architecture](/docs/architecture/ai-architecture), [Voice and scheduler agents](/docs/architecture/voice-and-scheduler-agents) and [Rubrics and scoring](/docs/architecture/rubrics-and-scoring)
+    3. PRD: [FR-2](/docs/prd/fr2-pre-screening), [FR-3](/docs/prd/fr3-screening-voice-interview), [FR-7](/docs/prd/fr7-job-intake-and-matching), [FR-8](/docs/prd/fr8-fitment-voice-interview), [FR-10](/docs/prd/fr10-rubrics-and-research-tickets)
+    4. [Work trial and GitHub](/docs/architecture/work-trial-and-github) for how the trial report reads a pull request
+    5. [Threat model](/docs/security/threat-model), then the [AI and Voice playbook](/docs/roles/ai)
+  </Tab>
+  <Tab value="QA">
+    1. [Start here](/docs/knowledge-base/00-start-here), [The candidate journey](/docs/knowledge-base/04-the-candidate-journey) and [Lifecycles at a glance](/docs/knowledge-base/16-lifecycles-at-a-glance)
+    2. [End-to-end flow and board](/docs/prd/end-to-end-flow-and-board) and the FR pages, which hold every acceptance criterion
+    3. [When things go wrong](/docs/knowledge-base/17-when-things-go-wrong)
+    4. [QA SOP](/docs/operations/qa-sop) and [Release runbook](/docs/production/release-runbook)
+    5. [Requirement map](/docs/knowledge-base/23-appendix-a-requirement-map), then the [QA playbook](/docs/roles/qa)
+  </Tab>
+  <Tab value="Management">
+    1. [Start here](/docs/knowledge-base/00-start-here), [The product](/docs/knowledge-base/01-the-product) and [Core concepts](/docs/knowledge-base/02-core-concepts)
+    2. [PRD overview](/docs/prd/overview), [Users and roles](/docs/prd/users-and-roles) and [Decisions](/docs/prd/decisions)
+    3. [The Ops board](/docs/knowledge-base/14-the-ops-board) and [Leads, CRM and invoicing](/docs/knowledge-base/15-leads-crm-and-invoicing)
+    4. [What changed since Dec 7](/docs/knowledge-base/25-appendix-c-what-changed-since-dec-7) and [Release scope vs baseline](/docs/architecture/release-scope-vs-baseline)
+    5. [Delivery plan](/docs/planning/delivery-plan) and [Knowledge base governance](/docs/operations/knowledge-base-governance)
+    6. The [Management playbook](/docs/roles/managing)
+  </Tab>
+</Tabs>
+
+## The ten design principles
+
+Full text and rationale: [Design principles](/docs/architecture/design-principles). The principles are unchanged engineering rules; the last column says how each applies to the Dec 9 release.
+
+| # | Principle | Rule | Release notes (Dec 9) |
+|---|---|---|---|
+| P1 | No automated rejection | AI only recommends. Every harmful outcome goes to a human. | Matches the PRD exactly (D2). AI recommends Proceed or Do not proceed; a Super admin decides. Decline sends the neutral not-selected email and keeps the record. |
+| P2 | Code computes every amount | Integer paise and basis points. No API accepts a typed fee, GST or refund amount. | Release-scoped exception: amounts on invoices are typed by the Super admin (FR-13, D10, D17). P2 resumes when automatic fee calculation returns. See [ADR 0006](/docs/adr/0006-manual-invoicing-and-principle-p2), status Proposed, needs confirmation by Tino. |
+| P3 | Immutable audit | An append-only audit log records scores, overrides, approvals and views. | Applies. FR-12.2 lists score, approval, decline, override, stage move, rubric change, shortlist share and recording view. Government ID image views are logged too (FR-12.6). |
+| P4 | Config is data | Thresholds, weights and taxonomy are versioned settings. Each decision stores the settings version. | Applies strongly: rubrics, tracks, optional sign-up fields, email text, ID types, link expiry, interview windows and task pools are edited by a Super admin without engineering. |
+| P5 | Provider isolation | Every provider sits behind an adapter with a mock. On an outage the system pauses safely and alerts Ops. | Applies. Example: engine unavailable keeps the card in Pre-screening and alerts Ops after 24 hours (AC-2.3). |
+| P6 | Fairness by construction | Institution, gender, age, religion, caste, nationality and photo are never used in scoring. | Applies (FR-2.7, FR-10.6). Nationality is used only to filter jobs by eligibility and is never shown to companies (D13). |
+| P7 | Least privilege | Sensitive data is visible only to those who need it, and access is logged. | Applies. Scores, notes and recordings: Ops, Super admin and the assigned interviewer. Government ID images: Super admin only (FR-12). |
+| P8 | Trial isolation | Candidate code never runs on SmartDude servers. | The Codespaces workspace is not built (D7). The trial runs in the candidate's own editor; only a GitHub repository and pull request are read. The rule still holds. |
+| P9 | Contracts first | Change the Zod contract first, then the mocks, then the consumers. | Applies unchanged. |
+| P10 | Event log | All analytics go through one `track()` call. | Applies. FR-12.6: every stage records an event (who, card, from, to, score, time). |
+
+## Key rules cheat sheet
+
+| Topic | Rule |
+|---|---|
+| Approval | Super admin approves every stage move; columns 1, 3, 5, 7 and 8 are approval gates (button, never drag; a decline needs a reason) |
+| Rejection | No automatic rejection. Decline sends the neutral not-selected email, no sooner than 24 hours after the last step |
+| Deletion | Nothing is deleted on decline, removal or pause. Only the candidate's own lawful deletion request removes data |
+| Scores | Never shown to candidates or companies |
+| Removed | Expired interview link, missed trial deadline or a second technical interview no-show; Ops can reinstate |
+| Re-apply | A Not selected candidate can apply again after 3 months; the card waits in On hold and the candidate is never told about the wait |
+| Sign-in | Internal roles use email and a one-time code (Google also allowed). Company viewers have no account |
+| Government ID | Front and back images, JPG, PNG or PDF, up to 5 MB each; checked by hand by a Super admin; no third-party service |
+| Voice interview | 10 to 15 minutes; link window proposed 7 days; reminders proposed 3 days and 1 day before expiry |
+| Work trial | Own editor and own AI tools; private repository from a template; pull request is the hand-in; one deadline extension by Ops |
+| Technical interview | Evaluation form due within 24 hours; Ops alerted at 48 hours |
+| Fitment interview | Opt-in link taken within 24 hours; proposed 8 to 12 minutes; match closes after 48 hours without it |
+| Shortlist link | Private, unguessable, no account, expires after 14 days (Admin setting), revocable by Ops, every view logged |
+| Invoice | Typed by the Super admin; Razorpay payment link added by hand; Super admin only |
+| Goal | Share matched profiles within 48 to 72 hours of Super admin approving the job; no promised number of candidates |
+
+## Version note
+
+This is **Knowledge Base v1.1.0 (2026-12-10)**. It is based on the PRD dated Dec 9, 2026 (author Josh) and the architecture baseline (v1.0, with NestJS running on Fastify instead of Express). It replaces v1.0.0, which was built from the Dec 7 draft.
+
+**Source of truth.** The knowledge base is the source of truth. The PRD is a versioned PDF that is ingested into these pages; the requirements themselves are not versioned, and sometimes only the flow changes. After this ingest, these pages are authoritative, and later PRD versions are merged into them. Each PRD page ends with a Source line naming the PRD section it was ingested from.
+
+- What changed and when: [Release history](/docs/operations/release-history)
+- How the knowledge base is owned and changed: [Knowledge base governance](/docs/operations/knowledge-base-governance)
+- What the architecture baseline contains versus what this release builds: [Release scope vs baseline](/docs/architecture/release-scope-vs-baseline)
+
+### Who owns what
+
+| Person | Role |
+|---|---|
+| Tino | Primary Knowledge Base Owner: System Architect, Platform and QA Automation Lead |
+| Vishal V | Backend Lead |
+| Prithivi | AI Systems Lead |
+| Joshua Allen | Product Management |
+| Thiganth and Raja | QA Team, under Tino's QA leadership |
+
+Any other ownership shown in these docs is proposed, not confirmed. See [Team](/docs/operations/team).

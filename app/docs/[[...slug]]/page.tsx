@@ -29,7 +29,9 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
       >
         {page.data.title}
       </DocsTitle>
-      <DocsDescription className="mb-0 text-slate-400">{page.data.description}</DocsDescription>
+      {page.data.description && (
+        <DocsDescription className="mb-0 text-slate-400">{page.data.description}</DocsDescription>
+      )}
       <div className="flex flex-row gap-2 items-center border-b pb-6">
         <MarkdownCopyButton markdownUrl={markdownUrl} />
         <ViewOptionsPopover

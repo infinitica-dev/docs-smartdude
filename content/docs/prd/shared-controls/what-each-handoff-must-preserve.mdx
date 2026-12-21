@@ -1,0 +1,20 @@
+---
+title: "49 What each handoff must preserve"
+---
+
+Each handoff has a business purpose. The team must be able to answer whose information changed, which version was used and who had permission. This is a product requirement independent of the choice of technology.
+
+| Record | Minimum information | Rule to verify |
+| --- | --- | --- |
+| Skill mention | Source, exact passage, original text, skill ID, confidence and catalog version. | Keep the original wording. An unknown skill may stay unresolved. |
+| Role and skill | Role ID, skill ID, context and effective version. | Keep each relationship once. Use it in search, recommendations and projects. |
+| Profile | Person, revision, confirmed facts and permissions. | Search only the active revision. Preserve the old one for permitted history. |
+| Voice session | Person, purpose, relevant revision, consent, turn and saved step. | Never complete a topic from a partial transcript. Ignore cancelled audio. |
+| Evidence | Criterion, source, reviewed artifact fingerprint, level, reason and time. | Cite an authorized fact for every judgment. Never accept invented record identifiers. |
+| Identity | Inquiry, provider result, reviewer, decision and expiry. | Keep ID images separate. Recheck current approval before Apply. |
+| Brief | Organization, job, version, criteria, pay, approvals and closing time. | Only one approved version may be active for a campaign. |
+| Application | Candidate, campaign, consent, role interview and status. | One application per person per campaign. Withdrawal cancels pending disclosure. |
+| Shortlist | Campaign, cutoff, members, scores, redaction status and delivery outcome. | One frozen batch. Recheck withdrawals and authorization at access time. |
+| Booking | Round, people, universal time, local zones and meeting ID. | One active meeting per round. Retry against that booking. |
+| Settlement | Offer version, acceptances, rate, bill, amount paid and handoff record. | Recheck the current grant every time protected data is opened. |
+| Event | Event ID, version, action, attempt, next retry and linked history. | Verify origin and remove private content from logs. Query an uncertain earlier result before retrying. |

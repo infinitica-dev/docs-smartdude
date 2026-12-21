@@ -11,9 +11,14 @@ const { rewrite: rewriteSuffix } = rewritePath(
   `${docsRoute}{/*path}.md`,
   `${docsContentRoute}{/*path}/content.md`,
 );
+const { rewrite: getMarkdownPagePath } = rewritePath(
+  `${docsContentRoute}{/*path}/content.md`,
+  `${docsRoute}{/*path}`,
+);
 
 export default function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const markdownPath = rewriteSuffix(pathname);
 
   // 1. Always-public routes — no auth required
   const isPublic =
@@ -40,7 +45,8 @@ export default function proxy(request: NextRequest) {
     }
 
     // ── 1b. Authenticated but path is out of role scope → redirect to their landing ──
-    if (!isPathAllowedForRole(pathname, roleCookie as TeamRole)) {
+    const accessPath = getMarkdownPagePath(markdownPath || pathname) || pathname;
+    if (!isPathAllowedForRole(accessPath, roleCookie as TeamRole)) {
       const landingUrl = new URL(roleConf.defaultRedirect, request.url);
       // Attach a flag so the UI can show a "restricted" toast
       landingUrl.searchParams.set('blocked', '1');
@@ -49,9 +55,8 @@ export default function proxy(request: NextRequest) {
   }
 
   // 2. Fumadocs Content Negotiation (Markdown preferred)
-  const result = rewriteSuffix(pathname);
-  if (result) {
-    return NextResponse.rewrite(new URL(result, request.nextUrl));
+  if (markdownPath) {
+    return NextResponse.rewrite(new URL(markdownPath, request.nextUrl));
   }
 
   if (isMarkdownPreferred(request)) {

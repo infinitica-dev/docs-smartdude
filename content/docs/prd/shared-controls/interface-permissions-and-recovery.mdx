@@ -1,0 +1,26 @@
+---
+title: "50 Interface, permissions and recovery"
+---
+
+## U01 Design acceptance before code freeze
+
+Exora maintains a single inventory of live screens, shared components, approved copy and interaction states. Include the landing page, upload, email return, profile editor, dashboard, Projects, Jobs, all voice modes, ID review, application history and supporting Super admin views. Apply the same patterns to secure buyer pages as they launch.
+
+| Surface | Acceptance rule |
+| --- | --- |
+| Typography and controls | Use the same type scale, spacing, icons, buttons and validation patterns throughout. Make the primary action identifiable. Avoid improvised font changes and unexplained technical terms. |
+| Loading and errors | Show what is happening, whether data was saved and the next action. A pending result is distinct from an empty result. Return keyboard focus to the failed field or restored step. |
+| Voice and accessibility | Expose the orb’s state as text. Keep keyboard controls available without relying on hover. Test narrow screens, zoom, microphone denial, interrupted audio and reduced motion. |
+| Public copy | Use specific examples and plain English. Remove filler, generated testimonials, fake scarcity, unsupported superlatives, placeholder artwork and links to future features. |
+
+## U02 GitHub sync after launch
+
+Ask separately for activity access. Explain which repositories, commits and PRs are included. Use the least access required and show last successful sync. Sync daily. A manual refresh option is proposed. Signing in alone does not authorize background collection.
+
+Resolve author identity before attribution. Skip unrelated forks, duplicate mirrors and automated account activity. On rate limits or provider outages, preserve confirmed evidence and show stale status. Never score inactivity or public popularity. Recheck permission before every retry. Disconnect cancels queued sync and stops new collection.
+
+## U03 Reminder controls and release proof
+
+Show channel preferences separately from essential account and transaction notices. Before dispatch, recheck purpose, permission, local time, current step, active job, delivery history and cancellation. Coalesce concurrent reminders for the same action. A failed email cannot authorize an unsolicited phone call.
+
+**N01 Save progress** Every return link authenticates the recipient, opens the intended record and checks its current state. Never place private evidence in an email subject, preview or link. A used or expired link offers a safe reissue. Returning from a second device must not start a second active call.

@@ -49,7 +49,7 @@ export const TEAM_ROLES: Record<TeamRole, RoleConfig> = {
       '/docs/production',
       '/docs/security',
     ],
-    defaultRedirect: '/docs/roles/sde',
+    defaultRedirect: '/docs',
   },
 
   /**
@@ -81,7 +81,7 @@ export const TEAM_ROLES: Record<TeamRole, RoleConfig> = {
       '/docs/knowledge-base',
       '/docs/operations',
     ],
-    defaultRedirect: '/docs/roles/ai',
+    defaultRedirect: '/docs',
   },
 
   /**
@@ -106,7 +106,7 @@ export const TEAM_ROLES: Record<TeamRole, RoleConfig> = {
       '/docs/operations/onboarding',
       '/docs/operations/qa-sop',
     ],
-    defaultRedirect: '/docs/roles/qa',
+    defaultRedirect: '/docs',
   },
 
   /**
@@ -125,7 +125,7 @@ export const TEAM_ROLES: Record<TeamRole, RoleConfig> = {
       '/docs/knowledge-base',
       '/docs/planning',
     ],
-    defaultRedirect: '/docs/knowledge-base/00-start-here',
+    defaultRedirect: '/docs',
   },
 };
 
@@ -142,6 +142,8 @@ export function isPathAllowedForRole(pathname: string, role: TeamRole): boolean 
 
   // Strip trailing slash for comparison
   const clean = pathname.replace(/\/$/, '') || '/';
+
+  if (clean === '/docs' || clean === '/api/search') return true;
 
   return conf.allowedPaths.some((prefix) => {
     const p = prefix.replace(/\/$/, '');
