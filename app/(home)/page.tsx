@@ -87,20 +87,20 @@ export default function HomePage() {
           className="text-5xl sm:text-7xl md:text-8xl leading-[0.95] tracking-[-2.46px] max-w-7xl font-normal text-white animate-fade-rise"
           style={{ fontFamily: "'Instrument Serif', serif" }}
         >
-          Show what you’ve built. <em className="not-italic text-[#9ca3af]">Find relevant work.</em>
+          AI-native recruiting <em className="not-italic text-[#9ca3af]">for engineering teams.</em>
         </h1>
 
         <p className="text-[#9ca3af] text-base sm:text-lg max-w-2xl mt-8 leading-relaxed animate-fade-rise-delay">
-          Candidates join free, describe their work once and choose which employers may see their
-          evidence. Employers receive a shortlist of engineers who have demonstrated relevant
-          skills and chosen to pursue the role.
+          Candidates join free, talk through their work in an AI-led career call, and choose which
+          jobs to pursue. Hiring teams describe the role in an AI-led intake call and receive a
+          shortlist of engineers who have shown the skills the role needs and chosen to apply.
         </p>
 
         <Link
-          href="/docs"
+          href="/docs/prd/overview"
           className="liquid-glass rounded-full px-14 py-5 text-base text-white mt-12 hover:scale-[1.03] transition-transform cursor-pointer animate-fade-rise-delay-2"
         >
-          Begin Journey
+          Explore how hiring works
         </Link>
       </main>
 
